@@ -115,8 +115,8 @@ def _scheduler_loop() -> None:
                         for tr in ("onchain_alpha", "reku_overnight", "multibagger_blueprint"):
                             for c in screen_payload.get(tr, [])[:3]:
                                 try:
-                                    cid = str(c.get("id") or c.get("symbol") or "")
-                                    soc_map[cid] = soc.get_coin_social(c["symbol"], c.get("name", c["symbol"]), c.get("twitter", ""))
+                                    sym_key = str(c.get("symbol") or c.get("id") or "")
+                                    soc_map[sym_key] = soc.get_coin_social(c["symbol"], c.get("name", c["symbol"]), c.get("twitter", ""))
                                 except Exception:
                                     pass
                         res = tb.send_html_messages(tb.build_1500_telegram_report(screen_payload, soc_map))
@@ -301,8 +301,8 @@ def api_telegram_send():
             for tr in ("onchain_alpha", "reku_overnight", "multibagger_blueprint"):
                 for c in screen_payload.get(tr, [])[:3]:
                     try:
-                        cid = str(c.get("id") or c.get("symbol") or "")
-                        soc_map[cid] = soc.get_coin_social(c["symbol"], c.get("name", c["symbol"]), c.get("twitter", ""))
+                        sym_key = str(c.get("symbol") or c.get("id") or "")
+                        soc_map[sym_key] = soc.get_coin_social(c["symbol"], c.get("name", c["symbol"]), c.get("twitter", ""))
                     except Exception:
                         pass
             msgs = tb.build_1500_telegram_report(screen_payload, soc_map)

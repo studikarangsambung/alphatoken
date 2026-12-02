@@ -257,15 +257,16 @@ def format_coin_dossier_html(
 
     # A. Narasi Sosial (Twitter/X & Reddit)
     soc = social_info or {}
-    x_cnt = se.safe_int(soc.get("x_mentions_24h"), 0)
-    rd_cnt = se.safe_int(soc.get("reddit_posts_24h"), 0)
-    buzz = se.safe_int(soc.get("buzz_score"), 0)
-    reddit_posts = soc.get("reddit_top") or []
+    bs = soc.get("buzz_stats") or {}
+    x_cnt = se.safe_int(bs.get("twitter_24h"), se.safe_int(bs.get("twitter_total_7d"), 0))
+    rd_cnt = se.safe_int(bs.get("reddit_24h"), se.safe_int(bs.get("reddit_total_7d"), 0))
+    buzz_lbl = str(bs.get("buzz_status") or "RADAR AWAL")
+    reddit_posts = soc.get("reddit") or []
     reddit_hint = ""
     if reddit_posts and isinstance(reddit_posts[0], dict):
-        sub = reddit_posts[0].get("subreddit", "cryptocurrency")
+        sub = reddit_posts[0].get("source") or reddit_posts[0].get("subreddit") or "Reddit"
         ttl = reddit_posts[0].get("title", "")[:90]
-        reddit_hint = f"Sub-forum r/{_esc(sub)} menyorot: \"{_esc(ttl)}\""
+        reddit_hint = f"{_esc(sub)} menyorot: \"{_esc(ttl)}\""
     else:
         reddit_hint = f"Pantauan struktur { _esc(lv.get('pattern', 'akumulasi 1H')) } & rasio Vol/MC {se.safe_float(coin.get('vol_mc_ratio'), 0):.2f}x."
 
@@ -274,7 +275,7 @@ def format_coin_dossier_html(
     lines.extend([
         "",
         "<b>A. Pantauan Narasi Sosial (Twitter/X &amp; Reddit)</b>",
-        f"• <b>X (Twitter):</b> {_esc(coin.get('narasi', ''))} — {cat_summary} (Buzz: {x_cnt} mention X, Indeks Sosial {buzz}/100).",
+        f"• <b>X (Twitter):</b> {_esc(coin.get('narasi', ''))} — {cat_summary} (Buzz: {x_cnt} mention X, {_esc(buzz_lbl)}).",
         f"• <b>Reddit ({rd_cnt} thread 24J):</b> {reddit_hint}",
     ])
 
@@ -359,22 +360,22 @@ def build_1500_telegram_report(
     if onchain_list:
         blocks.append("━━━━━━━━━━━━━━━━━━━━\n🧬 <b>KATEGORI 1: KOIN ON-CHAIN (GMGN / SOLANA &amp; BASE)</b>")
         for idx, coin in enumerate(onchain_list[:3], start=1):
-            cid = str(coin.get("id") or coin.get("symbol") or "")
-            blocks.append(format_coin_dossier_html(coin, idx, soc_map.get(cid), usdt_idr))
+            soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
+            blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
 
     reku_list = screen_payload.get("reku_overnight") or []
     if reku_list:
         blocks.append("━━━━━━━━━━━━━━━━━━━━\n🇮🇩 <b>KATEGORI 2: KOIN REKU (RUPIAH SPOT)</b>")
         for idx, coin in enumerate(reku_list[:3], start=1):
-            cid = str(coin.get("id") or coin.get("symbol") or "")
-            blocks.append(format_coin_dossier_html(coin, idx, soc_map.get(cid), usdt_idr))
+            soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
+            blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
 
     multi_list = screen_payload.get("multibagger_blueprint") or []
     if multi_list:
         blocks.append("━━━━━━━━━━━━━━━━━━━━\n💎 <b>KATEGORI 3: MULTIBAGGER 10x–30x (HIGH-FLOAT)</b>")
         for idx, coin in enumerate(multi_list[:2], start=1):
-            cid = str(coin.get("id") or coin.get("symbol") or "")
-            blocks.append(format_coin_dossier_html(coin, idx, soc_map.get(cid), usdt_idr))
+            soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
+            blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
 
     blocks.append("⚠️ <i>Disclaimer: Sinyal berbasis data kuantitatif &amp; on-chain live. Disiplin gunakan Stop Loss otomatis sesuai profil risiko.</i>")
     return _chunk_html_messages(blocks)
