@@ -20,6 +20,7 @@ import performance_tracker as pt
 import screener_engine as se
 import social_engine as soc
 import supabase_sync as sb
+import telegram_bot as tb
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -51,7 +52,7 @@ def _fetch_coin_bundle(item: dict) -> tuple[str, dict, dict | None]:
     return sym, chart_entry, social_entry
 
 
-def export_static_docs(screen_payload: dict, ledger_payload: dict) -> None:
+def export_static_docs(screen_payload: dict, ledger_payload: dict) -> tuple[dict, dict]:
     os.makedirs(DOCS_DATA_DIR, exist_ok=True)
     os.makedirs(os.path.join(DOCS_DIR, "static"), exist_ok=True)
 
@@ -118,13 +119,22 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict) -> None:
         json.dump(charts_bundle, f, ensure_ascii=False)
     with open(os.path.join(DOCS_DATA_DIR, "social.json"), "w", encoding="utf-8") as f:
         json.dump(social_bundle, f, ensure_ascii=False)
+    return charts_bundle, social_bundle
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["all", "screen", "evaluate"], default="all")
+    parser.add_argument("--notify-telegram", action="store_true", help="Kirim laporan ke bot Telegram")
+    parser.add_argument(
+        "--notify-type",
+        choices=["auto", "screen", "evaluate", "both"],
+        default="auto",
+        help="Jenis broadcast Telegram (default auto berdasarkan mode)",
+    )
     args = parser.parse_args()
 
+    tb.load_dotenv_if_present()
     os.makedirs(DATA_DIR, exist_ok=True)
     if not os.path.exists(SCREEN_PATH) and os.path.exists(LEGACY_SCREEN_PATH):
         shutil.copy2(LEGACY_SCREEN_PATH, SCREEN_PATH)
@@ -145,8 +155,30 @@ def main() -> None:
         synced = sb.upsert_signals(ledger_payload.get("signals", []))
         print(f"[cloud] Supabase sync status: {synced}")
 
-    export_static_docs(screen_payload, ledger_payload)
+    _, social_bundle = export_static_docs(screen_payload, ledger_payload)
     print(f"[cloud] Done! Exported static bundle to {DOCS_DIR}")
+
+    if args.notify_telegram:
+        if not tb.is_configured():
+            print("[telegram] Skipped: TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not configured.")
+            return
+        nt = args.notify_type
+        if nt == "auto":
+            if args.mode == "evaluate":
+                nt = "evaluate"
+            elif args.mode == "screen":
+                nt = "screen"
+            else:
+                nt = "screen" if se.now_wib().hour >= 12 else "evaluate"
+
+        if nt in {"screen", "both"}:
+            msgs = tb.build_1500_telegram_report(screen_payload, social_bundle)
+            res = tb.send_html_messages(msgs)
+            print(f"[telegram] 15:00 Screening broadcast: {res}")
+        if nt in {"evaluate", "both"}:
+            msgs = tb.build_0900_telegram_report(ledger_payload)
+            res = tb.send_html_messages(msgs)
+            print(f"[telegram] 09:00 Evaluation broadcast: {res}")
 
 
 if __name__ == "__main__":

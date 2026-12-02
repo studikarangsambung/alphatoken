@@ -13,6 +13,8 @@
   let screenData = null;
   let ledgerData = null;
   let activeTrack = 'reku_overnight';
+  let activeCoinTypeFilter = 'all';
+  let activeDossierTrack = 'onchain_alpha';
   let activeLedgerFilter = 'all';
   let activeCoin = null;
   let activeTf = '1h';
@@ -23,6 +25,7 @@
   let activeChartData = null;
   let staticChartsBundle = null;
   let staticSocialBundle = null;
+  const socialCacheBySym = {};
   const LOCAL_PINS_KEY = 'alphatoken_custom_pins_v1';
 
   let lwChart = null;
@@ -152,8 +155,16 @@
       const raw = await resp.json();
       screenData = IS_STATIC_CLOUD ? raw : (raw.ok ? raw.data : (() => { throw new Error(raw.error); })());
 
+      if (IS_STATIC_CLOUD && !staticSocialBundle) {
+        try {
+          const sResp = await fetch(`./data/social.json?t=${Date.now()}`);
+          if (sResp.ok) staticSocialBundle = await sResp.json();
+        } catch (_) {}
+      }
+
       renderPulse(screenData);
       renderScreenerTable();
+      renderDossierSection();
 
       const list = screenData[activeTrack] || [];
       if (list.length > 0 && (!activeCoin || force)) {
@@ -164,7 +175,7 @@
       }
     } catch (err) {
       document.getElementById('screenerTableBody').innerHTML =
-        `<tr><td colspan="12" class="loading-cell dn">Gagal memuat screening: ${escapeHtml(err.message)}</td></tr>`;
+        `<tr><td colspan="13" class="loading-cell dn">Gagal memuat screening: ${escapeHtml(err.message)}</td></tr>`;
     } finally {
       btn.disabled = false;
       btn.textContent = '🔄 Scan Live';
@@ -180,7 +191,7 @@
       renderLedger();
     } catch (err) {
       document.getElementById('ledgerTableBody').innerHTML =
-        `<tr><td colspan="9" class="loading-cell dn">Gagal memuat evaluasi 09:00 WIB: ${escapeHtml(err.message)}</td></tr>`;
+        `<tr><td colspan="10" class="loading-cell dn">Gagal memuat evaluasi 09:00 WIB: ${escapeHtml(err.message)}</td></tr>`;
     }
   }
 
@@ -197,16 +208,24 @@
     });
   }
 
+  function matchesCoinTypeFilter(coinType, filterVal) {
+    if (!filterVal || filterVal === 'all') return true;
+    const ct = String(coinType || '').toLowerCase();
+    const fv = filterVal.toLowerCase();
+    return ct.includes(fv);
+  }
+
   function renderScreenerTable() {
     if (!screenData) return;
     document.getElementById('trackDesc').textContent = TRACK_DESC[activeTrack] || '';
     document.getElementById('colTrackMetric').textContent =
       activeTrack === 'onchain_alpha' ? 'Smart / Dev Hold' : 'Float / Vol:MC';
 
-    const list = screenData[activeTrack] || [];
+    const rawList = screenData[activeTrack] || [];
+    const list = rawList.filter(c => matchesCoinTypeFilter(c.coin_type, activeCoinTypeFilter));
     const tbody = document.getElementById('screenerTableBody');
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="12" class="loading-cell">Belum ada koin lolos filter ketat di jalur ini.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="13" class="loading-cell">Belum ada koin lolos filter jalur &amp; jenis koin ini.</td></tr>';
       return;
     }
 
@@ -234,6 +253,7 @@
               </div>
             </div>
           </td>
+          <td><span class="cg-badge badge-purple">${escapeHtml(c.coin_type || 'Altcoin')}</span></td>
           <td class="num"><strong>${fmtIdr(c.price_idr)}</strong><div class="t-name">${fmtUsd(c.price_usd)}</div></td>
           <td class="num ${c.chg_1h >= 0 ? 'up' : 'dn'}">${fmtChg(c.chg_1h)}</td>
           <td class="num ${c.chg_24h >= 0 ? 'up' : 'dn'}">${fmtChg(c.chg_24h)}</td>
@@ -277,6 +297,7 @@
     document.getElementById('selBadge').textContent = coin.track === 'onchain_alpha'
       ? `ON-CHAIN ${String(coin.chain || 'SOL').toUpperCase()}`
       : (coin.in_reku ? 'LISTED REKU IDR' : 'GLOBAL CEX');
+    document.getElementById('selTypeBadge').textContent = coin.coin_type || 'Altcoin / Ekosistem';
     document.getElementById('selPatternBadge').textContent = coin.levels?.pattern || 'ANALISA STRUKTUR';
     document.getElementById('selPriceIdr').textContent = fmtIdr(coin.price_idr);
     document.getElementById('selPriceUsd').textContent = `(${fmtUsd(coin.price_usd)})`;
@@ -687,7 +708,7 @@
 
     const tbody = document.getElementById('ledgerTableBody');
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="loading-cell">Tidak ada sinyal pada filter ini.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Tidak ada sinyal pada filter ini.</td></tr>';
       return;
     }
 
@@ -705,6 +726,7 @@
         <tr data-lidx="${i}">
           <td class="num">${escapeHtml(s.signal_time_wib)}</td>
           <td><strong>${escapeHtml(s.symbol)}</strong><div class="t-name">${s.track === 'onchain_alpha' ? 'Solana On-Chain' : (s.in_reku ? 'REKU IDR' : 'Global CEX')}</div></td>
+          <td><span class="cg-badge badge-purple">${escapeHtml(s.coin_type || (s.track === 'onchain_alpha' ? 'Memecoin On-Chain' : 'Altcoin'))}</span></td>
           <td class="num">${fmtIdr(s.signal_price_idr)}<div class="t-name">${fmtUsd(s.signal_price_usd)}</div></td>
           <td class="num">${escapeHtml(s.eval_target_wib)}<div>${statusBadge}</div></td>
           <td class="num">${fmtIdr(s.eval_price_idr)}<div class="t-name">${fmtUsd(s.eval_price_usd)}</div></td>
@@ -730,6 +752,7 @@
           id: sig.cg_id || sig.address || sig.symbol.toLowerCase(),
           track: sig.track,
           chain: sig.chain,
+          coin_type: sig.coin_type || 'Altcoin',
           address: sig.address,
           symbol: sig.symbol,
           name: sig.name,
@@ -792,8 +815,10 @@
         if (!json.ok) throw new Error(json.error);
         activeSocialData = json.data;
       }
+      socialCacheBySym[coin.symbol] = activeSocialData;
       renderBuzzChart();
       renderSocialFeed();
+      renderDossierSection();
     } catch (err) {
       feedEl.innerHTML = `<div class="loading-cell dn">Gagal memuat sosial: ${escapeHtml(err.message)}</div>`;
     }
@@ -902,6 +927,168 @@
     `).join('');
   }
 
+  // ---- SECTION 1B: STRUCTURED DOSSIER CARDS (JIMMY A/B/C FORMAT) ----
+  function fmtMcMiliarIdr(coin) {
+    const rate = Number(screenData?.usdt_idr || 18450);
+    const mcUsd = Number(coin.market_cap || 0);
+    if (mcUsd <= 0) return '--';
+    const miliar = coin.mc_idr_miliar || ((mcUsd * rate) / 1e9);
+    return miliar >= 1000 ? `~Rp ${(miliar / 1000).toFixed(2)} Triliun` : `~Rp ${Number(miliar).toFixed(2)} Miliar`;
+  }
+
+  function getSocialForDossier(coin) {
+    const sym = coin.symbol;
+    if (socialCacheBySym[sym]) return socialCacheBySym[sym];
+    if (staticSocialBundle && staticSocialBundle[sym]) return staticSocialBundle[sym];
+    return null;
+  }
+
+  function formatCoinDossierText(coin, idx, soc) {
+    const lv = coin.levels || {};
+    const idr = lv.idr || {};
+    const bs = soc?.buzz_stats || {};
+    const rdTop = (soc?.reddit || [])[0];
+    const xLine = `${coin.narasi || ''} (Buzz X 24J: ${bs.twitter_24h ?? 0} | ${ (coin.catalysts || []).slice(0, 2).join('; ') })`;
+    const rdLine = rdTop
+      ? `Sub-forum ${rdTop.source || 'Reddit'}: "${rdTop.title || ''}"`
+      : `Struktur ${lv.pattern || 'Akumulasi 1H'} | Rasio Vol/MC ${Number(coin.vol_mc_ratio || 0).toFixed(2)}x.`;
+
+    const lines = [
+      `${idx}. ${coin.symbol} (${coin.name}) — [${coin.coin_type || 'Altcoin'}] | Skor ${coin.score}/100`,
+      `Jenis Koin: ${coin.coin_type || 'Altcoin'}`,
+      `Jaringan: ${coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana' : 'Spot CEX / REKU')}`,
+    ];
+    if (coin.address) lines.push(`Contract Address (CA): ${coin.address}`);
+    lines.push(
+      `Harga Terkini: ${fmtUsd(coin.price_usd)} | ${fmtIdr(coin.price_idr)} (1H: ${fmtChg(coin.chg_1h)} | 24H: ${fmtChg(coin.chg_24h)})`,
+      `Market Cap: ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)}) | ${coin.track === 'onchain_alpha' ? 'Likuiditas Pool: ' + fmtCompactUsd(coin.liquidity) : 'Float: ' + (coin.float_pct || 100) + '%'}`,
+      `Volume 24 Jam: ${fmtCompactUsd(coin.volume_24h)} | Volume 1 Jam Terakhir: ${fmtCompactUsd(coin.volume_1h || 0)}`,
+      '',
+      'A. Pantauan Narasi Sosial (Twitter/X & Reddit)',
+      `- Pantauan X (Twitter): ${xLine}`,
+      `- Pantauan Reddit (${bs.reddit_24h ?? 0} thread): ${rdLine}`,
+      '',
+      `B. Analisis Forensik (${coin.forensic_source || (coin.track === 'onchain_alpha' ? 'GMGN Live Audit' : 'Audit Tokenomics CEX')})`,
+      coin.track === 'onchain_alpha'
+        ? `- Smart Money: ${coin.smart_wallets} dompet pintar | Renowned: ${coin.renowned_wallets} | Dev Hold: ${coin.dev_hold_pct}% (${coin.creator_close ? 'creator_close' : 'aktif'}) | Top 10: ${coin.top_10_pct}% (${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders) | Rat: ${coin.rat_trader_pct || 0}% | CTO: ${coin.cto_flag}`
+        : `- Float Beredar: ${coin.float_pct || 100}% | Vol/MC: ${(Number(coin.vol_mc_ratio || 0) * 100).toFixed(1)}% | Pola: ${lv.pattern || '-'}`,
+      '',
+      'C. Setup Eksekusi Trading',
+      `- Kapan Entry: ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)})`,
+      `- Stop Loss (SL): ${fmtUsd(lv.sl)} (${fmtIdr(idr.sl)}) — Risiko: ~${lv.risk_pct || '--'}%`,
+      `- TP 1 (40% posisi): ${fmtUsd(lv.tp1)} (${fmtIdr(idr.tp1)}) (R:R = 1 : ${lv.rr1 || 1.6})`,
+      `- TP 2 (40% posisi): ${fmtUsd(lv.tp2)} (${fmtIdr(idr.tp2)}) (R:R = 1 : ${lv.rr2 || 3.2})`,
+      `- TP 3 (20% posisi): ${fmtUsd(lv.tp3)} (${fmtIdr(idr.tp3)}) (R:R = 1 : ${lv.rr3 || 5.2})`
+    );
+    return lines.join('\n');
+  }
+
+  function renderDossierSection() {
+    if (!screenData) return;
+    const grid = document.getElementById('dossierCardsGrid');
+    if (!grid) return;
+
+    const rawList = screenData[activeDossierTrack] || [];
+    const list = rawList.filter(c => matchesCoinTypeFilter(c.coin_type, activeCoinTypeFilter));
+    if (!list.length) {
+      grid.innerHTML = '<div class="loading-cell">Belum ada koin di kategori dan filter jenis koin ini.</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map((coin, idx) => {
+      const lv = coin.levels || {};
+      const idr = lv.idr || {};
+      const soc = getSocialForDossier(coin);
+      const bs = soc?.buzz_stats || {};
+      const rdTop = (soc?.reddit || [])[0];
+      const netLbl = coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana (Raydium / Jupiter)' : (coin.in_reku ? 'Spot REKU IDR / Gate.io' : 'Spot CEX Global'));
+      const vol1hTxt = coin.volume_1h ? fmtCompactUsd(coin.volume_1h) : fmtCompactUsd(Number(coin.volume_24h || 0) / 24);
+      const catsTxt = (coin.catalysts || []).slice(0, 2).map(x => escapeHtml(x)).join('; ');
+
+      const forensicItems = coin.track === 'onchain_alpha'
+        ? `
+          <li><strong>Smart Money:</strong> ${coin.smart_wallets} dompet pintar terverifikasi | <strong>Renowned:</strong> ${coin.renowned_wallets} dompet elit.</li>
+          <li><strong>Integritas Developer:</strong> ${coin.dev_hold_pct}% Dev Hold (${coin.creator_close ? 'creator_close' : 'aktif'}) | Honeypot: ${coin.is_honeypot ?? 0}${coin.rugcheck_score >= 0 ? ` | RugCheck Score: ${coin.rugcheck_score} (LP Lock ${coin.lp_locked_pct || 0}%)` : ''}.</li>
+          <li><strong>Konsentrasi Top 10 Holder:</strong> ${coin.top_10_pct}% (${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders) | Rat Trader: ${coin.rat_trader_pct || 0}% | CTO Flag: ${coin.cto_flag ?? 0}.</li>
+        `
+        : `
+          <li><strong>Float Beredar:</strong> <span class="${(coin.float_pct || 100) >= 70 ? 'up' : 'dn'}">${coin.float_pct || 100}%</span> | <strong>Rasio Vol/MC:</strong> ${(Number(coin.vol_mc_ratio || 0) * 100).toFixed(1)}%.</li>
+          <li><strong>Pola 1H &amp; Akses:</strong> ${escapeHtml(lv.pattern || '-')} | ${coin.in_reku ? 'Tersedia Spot REKU Rupiah ✅' : 'Spot CEX Global'}.</li>
+        `;
+
+      return `
+        <article class="dossier-card" data-didx="${idx}">
+          <div class="dc-head">
+            <div>
+              <div class="dc-title">${idx + 1}. ${escapeHtml(coin.symbol)} (${escapeHtml(coin.name)}) — ${escapeHtml(lv.pattern || 'Setup Aktif')}</div>
+              <div class="dc-badges">
+                <span class="cg-badge badge-purple">${escapeHtml(coin.coin_type || 'Altcoin')}</span>
+                <span class="cg-badge badge-gold">Skor ${coin.score}/100</span>
+                <span class="cg-badge ${Number(coin.chg_1h) >= 0 ? 'badge-green' : 'badge-red'}">1H ${fmtChg(coin.chg_1h)}</span>
+              </div>
+            </div>
+            <div class="dc-actions">
+              <button type="button" class="cg-btn cg-btn-xs cg-btn-gold btn-dos-chart" data-didx="${idx}">📊 Chart</button>
+              <button type="button" class="cg-btn cg-btn-xs cg-btn-ghost btn-dos-copy" data-didx="${idx}">📋 Salin</button>
+            </div>
+          </div>
+
+          <div class="dc-meta-list num">
+            <div class="dc-meta-item"><strong>Jenis Koin:</strong> ${escapeHtml(coin.coin_type || 'Altcoin')}</div>
+            <div class="dc-meta-item"><strong>Jaringan:</strong> ${escapeHtml(netLbl)}</div>
+            ${coin.address ? `<div class="dc-ca-row"><strong>CA:</strong> <code>${escapeHtml(coin.address)}</code></div>` : ''}
+            <div class="dc-meta-item"><strong>Harga Live:</strong> ${fmtUsd(coin.price_usd)} | ${fmtIdr(coin.price_idr)}</div>
+            <div class="dc-meta-item"><strong>Market Cap:</strong> ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)})</div>
+            <div class="dc-meta-item"><strong>${coin.track === 'onchain_alpha' ? 'Likuiditas Pool' : 'Float Beredar'}:</strong> ${coin.track === 'onchain_alpha' ? fmtCompactUsd(coin.liquidity) : `${coin.float_pct || 100}%`}</div>
+            <div class="dc-meta-item"><strong>Vol 24J / 1J:</strong> ${fmtCompactUsd(coin.volume_24h)} / ${vol1hTxt}</div>
+          </div>
+
+          <div class="dc-sec">
+            <div class="dc-sec-title">A. Pantauan Narasi Sosial (Twitter/X &amp; Reddit)</div>
+            <ul class="dc-bullets">
+              <li><strong>X (Twitter):</strong> ${escapeHtml(coin.narasi || '-')} ${catsTxt ? '— ' + catsTxt : ''} (Buzz X 24J: ${bs.twitter_24h ?? 0}).</li>
+              <li><strong>Reddit (${bs.reddit_24h ?? 0} diskusi 24J):</strong> ${rdTop ? `${escapeHtml(rdTop.source || 'Reddit')}: "${escapeHtml(rdTop.title || '')}"` : `Pantauan struktur ${escapeHtml(lv.pattern || '1H')} &amp; rasio Vol/MC ${Number(coin.vol_mc_ratio || 0).toFixed(2)}x.`}</li>
+            </ul>
+          </div>
+
+          <div class="dc-sec sec-forensic">
+            <div class="dc-sec-title">B. ${coin.track === 'onchain_alpha' ? `Analisis Forensik On-Chain (${escapeHtml(coin.forensic_source || 'GMGN / RugCheck Live Audit')})` : 'Audit Fundamental &amp; Tokenomics CEX'}</div>
+            <ul class="dc-bullets">${forensicItems}</ul>
+          </div>
+
+          <div class="dc-sec sec-setup num">
+            <div class="dc-sec-title">C. Setup Eksekusi Trading</div>
+            <ul class="dc-bullets">
+              <li><strong>Kapan Entry:</strong> ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}) • <em>${escapeHtml(lv.waktu_entry_wib || '19:30–22:00 WIB')}</em></li>
+              <li><strong>Stop Loss (SL):</strong> <span class="dn">${fmtUsd(lv.sl)} (${fmtIdr(idr.sl)})</span> — Risiko: ~${lv.risk_pct || '--'}%</li>
+              <li><strong>TP 1 (40% posisi):</strong> <span class="up">${fmtUsd(lv.tp1)} (${fmtIdr(idr.tp1)})</span> (R:R = 1 : ${lv.rr1 || 1.6})</li>
+              <li><strong>TP 2 (40% posisi):</strong> <span class="up">${fmtUsd(lv.tp2)} (${fmtIdr(idr.tp2)})</span> (R:R = 1 : ${lv.rr2 || 3.2})</li>
+              <li><strong>TP 3 (20% moonbag):</strong> <span class="up">${fmtUsd(lv.tp3)} (${fmtIdr(idr.tp3)})</span> (R:R = 1 : ${lv.rr3 || 5.2})</li>
+            </ul>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.btn-dos-chart').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = list[Number(btn.dataset.didx)];
+        if (c) {
+          selectCoin(c);
+          document.getElementById('screenerSection').scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+
+    grid.querySelectorAll('.btn-dos-copy').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.didx);
+        const c = list[idx];
+        if (c) copyText(formatCoinDossierText(c, idx + 1, getSocialForDossier(c)), btn, '📋 Salin');
+      });
+    });
+  }
+
   // ---- WHATSAPP FORMAT ----
   function formatCoinWa(coin) {
     const lv = coin.levels || {};
@@ -979,6 +1166,45 @@
 
   document.getElementById('refreshBtn').addEventListener('click', () => { loadScreening(true); loadLedger(true); });
   document.getElementById('refreshLedgerBtn').addEventListener('click', () => loadLedger(true));
+  document.getElementById('coinTypeFilter')?.addEventListener('change', ev => {
+    activeCoinTypeFilter = ev.target.value || 'all';
+    renderScreenerTable();
+    renderDossierSection();
+  });
+  document.querySelectorAll('.dos-tab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.dos-tab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeDossierTrack = b.dataset.dos;
+    renderDossierSection();
+  }));
+  document.getElementById('sendTelegramBtn')?.addEventListener('click', async ev => {
+    const btn = ev.currentTarget;
+    if (IS_STATIC_CLOUD) {
+      alert('Mode GitHub Pages mengirimkan sinyal otomatis ke Bot Telegram setiap hari pukul 15:00 WIB (Screening) & 09:00 WIB (Evaluasi PnL). Untuk kirim manual instan dari browser, jalankan server lokal app.py atau Actions workflow_dispatch.');
+      return;
+    }
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Mengirim...';
+    try {
+      const resp = await fetch('/api/telegram/send', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'screen' })
+      });
+      const json = await resp.json();
+      if (json.ok) {
+        btn.textContent = `✅ Terkirim (${json.sent})`;
+        setTimeout(() => { btn.textContent = orig; }, 2500);
+      } else {
+        alert('Gagal kirim Telegram: ' + (json.error || 'Unknown error'));
+        btn.textContent = orig;
+      }
+    } catch (err) {
+      alert('Error Telegram: ' + err.message);
+      btn.textContent = orig;
+    } finally {
+      btn.disabled = false;
+    }
+  });
   document.getElementById('calcCapital').addEventListener('input', updatePositionCalc);
   document.getElementById('calcRiskPct').addEventListener('input', updatePositionCalc);
   document.getElementById('copyCaBtn').addEventListener('click', e => {
@@ -1037,8 +1263,10 @@
     const json = await resp.json();
     if (json.ok) {
       activeSocialData = json.data;
+      socialCacheBySym[coin.symbol] = activeSocialData;
       renderBuzzChart();
       renderSocialFeed();
+      renderDossierSection();
       document.getElementById('addSocialForm').reset();
       document.getElementById('addSocialForm').classList.add('hidden');
     } else alert(json.error);

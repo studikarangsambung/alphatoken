@@ -61,6 +61,110 @@ SECTOR_NARRATIVES = {
     "SOL": ("Layer-1 Retail & Memecoin Engine Utama", "Pusat aktivitas DEX on-chain global dengan volume transaksi harian terbesar di luar Ethereum."),
 }
 
+# Coin taxonomy mapping (Layer 1, Layer 2, DeFi, Perp DEX / DeFi, AI & DePIN, RWA / DeFi, GameFi, Oracle, BRC-20, Memecoin)
+COIN_TYPE_MAP = {
+    # Layer 1
+    "BTC": "Layer 1", "ETH": "Layer 1", "SOL": "Layer 1", "BNB": "Layer 1", "XRP": "Layer 1",
+    "ADA": "Layer 1", "AVAX": "Layer 1", "TRX": "Layer 1", "TON": "Layer 1", "SUI": "Layer 1",
+    "APT": "Layer 1", "NEAR": "Layer 1", "DOT": "Layer 1", "ATOM": "Layer 1", "ICP": "Layer 1",
+    "KAS": "Layer 1", "SEI": "Layer 1", "INJ": "Layer 1", "FTM": "Layer 1", "S": "Layer 1",
+    "TIA": "Layer 1", "ALGO": "Layer 1", "HBAR": "Layer 1", "VET": "Layer 1", "EGLD": "Layer 1",
+    "ETC": "Layer 1", "BCH": "Layer 1", "LTC": "Layer 1", "XLM": "Layer 1", "LUNC": "Layer 1",
+    "XTZ": "Layer 1", "FLOW": "Layer 1", "KAVA": "Layer 1", "MINA": "Layer 1", "CFX": "Layer 1",
+    "CORE": "Layer 1", "RON": "Layer 1", "BERA": "Layer 1", "IP": "Layer 1", "OM": "Layer 1",
+    "XMR": "Layer 1", "ZEC": "Layer 1", "DASH": "Layer 1", "KDA": "Layer 1", "ROSE": "Layer 1",
+    "ZIL": "Layer 1", "ONE": "Layer 1", "QTUM": "Layer 1", "IOTA": "Layer 1", "EOS": "Layer 1",
+    # Layer 2
+    "ARB": "Layer 2", "OP": "Layer 2", "POL": "Layer 2", "MATIC": "Layer 2", "STRK": "Layer 2",
+    "ZK": "Layer 2", "MNT": "Layer 2", "IMX": "Layer 2", "METIS": "Layer 2", "MANTA": "Layer 2",
+    "BLAST": "Layer 2", "SCR": "Layer 2", "MODE": "Layer 2", "LINEA": "Layer 2", "TAIKO": "Layer 2",
+    "MOVE": "Layer 2", "STX": "Layer 2", "CELO": "Layer 2", "SKL": "Layer 2", "SYS": "Layer 2",
+    "LRC": "Layer 2", "CTSI": "Layer 2",
+    # DeFi & Perp DEX
+    "UNI": "DeFi", "AAVE": "DeFi", "MKR": "DeFi", "CRV": "DeFi", "LDO": "DeFi",
+    "JUP": "DeFi", "RAY": "DeFi", "AERO": "DeFi", "PENDLE": "DeFi", "ENA": "DeFi",
+    "RUNE": "DeFi", "CAKE": "DeFi", "SUSHI": "DeFi", "COMP": "DeFi", "SNX": "DeFi",
+    "1INCH": "DeFi", "CVX": "DeFi", "FXS": "DeFi", "ETHFI": "DeFi", "EIGEN": "DeFi",
+    "MORPHO": "DeFi", "COW": "DeFi", "JTO": "DeFi", "KMNO": "DeFi", "DRIFT": "Perp DEX / DeFi",
+    "HYPE": "Perp DEX / DeFi", "GMX": "Perp DEX / DeFi", "DYDX": "Perp DEX / DeFi", "SNT": "DeFi",
+    "SYRUP": "DeFi", "SKY": "DeFi", "ZRX": "DeFi", "BAL": "DeFi", "YFI": "DeFi",
+    # RWA / DeFi
+    "ONDO": "RWA / DeFi", "CFG": "RWA / DeFi", "TRU": "RWA / DeFi", "POLYX": "RWA / DeFi",
+    "RSR": "RWA / DeFi", "PLUME": "RWA / DeFi", "MPL": "RWA / DeFi",
+    # AI & DePIN
+    "TAO": "AI & DePIN", "RENDER": "AI & DePIN", "FET": "AI & DePIN", "RNDR": "AI & DePIN",
+    "AKT": "AI & DePIN", "AR": "AI & DePIN", "FIL": "AI & DePIN", "GRT": "AI & DePIN",
+    "WLD": "AI & DePIN", "IO": "AI & DePIN", "GRASS": "AI & DePIN", "ATH": "AI & DePIN",
+    "VIRTUAL": "AI & DePIN", "AI16Z": "AI & DePIN", "ARC": "AI & DePIN", "HNT": "AI & DePIN",
+    "JASMY": "AI & DePIN", "OCEAN": "AI & DePIN", "AGIX": "AI & DePIN", "ARKM": "AI & DePIN",
+    "THETA": "AI & DePIN", "GLM": "AI & DePIN", "IOTX": "AI & DePIN",
+    # Oracle / Infra
+    "LINK": "Oracle / Infra", "PYTH": "Oracle / Infra", "API3": "Oracle / Infra", "BAND": "Oracle / Infra",
+    "UMA": "Oracle / Infra", "ENS": "Oracle / Infra", "QNT": "Oracle / Infra", "ZRO": "Oracle / Infra",
+    "W": "Oracle / Infra", "AXL": "Oracle / Infra", "TRB": "Oracle / Infra",
+    # GameFi / Metaverse
+    "SAND": "GameFi / Metaverse", "MANA": "GameFi / Metaverse", "AXS": "GameFi / Metaverse",
+    "GALA": "GameFi / Metaverse", "BEAM": "GameFi / Metaverse", "PRIME": "GameFi / Metaverse",
+    "PIXEL": "GameFi / Metaverse", "PORTAL": "GameFi / Metaverse", "APE": "GameFi / Metaverse",
+    "SUPER": "GameFi / Metaverse", "ILV": "GameFi / Metaverse", "ENJ": "GameFi / Metaverse",
+    "YGG": "GameFi / Metaverse", "GMT": "GameFi / Metaverse", "ALICE": "GameFi / Metaverse",
+    "MAGIC": "GameFi / Metaverse", "NOT": "GameFi / Metaverse", "HMSTR": "GameFi / Metaverse",
+    # BRC-20 / Bitcoin Eco
+    "ORDI": "BRC-20 / Bitcoin Eco", "SATS": "BRC-20 / Bitcoin Eco", "DOG": "BRC-20 / Bitcoin Eco",
+    "BB": "BRC-20 / Bitcoin Eco", "MERL": "BRC-20 / Bitcoin Eco",
+    # Memecoin
+    "DOGE": "Memecoin", "SHIB": "Memecoin", "PEPE": "Memecoin", "WIF": "Memecoin",
+    "BONK": "Memecoin", "FLOKI": "Memecoin", "BOME": "Memecoin", "MEME": "Memecoin",
+    "BRETT": "Memecoin", "POPCAT": "Memecoin", "MEW": "Memecoin", "MOG": "Memecoin",
+    "NEIRO": "Memecoin", "TURBO": "Memecoin", "PNUT": "Memecoin", "GOAT": "Memecoin",
+    "FARTCOIN": "Memecoin", "SPX": "Memecoin", "PENGU": "Memecoin", "TRUMP": "Memecoin",
+    "MELANIA": "Memecoin", "CHILLGUY": "Memecoin", "ACT": "Memecoin", "MOODENG": "Memecoin",
+    "DOGS": "Memecoin", "BABYDOGE": "Memecoin", "PEOPLE": "Memecoin", "TOSHI": "Memecoin",
+    "GIGA": "Memecoin", "MICHI": "Memecoin", "PONKE": "Memecoin", "ANIME": "Memecoin",
+}
+
+
+def classify_coin_type(symbol: str, name: str = "", track: str = "", chain: str = "") -> str:
+    """Classify asset into Layer 1, Layer 2, DeFi, AI & DePIN, GameFi, Memecoin, or On-Chain label."""
+    sym = str(symbol or "").upper().lstrip("$").strip()
+    if sym in COIN_TYPE_MAP:
+        base_type = COIN_TYPE_MAP[sym]
+        if track == "onchain_alpha" and base_type == "Memecoin":
+            ch_lbl = "Base" if str(chain).lower() == "base" else "Solana"
+            return f"Memecoin On-Chain ({ch_lbl})"
+        return base_type
+
+    low_name = f"{sym} {name}".lower()
+    if any(k in low_name for k in ("swap", "dex", "lend", "yield", "vault", "fi ", "protocol", "stake", "perp")):
+        return "DeFi"
+    if any(k in low_name for k in ("ai", "agent", "gpu", "compute", "neural", "bot", "depin")):
+        return "AI & DePIN"
+    if any(k in low_name for k in ("layer 2", "l2", "rollup", "zk", "bridge")):
+        return "Layer 2"
+    if any(k in low_name for k in ("game", "quest", "metaverse", "guild", "play")):
+        return "GameFi / Metaverse"
+    if any(k in low_name for k in ("rwa", "treasury", "bond")):
+        return "RWA / DeFi"
+    if track == "onchain_alpha" or str(chain).lower() in ("sol", "base"):
+        ch_lbl = "Base" if str(chain).lower() == "base" else "Solana"
+        return f"Memecoin On-Chain ({ch_lbl})"
+    return "Altcoin / Ekosistem"
+
+
+def format_network_label(chain: str, dex_id: str = "", address: str = "") -> str:
+    ch = str(chain or "").lower()
+    if ch == "sol":
+        if "pump" in address.lower() or "pump" in dex_id.lower():
+            return "Solana (Raydium / Jupiter / Pump.fun)"
+        return "Solana (Raydium / Jupiter)"
+    if ch == "base":
+        return "Base L2 (Aerodrome / Uniswap)"
+    if ch == "eth":
+        return "Ethereum (Uniswap / CEX)"
+    if ch == "bsc":
+        return "BNB Chain (PancakeSwap)"
+    return "Spot CEX / Multi-Chain"
+
 
 def safe_float(val: Any, default: float = 0.0) -> float:
     if val is None or val == "":
@@ -372,9 +476,30 @@ def fetch_gmgn_klines(chain: str, address: str, resolution: str = "1h", limit: i
     return bars[-limit:]
 
 
+def fetch_rugcheck_summary(address: str) -> Dict[str, Any]:
+    """Fetch Solana on-chain forensic audit from RugCheck public summary API."""
+    if not address or not re.match(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$", address):
+        return {}
+    try:
+        data = http_get_json(f"https://api.rugcheck.xyz/v1/tokens/{address}/report/summary", timeout=8)
+        if not isinstance(data, dict) or "score" not in data:
+            return {}
+        risks = data.get("risks") or []
+        return {
+            "rugcheck_score": safe_int(data.get("score"), -1),
+            "score_normalised": safe_int(data.get("score_normalised"), -1),
+            "lp_locked_pct": round(safe_float(data.get("lpLockedPct"), 0.0), 1),
+            "risks_count": len(risks) if isinstance(risks, list) else 0,
+            "risk_names": [str(r.get("name", "")) for r in risks[:4] if isinstance(r, dict)],
+            "token_program": str(data.get("tokenProgram") or ""),
+        }
+    except Exception:
+        return {}
+
+
 def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
     """
-    Cloud-autonomous Solana trending fallback via GeckoTerminal + DexScreener
+    Cloud-autonomous Solana trending fallback via GeckoTerminal + DexScreener + RugCheck
     used when local gmgn-cli is absent (e.g. GitHub Actions Ubuntu runner).
     """
     results: List[Dict[str, Any]] = []
@@ -395,9 +520,14 @@ def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
                 continue
             liq = safe_float((pair.get("liquidity") or {}).get("usd") or attr.get("reserve_in_usd"), 0.0)
             mc = safe_float(pair.get("marketCap") or pair.get("fdv") or attr.get("fdv_usd"), 0.0)
-            vol24 = safe_float((pair.get("volume") or {}).get("h24") or (attr.get("volume_usd") or {}).get("h24"), 0.0)
+            vol_obj = pair.get("volume") or {}
+            vol24 = safe_float(vol_obj.get("h24") or (attr.get("volume_usd") or {}).get("h24"), 0.0)
+            vol1h = safe_float(vol_obj.get("h1") or (attr.get("volume_usd") or {}).get("h1"), 0.0)
             if liq < 22000 or mc < 60000:
                 continue
+            rc = fetch_rugcheck_summary(ca)
+            rc_score = rc.get("rugcheck_score", -1)
+            rc_risks = rc.get("risks_count", 0)
             pch = pair.get("priceChange") or attr.get("price_change_percentage") or {}
             tx24 = (pair.get("txns") or {}).get("h24") or {}
             socials = (pair.get("info") or {}).get("socials") or []
@@ -412,6 +542,8 @@ def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
                 "market_cap": mc,
                 "liquidity": liq,
                 "volume": vol24,
+                "volume_1h": vol1h,
+                "dex_id": str(pair.get("dexId") or "raydium"),
                 "price_change_percent1h": safe_float(pch.get("h1")),
                 "price_change_percent5m": safe_float(pch.get("m5")),
                 "price_change_percent": safe_float(pch.get("h24")),
@@ -421,12 +553,17 @@ def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
                 "dev_team_hold_rate": 0.0,
                 "smart_degen_count": 15,
                 "renowned_count": 2,
-                "rug_ratio": 0.0,
+                "rug_ratio": 0.0 if (rc_score <= 15 or rc_score < 0) else min(0.5, rc_score / 100.0),
                 "is_honeypot": 0,
                 "creator_close": True,
                 "cto_flag": 1,
                 "twitter_username": tw,
                 "pool_address": pair.get("pairAddress") or attr.get("address", ""),
+                "rugcheck_score": rc_score,
+                "lp_locked_pct": rc.get("lp_locked_pct", 0.0),
+                "rugcheck_risks_count": rc_risks,
+                "rugcheck_risk_names": rc.get("risk_names", []),
+                "forensic_source": "RugCheck + DexScreener" if rc else "GeckoTerminal + DexScreener",
             })
     except Exception as exc:
         print(f"[screener] cloud onchain fallback error: {exc}")
@@ -849,28 +986,35 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             mc = safe_float(c.get("market_cap"))
             fdv = safe_float(c.get("fully_diluted_valuation"))
             vol24 = safe_float(c.get("total_volume"))
+            vol1h = round(bars[-1]["volume"] * bars[-1]["close"], 2) if bars and bars[-1].get("volume", 0) > 0 else round(vol24 / 24.0, 2)
+            coin_name = c.get("name", sym)
+            coin_type = classify_coin_type(sym, coin_name, track, "cex")
 
             metrics_info = {
                 "vol_mc_ratio": item["vol_mc"],
                 "float_pct": item["float_pct"],
             }
-            narasi, catalysts = build_narrative_summary(sym, c.get("name", sym), track, metrics_info)
+            narasi, catalysts = build_narrative_summary(sym, coin_name, track, metrics_info)
 
             results.append({
                 "id": c.get("id", sym.lower()),
                 "track": track,
                 "chain": "cex",
+                "coin_type": coin_type,
+                "network_label": "Spot REKU IDR / Gate.io" if (rk and rk.get("mid", 0) > 0) else "Spot CEX Global (Gate.io / CoinGecko)",
                 "address": "",
                 "symbol": sym,
-                "name": c.get("name", sym),
+                "name": coin_name,
                 "image": c.get("image", ""),
                 "score": norm_score,
                 "price_usd": p_usd,
                 "price_idr": reku_mid if reku_mid else p_usd * usdt_idr,
                 "market_cap": mc,
+                "mc_idr_miliar": round((mc * usdt_idr) / 1_000_000_000.0, 2) if mc > 0 else 0.0,
                 "fdv": fdv,
                 "float_pct": item["float_pct"],
                 "volume_24h": vol24,
+                "volume_1h": vol1h,
                 "vol_mc_ratio": item["vol_mc"],
                 "chg_1h": ch1h,
                 "chg_24h": ch24,
@@ -976,6 +1120,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         mc = safe_float(tok.get("market_cap"), 0.0)
         liq = safe_float(tok.get("liquidity"), 0.0)
         vol24 = safe_float(tok.get("volume"), 0.0)
+        vol1h = safe_float(tok.get("volume_1h"), 0.0)
         top10 = round(safe_float(tok.get("top_10_holder_rate"), 0.0) * 100.0, 2)
         dev_hold = round(safe_float(tok.get("dev_team_hold_rate"), 0.0) * 100.0, 2)
         smart = safe_int(tok.get("smart_degen_count"), 0)
@@ -993,6 +1138,26 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         bars = fetch_gmgn_klines(chain, addr, "1h", limit=100)
         if p_usd <= 0 and bars:
             p_usd = bars[-1]["close"]
+        if vol1h <= 0 and bars:
+            vol1h = round(bars[-1]["volume"] * p_usd, 2) if bars[-1].get("volume", 0) > 0 else 0.0
+        if vol1h <= 0:
+            ds_pair = fetch_dexscreener_token(addr)
+            vol1h = safe_float((ds_pair.get("volume") or {}).get("h1"), 0.0)
+            dex_id = str(ds_pair.get("dexId") or tok.get("dex_id") or "")
+        else:
+            dex_id = str(tok.get("dex_id") or "")
+
+        rc_score = safe_int(tok.get("rugcheck_score"), -1)
+        lp_locked = safe_float(tok.get("lp_locked_pct"), 0.0)
+        rc_risks = safe_int(tok.get("rugcheck_risks_count"), 0)
+        if rc_score < 0 and chain == "sol":
+            rc = fetch_rugcheck_summary(addr)
+            if rc:
+                rc_score = rc.get("rugcheck_score", -1)
+                lp_locked = rc.get("lp_locked_pct", 0.0)
+                rc_risks = rc.get("risks_count", 0)
+        forensic_src = str(tok.get("forensic_source") or ("GMGN + RugCheck Live Audit" if (has_gmgn_cli() and rc_score >= 0) else ("GMGN Live Audit" if has_gmgn_cli() else "RugCheck + DexScreener")))
+        coin_type = classify_coin_type(sym, name, "onchain_alpha", chain)
 
         levels = analyze_structure(
             bars,
@@ -1023,6 +1188,8 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "id": addr,
             "track": "onchain_alpha",
             "chain": chain,
+            "coin_type": coin_type,
+            "network_label": format_network_label(chain, dex_id, addr),
             "address": addr,
             "symbol": sym,
             "name": name,
@@ -1031,8 +1198,10 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "price_usd": p_usd,
             "price_idr": p_usd * usdt_idr,
             "market_cap": mc,
+            "mc_idr_miliar": round((mc * usdt_idr) / 1_000_000_000.0, 2) if mc > 0 else 0.0,
             "liquidity": liq,
             "volume_24h": vol24,
+            "volume_1h": vol1h,
             "vol_mc_ratio": round(vol24 / max(mc, 1.0), 2),
             "chg_1h": round(safe_float(tok.get("price_change_percent1h")), 2),
             "chg_5m": round(safe_float(tok.get("price_change_percent5m")), 2),
@@ -1048,6 +1217,10 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "bundler_pct": bundler,
             "rug_ratio": rug,
             "is_honeypot": hp,
+            "rugcheck_score": rc_score,
+            "lp_locked_pct": lp_locked,
+            "rugcheck_risks_count": rc_risks,
+            "forensic_source": forensic_src,
             "buys": safe_int(tok.get("buys")),
             "sells": safe_int(tok.get("sells")),
             "ath_drawdown_pct": round(ath_dd, 1),
@@ -1136,6 +1309,12 @@ def lookup_custom_coin(query: str) -> Dict[str, Any]:
         bars = fetch_gmgn_klines(chain, q, "1h", limit=100)
         if p_usd <= 0 and bars:
             p_usd = bars[-1]["close"]
+        ds_pair = fetch_dexscreener_token(q)
+        vol1h = safe_float((ds_pair.get("volume") or {}).get("h1"), 0.0)
+        if vol1h <= 0 and bars:
+            vol1h = round(bars[-1]["volume"] * p_usd, 2) if bars[-1].get("volume", 0) > 0 else 0.0
+        dex_id = str(ds_pair.get("dexId") or "")
+        rc = fetch_rugcheck_summary(q) if chain == "sol" else {}
 
         levels = analyze_structure(bars, p_usd, usdt_idr, is_onchain=True)
         tw_url = str((tok.get("social_links") or {}).get("twitter_username") or tok.get("twitter_username") or "")
@@ -1157,6 +1336,8 @@ def lookup_custom_coin(query: str) -> Dict[str, Any]:
             "id": q,
             "track": "onchain_alpha",
             "chain": chain,
+            "coin_type": classify_coin_type(sym, name, "onchain_alpha", chain),
+            "network_label": format_network_label(chain, dex_id, q),
             "address": q,
             "symbol": sym,
             "name": name,
@@ -1165,8 +1346,10 @@ def lookup_custom_coin(query: str) -> Dict[str, Any]:
             "price_usd": p_usd,
             "price_idr": p_usd * usdt_idr,
             "market_cap": mc,
+            "mc_idr_miliar": round((mc * usdt_idr) / 1_000_000_000.0, 2) if mc > 0 else 0.0,
             "liquidity": liq,
             "volume_24h": vol24,
+            "volume_1h": vol1h,
             "vol_mc_ratio": round(vol24 / max(mc, 1.0), 2),
             "chg_1h": round(safe_float(tok.get("price_change_percent1h")), 2),
             "chg_24h": round(safe_float(tok.get("price_change_percent")), 2),
@@ -1179,6 +1362,10 @@ def lookup_custom_coin(query: str) -> Dict[str, Any]:
             "cto_flag": cto,
             "rug_ratio": rug,
             "is_honeypot": hp,
+            "rugcheck_score": rc.get("rugcheck_score", -1),
+            "lp_locked_pct": rc.get("lp_locked_pct", 0.0),
+            "rugcheck_risks_count": rc.get("risks_count", 0),
+            "forensic_source": "GMGN + RugCheck Live Audit" if (has_gmgn_cli() and rc) else ("GMGN Live Audit" if has_gmgn_cli() else "RugCheck + DexScreener"),
             "in_reku": False,
             "twitter": tw_url,
             "narasi": narasi,
@@ -1210,8 +1397,10 @@ def lookup_custom_coin(query: str) -> Dict[str, Any]:
     vol_mc = round(vol24 / mc, 3) if mc > 0 else 0.0
     track = "reku_overnight" if rk else "multibagger_blueprint"
 
+    coin_name = c.get("name", sym)
+    vol1h = round(bars[-1]["volume"] * bars[-1]["close"], 2) if bars and bars[-1].get("volume", 0) > 0 else round(vol24 / 24.0, 2)
     levels = analyze_structure(bars, p_usd, usdt_idr, reku_mid_idr=reku_mid, is_onchain=False)
-    narasi, catalysts = build_narrative_summary(sym, c.get("name", sym), track, {
+    narasi, catalysts = build_narrative_summary(sym, coin_name, track, {
         "vol_mc_ratio": vol_mc,
         "float_pct": float_pct,
     })
@@ -1220,17 +1409,21 @@ def lookup_custom_coin(query: str) -> Dict[str, Any]:
         "id": c.get("id", sym.lower()),
         "track": track,
         "chain": "cex",
+        "coin_type": classify_coin_type(sym, coin_name, track, "cex"),
+        "network_label": "Spot REKU IDR / Gate.io" if rk else "Spot CEX Global (Gate.io / CoinGecko)",
         "address": "",
         "symbol": sym,
-        "name": c.get("name", sym),
+        "name": coin_name,
         "image": c.get("image", ""),
         "score": 84 if float_pct >= 75 else 68,
         "price_usd": p_usd,
         "price_idr": reku_mid if reku_mid else p_usd * usdt_idr,
         "market_cap": mc,
+        "mc_idr_miliar": round((mc * usdt_idr) / 1_000_000_000.0, 2) if mc > 0 else 0.0,
         "fdv": fdv,
         "float_pct": float_pct,
         "volume_24h": vol24,
+        "volume_1h": vol1h,
         "vol_mc_ratio": vol_mc,
         "chg_1h": round(safe_float(c.get("price_change_percentage_1h_in_currency")), 2),
         "chg_24h": round(safe_float(c.get("price_change_percentage_24h")), 2),

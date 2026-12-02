@@ -96,6 +96,7 @@ def _build_signal_record(coin: Dict[str, Any], gen_dt: datetime, track_name: str
         "eval_target_epoch": int(eval_dt.timestamp()),
         "track": track_name,
         "chain": str(coin.get("chain") or ("sol" if addr else "cex")).lower(),
+        "coin_type": str(coin.get("coin_type") or se.classify_coin_type(sym, str(coin.get("name") or sym), track_name, str(coin.get("chain") or ("sol" if addr else "cex")))),
         "address": addr,
         "cg_id": str(coin.get("id") or sym.lower()) if not addr else "",
         "symbol": sym,
@@ -227,6 +228,13 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
     best_pick = None
 
     for sig in signals:
+        if not sig.get("coin_type"):
+            sig["coin_type"] = se.classify_coin_type(
+                sig.get("symbol", ""),
+                sig.get("name", ""),
+                sig.get("track", ""),
+                sig.get("chain", ""),
+            )
         ref_p = se.safe_float(sig.get("signal_price_usd"), 0.0)
         if ref_p <= 0:
             continue

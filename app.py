@@ -21,6 +21,9 @@ from flask import Flask, jsonify, render_template, request
 import performance_tracker as pt
 import screener_engine as se
 import social_engine as soc
+import telegram_bot as tb
+
+tb.load_dotenv_if_present()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WORKSPACE_DIR = os.path.dirname(BASE_DIR)
@@ -96,14 +99,28 @@ def _scheduler_loop() -> None:
             if hhmm in {"09:00", "09:01"} and _LAST_AUTO_TRIGGER.get("0900") != day_key:
                 _LAST_AUTO_TRIGGER["0900"] = day_key
                 print(f"[scheduler] Running 09:00 WIB Morning PnL & Hold Evaluation at {now.strftime('%H:%M:%S WIB')}")
-                pt.evaluate_all_signals(force=True)
+                ledger_payload = pt.evaluate_all_signals(force=True)
+                if tb.is_configured():
+                    res = tb.send_html_messages(tb.build_0900_telegram_report(ledger_payload))
+                    print(f"[scheduler] Telegram 09:00 WIB broadcast: {res}")
 
             if hhmm in {"15:00", "15:01", "19:30", "19:31"}:
                 slot = "1500" if hhmm.startswith("15") else "1930"
                 if _LAST_AUTO_TRIGGER.get(slot) != day_key:
                     _LAST_AUTO_TRIGGER[slot] = day_key
                     print(f"[scheduler] Auto-screening triggered at {now.strftime('%H:%M:%S WIB')}")
-                    get_screening_data(force=True)
+                    screen_payload = get_screening_data(force=True)
+                    if slot == "1500" and tb.is_configured():
+                        soc_map = {}
+                        for tr in ("onchain_alpha", "reku_overnight", "multibagger_blueprint"):
+                            for c in screen_payload.get(tr, [])[:3]:
+                                try:
+                                    cid = str(c.get("id") or c.get("symbol") or "")
+                                    soc_map[cid] = soc.get_coin_social(c["symbol"], c.get("name", c["symbol"]), c.get("twitter", ""))
+                                except Exception:
+                                    pass
+                        res = tb.send_html_messages(tb.build_1500_telegram_report(screen_payload, soc_map))
+                        print(f"[scheduler] Telegram 15:00 WIB broadcast: {res}")
         except Exception as exc:
             print(f"[scheduler] error: {exc}")
         time.sleep(45)
@@ -266,6 +283,34 @@ def api_lookup():
         return jsonify({"ok": True, "data": coin})
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 404
+
+
+@app.route("/api/telegram/send", methods=["POST"])
+def api_telegram_send():
+    body = request.get_json(silent=True) or {}
+    kind = str(body.get("kind") or "screen").strip().lower()
+    if not tb.is_configured():
+        return jsonify({"ok": False, "error": "TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID belum diset di .env"}), 400
+    try:
+        if kind == "evaluate":
+            ledger_payload = pt.evaluate_all_signals(force=False)
+            msgs = tb.build_0900_telegram_report(ledger_payload)
+        else:
+            screen_payload = get_screening_data(force=False)
+            soc_map = {}
+            for tr in ("onchain_alpha", "reku_overnight", "multibagger_blueprint"):
+                for c in screen_payload.get(tr, [])[:3]:
+                    try:
+                        cid = str(c.get("id") or c.get("symbol") or "")
+                        soc_map[cid] = soc.get_coin_social(c["symbol"], c.get("name", c["symbol"]), c.get("twitter", ""))
+                    except Exception:
+                        pass
+            msgs = tb.build_1500_telegram_report(screen_payload, soc_map)
+        res = tb.send_html_messages(msgs)
+        status_code = 200 if res.get("ok") else 502
+        return jsonify(res), status_code
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
 
 
 def start_background_scheduler() -> None:

@@ -2,13 +2,23 @@ name: AlphaToken Autonomous Screener & 09:00 WIB Evaluator
 
 on:
   schedule:
-    # 09:00 WIB = 02:00 UTC (Evaluasi PnL & Potensi Hold Pagi)
+    # 09:00 WIB = 02:00 UTC (Evaluasi PnL & Potensi Hold Pagi -> Kirim Telegram)
     - cron: "0 2 * * *"
-    # 15:00 WIB = 08:00 UTC (Screening Pra-Sesi)
+    # 15:00 WIB = 08:00 UTC (Screening Rekomendasi GMGN & REKU -> Kirim Telegram)
     - cron: "0 8 * * *"
-    # 19:30 WIB = 12:30 UTC (Screening Sesi Malam AS + Smart Money)
+    # 19:30 WIB = 12:30 UTC (Screening Sesi Malam AS + Smart Money Web Refresh)
     - cron: "30 12 * * *"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Mode eksekusi (all / screen / evaluate)"
+        required: false
+        default: "all"
+      notify_telegram:
+        description: "Kirim notifikasi ke Bot Telegram"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -28,11 +38,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run AlphaToken Screening, 09:00 WIB Evaluation & Export Docs
+      - name: Run AlphaToken Screening, 09:00 WIB Evaluation, Telegram Broadcast & Export Docs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-        run: python run_cloud_job.py --mode all
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 2 * * *" ]; then
+            python run_cloud_job.py --mode evaluate --notify-telegram --notify-type evaluate
+          elif [ "${{ github.event.schedule }}" = "0 8 * * *" ]; then
+            python run_cloud_job.py --mode screen --notify-telegram --notify-type screen
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.notify_telegram }}" = "true" ]; then
+            python run_cloud_job.py --mode "${{ inputs.mode }}" --notify-telegram
+          else
+            python run_cloud_job.py --mode "${{ inputs.mode || 'screen' }}"
+          fi
 
       - name: Commit updated ledger and static GitHub Pages docs
         run: |

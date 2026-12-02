@@ -21,6 +21,7 @@
       </div>
       <nav class="cg-nav-links">
         <a href="#screenerSection" class="nav-pill active">📊 Screener &amp; Chart</a>
+        <a href="#dossierSection" class="nav-pill">📋 Dossier Lengkap</a>
         <a href="#ledgerSection" class="nav-pill">📈 Evaluasi 09:00 WIB &amp; PnL</a>
         <a href="#socialSection" class="nav-pill">📡 Grafik Buzz X &amp; Reddit</a>
         <a href="#cloudSection" class="nav-pill">☁️ Arsitektur Mandiri</a>
@@ -33,6 +34,7 @@
         <button type="submit" class="cg-btn cg-btn-ghost">🔍 Audit</button>
       </form>
       <button id="refreshBtn" class="cg-btn cg-btn-gold" type="button">🔄 Scan Live</button>
+      <button id="sendTelegramBtn" class="cg-btn cg-btn-cyan" type="button" title="Kirim sinyal ke Bot Telegram">✈️ Telegram</button>
       <button id="copyAllWaBtn" class="cg-btn cg-btn-green" type="button">📲 Salin WA</button>
     </div>
   </header>
@@ -76,6 +78,17 @@
           <button class="track-tab" data-track="onchain_alpha">⚡ On-Chain Forensik (GMGN)</button>
         </div>
         <div class="track-meta">
+          <select id="coinTypeFilter" class="cg-select" title="Filter Jenis Koin">
+            <option value="all">Semua Jenis Koin</option>
+            <option value="Layer 1">Layer 1</option>
+            <option value="Layer 2">Layer 2</option>
+            <option value="DeFi">DeFi &amp; Perp DEX</option>
+            <option value="AI & DePIN">AI &amp; DePIN</option>
+            <option value="RWA / DeFi">RWA</option>
+            <option value="GameFi">GameFi / Metaverse</option>
+            <option value="Oracle">Oracle / Infra</option>
+            <option value="Memecoin">Memecoin &amp; On-Chain</option>
+          </select>
           <span class="cg-pill" id="usdtRatePill">Kurs REKU USDT: Rp --</span>
           <span class="track-note" id="trackDesc">Koin REKU IDR lolos filter likuiditas &amp; momentum sesi malam.</span>
         </div>
@@ -88,6 +101,7 @@
             <tr>
               <th>#</th>
               <th>Koin</th>
+              <th>Jenis Koin</th>
               <th>Harga (IDR / USD)</th>
               <th>1H %</th>
               <th>24H %</th>
@@ -101,7 +115,7 @@
             </tr>
           </thead>
           <tbody id="screenerTableBody">
-            <tr><td colspan="12" class="loading-cell">Memindai pasar REKU, CoinGecko, Gate.io &amp; Solana On-Chain...</td></tr>
+            <tr><td colspan="13" class="loading-cell">Memindai pasar REKU, CoinGecko, Gate.io &amp; Solana On-Chain...</td></tr>
           </tbody>
         </table>
       </div>
@@ -119,6 +133,7 @@
               <div class="sel-title-line">
                 <h2 id="selSymbol">Pilih Koin</h2>
                 <span id="selBadge" class="cg-badge badge-gold">--</span>
+                <span id="selTypeBadge" class="cg-badge badge-purple">--</span>
                 <span id="selPatternBadge" class="cg-badge badge-cyan">--</span>
               </div>
               <div class="sel-price-line num">
@@ -237,6 +252,26 @@
     </div>
   </section>
 
+  <!-- SECTION 1B: STRUCTURED DOSSIER RISET LENGKAP (A/B/C FORMAT) -->
+  <section id="dossierSection" class="cg-section">
+    <div class="cg-card">
+      <div class="cg-card-head">
+        <div>
+          <h3>📋 Dossier Riset Lengkap — Format Narasi Sosial (A), Audit Forensik (B), &amp; Eksekusi Trading (C)</h3>
+          <p class="sec-sub">Penjelasan terstruktur per kategori lengkap dengan <strong>Jenis Koin</strong> (Layer 1, Layer 2, DeFi, AI, Memecoin On-Chain), Jaringan, CA, MC (~Rp Miliar), Vol 1H/24H, serta target <strong>Entry, SL, TP1–TP3 + Risk:Reward</strong>.</p>
+        </div>
+        <div class="dossier-tabs" role="tablist">
+          <button type="button" class="dos-tab active" data-dos="onchain_alpha">KATEGORI 1: KOIN ON-CHAIN</button>
+          <button type="button" class="dos-tab" data-dos="reku_overnight">KATEGORI 2: KOIN REKU</button>
+          <button type="button" class="dos-tab" data-dos="multibagger_blueprint">KATEGORI 3: MULTIBAGGER</button>
+        </div>
+      </div>
+      <div id="dossierCardsGrid" class="dossier-grid">
+        <div class="loading-cell">Menyiapkan dossier lengkap...</div>
+      </div>
+    </div>
+  </section>
+
   <!-- SECTION 2: SCREENING RESULTS & 09:00 WIB PNL / HOLD EVALUATOR -->
   <section id="ledgerSection" class="cg-section">
     <div class="cg-card">
@@ -269,6 +304,7 @@
             <tr>
               <th>Waktu Rekomendasi</th>
               <th>Koin &amp; Jalur</th>
+              <th>Jenis Koin</th>
               <th>Harga Awal</th>
               <th>Target Cek 09:00 WIB</th>
               <th>Harga 09:00 / Live</th>
@@ -279,7 +315,7 @@
             </tr>
           </thead>
           <tbody id="ledgerTableBody">
-            <tr><td colspan="9" class="loading-cell">Menghitung evaluasi 09:00 WIB...</td></tr>
+            <tr><td colspan="10" class="loading-cell">Menghitung evaluasi 09:00 WIB...</td></tr>
           </tbody>
         </table>
       </div>
