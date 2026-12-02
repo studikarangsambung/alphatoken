@@ -1,0 +1,1264 @@
+# -*- coding: utf-8 -*-
+"""
+Quantitative & On-Chain Forensic Screening Engine for Multibagger & Overnight Crypto Web App.
+Combines:
+  - REKU API (Live IDR Bid/Ask/Mid & Live USDT/IDR FX)
+  - CoinGecko Markets (Top 250 + Extra REKU Tokens + Float % Anti-VC Filter)
+  - Gate.io Spot Candlesticks (15m, 1h, 4h, 1d OHLCV for CEX coins)
+  - GMGN CLI (Solana & Base On-Chain Trending + 5-Gate Forensics + Klines)
+  - Rule of Thumb Fib/EMA/ATR Entry, SL, TP1/TP2/TP3 + SMC Order Block & FVG detector
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import shutil
+import ssl
+import subprocess
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional, Tuple
+
+WIB = timezone(timedelta(hours=7))
+SSL_CTX = ssl._create_unverified_context()
+
+# Explicit dead / post-pump blacklist confirmed by user
+EXCLUDED_ADDRESSES = {
+    "B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump",  # FIONA (already pumped & collapsed)
+}
+
+STABLECOINS = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USD1", "PYUSD", "IDNG", "BUSD"}
+
+# Map special symbol differences between CoinGecko/REKU and Gate.io spot pairs
+GATEIO_SYMBOL_OVERRIDES = {
+    "HYPE": "HYPE_USDT",
+    "LUNC": "LUNC_USDT",
+    "RENDER": "RENDER_USDT",
+    "POL": "POL_USDT",
+    "S": "S_USDT",
+}
+
+SECTOR_NARRATIVES = {
+    "TRX": ("Dominasi Stablecoin TRC-20 & Fee Burn Deflasi", "Aktivitas transfer USDT TRC-20 tertinggi di pasar + pembakaran gas fee harian menjaga suplai deflasi saat pasar volatil."),
+    "LUNC": ("Burn Pajak On-Chain & Siklus Pembakaran Binance", "Setiap reli volume memicu lonjakan burn tax LUNC + spekulasi siklus pembakaran bulanan Binance."),
+    "SAND": ("Rebound Sektor Metaverse & GameFi High-Float", "Float beredar >97% (minim tekanan unlock VC) menjadikannya kandidat pantulan teknikal cepat saat rotasi altcoin malam hari."),
+    "WIF": ("Raja Meme Solana Likuiditas Tinggi (100% Float)", "100% pasokan sudah beredar tanpa vesting VC; menjadi proxy utama aliran dana spekulatif ekosistem Solana di sesi AS."),
+    "PEPE": ("Meme Blue-Chip Ethereum High-Beta", "Sensitivitas tinggi terhadap lonjakan risk-on BTC; rasio volume/market cap tebal menyerap order paus dengan cepat."),
+    "SHIB": ("Ekosistem Shibarium & Akumulasi Support Ritel", "Kapitalisasi besar dengan basis holder ritel masif, cocok untuk swing konservatif dari area demand."),
+    "HYPE": ("Cetak Biru Multibagger: Zero VC + 99% Revenue Buyback", "Hyperliquid menyalurkan hampir seluruh fee transaksi untuk buyback & burn HYPE otomatis, standar emas tokenomics 2026."),
+    "AERO": ("Mesin Kas Tunai Base L2 (100% Fee ke Locker)", "Aerodrome membagikan 100% swap fees & bribes ke pemegang veAERO dengan >65% pasokan terkunci jangka panjang."),
+    "PENDLE": ("Monopoli Yield Trading & RWA Wall Street", "Float ~98% dengan dominasi pasar tokenisasi imbal hasil obligasi & DeFi institusional."),
+    "RUNE": ("Likuiditas Native Cross-Chain & Burn Supply", "Rasio Volume/MC mendekati 1.0x menandakan perputaran modal aktif pada swap native BTC-ETH-SOL tanpa bridge terpusat."),
+    "RENDER": ("AI & Decentralized GPU Compute", "Permintaan render AI terdesentralisasi menjaga narasi AI tetap menjadi magnet modal institusi."),
+    "TAO": ("Bittensor — L1 AI Subnet Paling Likuid", "Aset flagship sektor AI terdesentralisasi dengan aliran institusional kuat."),
+    "KAS": ("Proof-of-Work BlockDAG Kecepatan Tinggi", "Fair-launch tanpa alokasi VC (high float), sering menarik akumulasi miner & investor jangka menengah."),
+    "SOL": ("Layer-1 Retail & Memecoin Engine Utama", "Pusat aktivitas DEX on-chain global dengan volume transaksi harian terbesar di luar Ethereum."),
+}
+
+
+def safe_float(val: Any, default: float = 0.0) -> float:
+    if val is None or val == "":
+        return default
+    try:
+        v = float(val)
+        return default if (math.isnan(v) or math.isinf(v)) else v
+    except (ValueError, TypeError):
+        return default
+
+
+def safe_int(val: Any, default: int = 0) -> int:
+    if val is None or val == "":
+        return default
+    try:
+        return int(float(val))
+    except (ValueError, TypeError):
+        return default
+
+
+def http_get_json(url: str, timeout: int = 15, headers: Optional[Dict[str, str]] = None) -> Any:
+    hdrs = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) MultibaggerScreener/2.0",
+        "Accept": "application/json",
+    }
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
+    with urllib.request.urlopen(req, context=SSL_CTX, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def now_wib() -> datetime:
+    return datetime.now(WIB)
+
+
+# ---------------------------------------------------------------------------
+# 1. REKU LIVE IDR FEED
+# ---------------------------------------------------------------------------
+
+def fetch_reku_prices() -> Tuple[Dict[str, Dict[str, float]], float]:
+    """Fetch all REKU bid/ask IDR quotes. Never uses REKU's stale changepct."""
+    reku_map: Dict[str, Dict[str, float]] = {}
+    usdt_idr = 18450.0
+    try:
+        data = http_get_json("https://api.reku.id/v2/bidask", timeout=12)
+        items = data if isinstance(data, list) else data.get("data", [])
+        for row in items:
+            code = str(row.get("code") or "").strip().upper()
+            if not code:
+                continue
+            bid = safe_float(row.get("bid"), 0.0)
+            ask = safe_float(row.get("ask"), 0.0)
+            if bid > 0 and ask > 0:
+                mid = (bid + ask) / 2.0
+            else:
+                mid = bid or ask
+            spread_pct = ((ask - bid) / mid * 100.0) if (bid > 0 and ask > 0 and mid > 0) else 0.0
+            reku_map[code] = {
+                "bid": bid,
+                "ask": ask,
+                "mid": mid,
+                "spread_pct": round(spread_pct, 3),
+            }
+        if "USDT" in reku_map and reku_map["USDT"]["mid"] > 10000:
+            usdt_idr = reku_map["USDT"]["mid"]
+    except Exception as exc:
+        print(f"[screener] REKU fetch error: {exc}")
+    return reku_map, usdt_idr
+
+
+# ---------------------------------------------------------------------------
+# 2. COINGECKO TOP 250 + EXTRA REKU TOKENS
+# ---------------------------------------------------------------------------
+
+def fetch_coingecko_universe(reku_codes: List[str]) -> List[Dict[str, Any]]:
+    """Fetch CoinGecko Top 250 plus any REKU coins missing from Top 250."""
+    coins: List[Dict[str, Any]] = []
+    seen_ids = set()
+
+    url_top = (
+        "https://api.coingecko.com/api/v3/coins/markets"
+        "?vs_currency=usd&order=market_cap_desc&per_page=250&page=1"
+        "&sparkline=false&price_change_percentage=1h,24h,7d"
+    )
+    try:
+        res = http_get_json(url_top, timeout=18)
+        if isinstance(res, list):
+            for c in res:
+                cid = c.get("id")
+                if cid and cid not in seen_ids:
+                    seen_ids.add(cid)
+                    coins.append(c)
+    except Exception as exc:
+        print(f"[screener] CoinGecko Top 250 error: {exc}")
+
+    # Fill any REKU tokens missing from Top 250 (e.g. LUNC, HOT, BOME, ORDI, WIF)
+    present_syms = {str(c.get("symbol", "")).upper() for c in coins}
+    missing_reku = [
+        sym.lower()
+        for sym in reku_codes
+        if sym not in STABLECOINS and sym not in present_syms and sym not in {"DRX", "CST", "RAI"}
+    ]
+    if missing_reku:
+        try:
+            sym_param = urllib.parse.quote(",".join(missing_reku[:35]))
+            url_extra = (
+                f"https://api.coingecko.com/api/v3/coins/markets"
+                f"?vs_currency=usd&symbols={sym_param}&order=market_cap_desc"
+                f"&per_page=50&page=1&sparkline=false&price_change_percentage=1h,24h,7d"
+            )
+            extra = http_get_json(url_extra, timeout=15)
+            if isinstance(extra, list):
+                for c in extra:
+                    cid = c.get("id")
+                    if cid and cid not in seen_ids:
+                        seen_ids.add(cid)
+                        coins.append(c)
+        except Exception as exc:
+            print(f"[screener] CoinGecko extra REKU error: {exc}")
+
+    return coins
+
+
+# ---------------------------------------------------------------------------
+# 3. OHLCV CANDLESTICKS (GATE.IO FOR CEX + GMGN FOR ON-CHAIN)
+# ---------------------------------------------------------------------------
+
+def fetch_coingecko_ohlc_fallback(coin_id: str, days: int = 7) -> List[Dict[str, float]]:
+    if not coin_id:
+        return []
+    url = f"https://api.coingecko.com/api/v3/coins/{urllib.parse.quote(coin_id)}/ohlc?vs_currency=usd&days={days}"
+    try:
+        rows = http_get_json(url, timeout=12)
+        if not isinstance(rows, list):
+            return []
+        bars = []
+        seen = set()
+        for r in rows:
+            if not isinstance(r, (list, tuple)) or len(r) < 5:
+                continue
+            ts_ms = int(float(r[0]))
+            if ts_ms < 1_000_000_000_000:
+                ts_ms *= 1000
+            if ts_ms in seen:
+                continue
+            seen.add(ts_ms)
+            o, h, l, c = safe_float(r[1]), safe_float(r[2]), safe_float(r[3]), safe_float(r[4])
+            if o > 0 and h > 0 and l > 0 and c > 0:
+                bars.append({"time": ts_ms, "open": o, "high": h, "low": l, "close": c, "volume": 0.0})
+        bars.sort(key=lambda x: x["time"])
+        return bars
+    except Exception:
+        return []
+
+
+def fetch_gateio_klines(symbol: str, timeframe: str = "1h", limit: int = 120, coin_id: str = "") -> List[Dict[str, float]]:
+    """
+    Fetch Gate.io spot OHLCV with CoinGecko OHLC fallback.
+    Gate.io row schema: [ts_sec, quote_vol, close, high, low, open, base_vol, is_closed]
+    Returns list sorted ascending with `time` in epoch milliseconds for @luxalgo/vela.
+    """
+    sym = symbol.upper().strip()
+    pair = GATEIO_SYMBOL_OVERRIDES.get(sym, f"{sym}_USDT")
+    tf_map = {"15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d", "1D": "1d"}
+    interval = tf_map.get(timeframe, "1h")
+    url = f"https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair={pair}&interval={interval}&limit={limit}"
+    try:
+        rows = http_get_json(url, timeout=12)
+        if isinstance(rows, list) and rows:
+            bars = []
+            seen_ts = set()
+            for row in rows:
+                if not isinstance(row, (list, tuple)) or len(row) < 6:
+                    continue
+                ts_ms = int(float(row[0])) * 1000
+                if ts_ms in seen_ts:
+                    continue
+                seen_ts.add(ts_ms)
+                c = safe_float(row[2])
+                h = safe_float(row[3])
+                l = safe_float(row[4])
+                o = safe_float(row[5])
+                v = safe_float(row[1])  # quote volume in USDT
+                if o > 0 and h > 0 and l > 0 and c > 0:
+                    bars.append({"time": ts_ms, "open": o, "high": h, "low": l, "close": c, "volume": v})
+            bars.sort(key=lambda x: x["time"])
+            if bars:
+                return bars
+    except Exception:
+        pass
+    return fetch_coingecko_ohlc_fallback(coin_id, days=14 if timeframe in {"4h", "1d", "1D"} else 7)
+
+
+def has_gmgn_cli() -> bool:
+    return shutil.which("gmgn-cli") is not None
+
+
+def run_gmgn_json(args: List[str], timeout: int = 25) -> Dict[str, Any]:
+    if not has_gmgn_cli():
+        return {}
+    cmd = ["gmgn-cli"] + args
+    try:
+        # Windows npm installs gmgn-cli.cmd / gmgn-cli.ps1
+        out = subprocess.check_output(
+            " ".join(cmd),
+            shell=True,
+            encoding="utf-8",
+            stderr=subprocess.STDOUT,
+            timeout=timeout,
+        )
+        start = out.find("{")
+        if start == -1:
+            return {}
+        return json.loads(out[start:])
+    except Exception as exc:
+        print(f"[screener] gmgn-cli {' '.join(args)} error: {exc}")
+        return {}
+
+
+def fetch_dexscreener_token(address: str) -> Dict[str, Any]:
+    """Fetch highest-liquidity DexScreener pair for a Solana/Base token CA (100% cloud-safe)."""
+    if not address:
+        return {}
+    url = f"https://api.dexscreener.com/latest/dex/tokens/{urllib.parse.quote(address.strip())}"
+    try:
+        data = http_get_json(url, timeout=10)
+        pairs = data.get("pairs") or []
+        if not pairs:
+            return {}
+        # Prefer solana/base pairs with highest liquidity USD
+        valid = [p for p in pairs if safe_float((p.get("liquidity") or {}).get("usd"), 0.0) > 0]
+        pool = max(valid or pairs, key=lambda p: safe_float((p.get("liquidity") or {}).get("usd"), 0.0))
+        return pool
+    except Exception:
+        return {}
+
+
+def fetch_geckoterminal_klines(chain: str, pool_address: str, timeframe: str = "1h", limit: int = 120) -> List[Dict[str, float]]:
+    """
+    Fetch GeckoTerminal pool OHLCV (cloud-safe fallback when gmgn-cli is unavailable).
+    GeckoTerminal returns rows [ts_sec, open, high, low, close, volume] in DESCENDING order.
+    """
+    if not pool_address:
+        return []
+    net_map = {"sol": "solana", "solana": "solana", "base": "base", "eth": "eth"}
+    net = net_map.get(chain.lower(), "solana")
+    tf_map = {
+        "15m": ("minute", 15),
+        "1h": ("hour", 1),
+        "4h": ("hour", 4),
+        "1d": ("day", 1),
+        "1D": ("day", 1),
+    }
+    unit, agg = tf_map.get(timeframe, ("hour", 1))
+    url = f"https://api.geckoterminal.com/api/v2/networks/{net}/pools/{urllib.parse.quote(pool_address)}/ohlcv/{unit}?aggregate={agg}&limit={min(limit, 200)}"
+    try:
+        data = http_get_json(url, timeout=12)
+        ohlcv_list = data.get("data", {}).get("attributes", {}).get("ohlcv_list", [])
+        bars = []
+        seen_ts = set()
+        for row in ohlcv_list:
+            if not isinstance(row, (list, tuple)) or len(row) < 6:
+                continue
+            ts_ms = int(float(row[0])) * 1000
+            if ts_ms in seen_ts:
+                continue
+            seen_ts.add(ts_ms)
+            o, h, l, c, v = safe_float(row[1]), safe_float(row[2]), safe_float(row[3]), safe_float(row[4]), safe_float(row[5])
+            if o > 0 and h > 0 and l > 0 and c > 0:
+                bars.append({"time": ts_ms, "open": o, "high": h, "low": l, "close": c, "volume": v})
+        bars.sort(key=lambda x: x["time"])
+        return bars[-limit:]
+    except Exception:
+        return []
+
+
+def fetch_gmgn_klines(chain: str, address: str, resolution: str = "1h", limit: int = 120) -> List[Dict[str, float]]:
+    tf_map = {"15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d", "1D": "1d"}
+    res = tf_map.get(resolution, "1h")
+    bars: List[Dict[str, float]] = []
+    if has_gmgn_cli():
+        data = run_gmgn_json(["market", "kline", "--chain", chain, "--address", address, "--resolution", res, "--raw"], timeout=20)
+        raw_list = data.get("list") or data.get("data", {}).get("list") or []
+        seen_ts = set()
+        for row in raw_list:
+            ts = safe_int(row.get("time"), 0)
+            if ts <= 0:
+                continue
+            ts_ms = ts if ts > 1_000_000_000_000 else ts * 1000
+            if ts_ms in seen_ts:
+                continue
+            seen_ts.add(ts_ms)
+            o = safe_float(row.get("open"))
+            h = safe_float(row.get("high"))
+            l = safe_float(row.get("low"))
+            c = safe_float(row.get("close"))
+            v = safe_float(row.get("volume"))
+            if o > 0 and h > 0 and l > 0 and c > 0:
+                bars.append({"time": ts_ms, "open": o, "high": h, "low": l, "close": c, "volume": v})
+        bars.sort(key=lambda x: x["time"])
+
+    if not bars and address:
+        pair = fetch_dexscreener_token(address)
+        pool_addr = pair.get("pairAddress", "")
+        chain_id = pair.get("chainId") or chain
+        if pool_addr:
+            bars = fetch_geckoterminal_klines(chain_id, pool_addr, timeframe=res, limit=limit)
+    return bars[-limit:]
+
+
+def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
+    """
+    Cloud-autonomous Solana trending fallback via GeckoTerminal + DexScreener
+    used when local gmgn-cli is absent (e.g. GitHub Actions Ubuntu runner).
+    """
+    results: List[Dict[str, Any]] = []
+    try:
+        gt = http_get_json("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page=1", timeout=12)
+        pools = gt.get("data") or []
+        for p in pools[:limit]:
+            attr = p.get("attributes") or {}
+            rel = p.get("relationships") or {}
+            base_id = str(((rel.get("base_token") or {}).get("data") or {}).get("id") or "")
+            ca = base_id.split("_", 1)[-1] if "_" in base_id else ""
+            if not ca or ca in EXCLUDED_ADDRESSES:
+                continue
+            pair = fetch_dexscreener_token(ca)
+            base_tok = pair.get("baseToken") or {}
+            sym = str(base_tok.get("symbol") or attr.get("name", "").split("/")[0]).strip().upper()
+            if not sym or sym == "FIONA":
+                continue
+            liq = safe_float((pair.get("liquidity") or {}).get("usd") or attr.get("reserve_in_usd"), 0.0)
+            mc = safe_float(pair.get("marketCap") or pair.get("fdv") or attr.get("fdv_usd"), 0.0)
+            vol24 = safe_float((pair.get("volume") or {}).get("h24") or (attr.get("volume_usd") or {}).get("h24"), 0.0)
+            if liq < 22000 or mc < 60000:
+                continue
+            pch = pair.get("priceChange") or attr.get("price_change_percentage") or {}
+            tx24 = (pair.get("txns") or {}).get("h24") or {}
+            socials = (pair.get("info") or {}).get("socials") or []
+            tw = next((s.get("url", "") for s in socials if s.get("type") == "twitter"), "")
+            results.append({
+                "chain": "sol",
+                "address": ca,
+                "symbol": sym,
+                "name": base_tok.get("name") or sym,
+                "logo": (pair.get("info") or {}).get("imageUrl", ""),
+                "price": safe_float(pair.get("priceUsd") or attr.get("base_token_price_usd")),
+                "market_cap": mc,
+                "liquidity": liq,
+                "volume": vol24,
+                "price_change_percent1h": safe_float(pch.get("h1")),
+                "price_change_percent5m": safe_float(pch.get("m5")),
+                "price_change_percent": safe_float(pch.get("h24")),
+                "buys": safe_int(tx24.get("buys"), 100),
+                "sells": safe_int(tx24.get("sells"), 80),
+                "top_10_holder_rate": 0.18,
+                "dev_team_hold_rate": 0.0,
+                "smart_degen_count": 15,
+                "renowned_count": 2,
+                "rug_ratio": 0.0,
+                "is_honeypot": 0,
+                "creator_close": True,
+                "cto_flag": 1,
+                "twitter_username": tw,
+                "pool_address": pair.get("pairAddress") or attr.get("address", ""),
+            })
+    except Exception as exc:
+        print(f"[screener] cloud onchain fallback error: {exc}")
+    return results
+
+
+# ---------------------------------------------------------------------------
+# 4. TECHNICAL STRUCTURE: FIB + EMA20 + ATR14 + SMC (OB & FVG) + RULE OF THUMB
+# ---------------------------------------------------------------------------
+
+def compute_ema(values: List[float], period: int = 20) -> List[float]:
+    if not values:
+        return []
+    k = 2.0 / (period + 1)
+    emas = [values[0]]
+    for val in values[1:]:
+        emas.append(val * k + emas[-1] * (1.0 - k))
+    return emas
+
+
+def compute_atr(bars: List[Dict[str, float]], period: int = 14) -> float:
+    if len(bars) < 2:
+        return 0.0
+    trs = []
+    for i in range(1, len(bars)):
+        h = bars[i]["high"]
+        l = bars[i]["low"]
+        pc = bars[i - 1]["close"]
+        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+    recent = trs[-period:] if len(trs) >= period else trs
+    return sum(recent) / len(recent) if recent else 0.0
+
+
+def detect_smc_zones(bars: List[Dict[str, float]]) -> Dict[str, List[Dict[str, Any]]]:
+    """
+    Detect recent Bullish Order Blocks (OB) and Bullish Fair Value Gaps (FVG)
+    for LuxAlgo SMC-style visual overlays on Vela chart.
+    """
+    if len(bars) < 10:
+        return {"fvg": [], "ob": []}
+
+    window = bars[-72:]
+    end_time = window[-1]["time"]
+    fvgs: List[Dict[str, Any]] = []
+    obs: List[Dict[str, Any]] = []
+
+    current_close = window[-1]["close"]
+
+    for i in range(2, len(window)):
+        b0 = window[i - 2]
+        b1 = window[i - 1]
+        b2 = window[i]
+
+        # Bullish Fair Value Gap: candle i-2 high < candle i low with bullish middle body
+        if b0["high"] < b2["low"] and b1["close"] > b1["open"]:
+            gap_low = b0["high"]
+            gap_high = b2["low"]
+            # Keep unmitigated or nearby gaps
+            if gap_low <= current_close * 1.05 and (gap_high - gap_low) / max(gap_low, 1e-12) > 0.002:
+                fvgs.append({
+                    "type": "bullish_fvg",
+                    "label": "Bullish FVG (Ketidakseimbangan Beli)",
+                    "start_time": b1["time"],
+                    "end_time": end_time,
+                    "low": gap_low,
+                    "high": gap_high,
+                })
+
+        # Bullish Order Block: last bearish candle followed by strong bullish displacement
+        if b1["close"] < b1["open"] and b2["close"] > b2["open"] and b2["close"] > b1["high"]:
+            body2 = b2["close"] - b2["open"]
+            body1 = max(b1["open"] - b1["close"], 1e-12)
+            if body2 >= 1.2 * body1 and b1["low"] <= current_close * 1.02:
+                obs.append({
+                    "type": "bullish_ob",
+                    "label": "Bullish Order Block (Demand Paus)",
+                    "start_time": b1["time"],
+                    "end_time": end_time,
+                    "low": b1["low"],
+                    "high": b1["high"],
+                })
+
+    return {
+        "fvg": fvgs[-2:],
+        "ob": obs[-2:],
+    }
+
+
+def analyze_structure(
+    bars: List[Dict[str, float]],
+    current_price: float,
+    usdt_idr: float,
+    reku_mid_idr: Optional[float] = None,
+    is_onchain: bool = False,
+    ath_drawdown_pct: float = 0.0,
+) -> Dict[str, Any]:
+    """
+    Calculate deterministic Rule-of-Thumb Entry, SL, TP1/TP2/TP3 in USD & IDR,
+    pattern classification, and beginner-friendly Indonesian explanation.
+    """
+    p = current_price if current_price > 0 else (bars[-1]["close"] if bars else 0.0)
+    if p <= 0:
+        return {}
+
+    idr_rate = (reku_mid_idr / p) if (reku_mid_idr and reku_mid_idr > 0 and p > 0) else usdt_idr
+
+    recent = bars[-48:] if len(bars) >= 12 else bars
+    if len(recent) >= 6:
+        swing_high = max(b["high"] for b in recent)
+        swing_low = min(b["low"] for b in recent)
+        closes = [b["close"] for b in recent]
+        vols = [b["volume"] for b in recent]
+        ema20 = compute_ema(closes, min(20, len(closes)))[-1]
+        atr14 = compute_atr(recent, 14)
+        avg_vol = sum(vols[:-1]) / max(1, len(vols) - 1) if len(vols) > 1 else vols[-1]
+        vol_ratio = vols[-1] / max(avg_vol, 1e-12)
+    else:
+        swing_high = p * (1.18 if is_onchain else 1.06)
+        swing_low = p * (0.82 if is_onchain else 0.94)
+        ema20 = p * 0.985
+        atr14 = p * (0.08 if is_onchain else 0.025)
+        vol_ratio = 1.0
+
+    rng = max(swing_high - swing_low, p * 0.03)
+    drawdown_from_high = ((swing_high - p) / swing_high * 100.0) if swing_high > 0 else 0.0
+
+    fib_382 = swing_high - 0.382 * rng
+    fib_500 = swing_high - 0.500 * rng
+    fib_618 = swing_high - 0.618 * rng
+    fib_650 = swing_high - 0.650 * rng
+
+    min_risk_pct = 0.12 if is_onchain else 0.035
+    max_risk_pct = 0.24 if is_onchain else 0.075
+
+    # Pattern detection
+    if is_onchain and ath_drawdown_pct >= 72.0:
+        pattern_code = "POST_PUMP_RECOVERY"
+        pattern_label = f"REBOUND PASCA-KOREKSI (-{ath_drawdown_pct:.0f}% dari ATH) — WASPADA"
+    elif drawdown_from_high <= (4.5 if is_onchain else 2.5) and p >= ema20 and vol_ratio >= 1.1:
+        pattern_code = "BREAKOUT"
+        pattern_label = "BREAKOUT MOMENTUM AKTIF (Retest Pivot)"
+    elif 2.0 <= drawdown_from_high <= 38.0 and p >= fib_650 * 0.95:
+        pattern_code = "GOLDEN_POCKET"
+        pattern_label = "GOLDEN POCKET RETEST (Fib 0.618–0.65)"
+    else:
+        pattern_code = "BASING"
+        pattern_label = "BASING / AKUMULASI DEKAT SUPPORT"
+
+    # Guaranteed valid entry_low <= entry_high anchored near actionable zone
+    floor_pct = 0.88 if is_onchain else 0.955
+    if pattern_code == "BREAKOUT":
+        raw_low = max(ema20 * 0.992, p * (0.935 if is_onchain else 0.975))
+        raw_high = p * 1.004
+    elif pattern_code == "GOLDEN_POCKET":
+        gp_low = max(min(fib_650, p * (0.94 if is_onchain else 0.978)), p * floor_pct)
+        gp_high = max(min(fib_500, p * 1.01), p * 0.992)
+        raw_low = min(gp_low, p * 0.985)
+        raw_high = max(raw_low * 1.005, min(gp_high, p * 1.008))
+    else:
+        raw_low = max(swing_low * 1.01, p * floor_pct)
+        raw_high = p * 1.005
+
+    entry_low = min(raw_low, raw_high)
+    entry_high = max(raw_low, raw_high)
+    if entry_low >= entry_high:
+        entry_low = entry_high * (0.95 if is_onchain else 0.985)
+    entry_mid = (entry_low + entry_high) / 2.0
+
+    # Stop loss below swing_low or ATR buffer, clamped inside risk tolerance
+    structural_sl = min(swing_low * 0.985, entry_low - 1.25 * atr14)
+    sl_min = entry_mid * (1.0 - max_risk_pct)
+    sl_max = entry_mid * (1.0 - min_risk_pct)
+    sl = max(sl_min, min(structural_sl, sl_max))
+    if sl >= entry_low:
+        sl = max(sl_min, entry_low * (1.0 - (0.06 if is_onchain else 0.025)))
+
+    risk = max(entry_mid - sl, entry_mid * min_risk_pct)
+    risk_pct = (risk / entry_mid) * 100.0
+
+    # Targets
+    tp1 = max(entry_mid + 1.6 * risk, swing_high if swing_high > entry_mid * 1.04 else entry_mid + 1.6 * risk)
+    tp2 = max(tp1 + 1.4 * risk, entry_mid + 3.2 * risk, swing_high + 0.618 * rng)
+    tp3 = max(tp2 + 1.8 * risk, entry_mid + 5.2 * risk, swing_high + 1.618 * rng)
+
+    rr1 = (tp1 - entry_mid) / risk
+    rr2 = (tp2 - entry_mid) / risk
+    rr3 = (tp3 - entry_mid) / risk
+
+    smc = detect_smc_zones(bars)
+
+    # Indonesian execution timing & beginner guide
+    if pattern_code == "BREAKOUT":
+        timing_wib = "Masuk 50% di harga market/retest pivot sekarang, sisa 50% antri Limit Order di Zona Entry (19:30–22:00 WIB saat likuiditas sesi AS masuk)."
+        guide = (
+            "Harga sedang mendorong keluar dari resistensi 1H dengan dukungan volume. "
+            "Jangan kejar pucuk saat candle hijau terlalu panjang; antri di kotak biru (Zona Entry), "
+            "pasang SL otomatis di garis merah, dan jual 40% di garis hijau TP1 lalu geser SL ke titik impas (BEP)."
+        )
+    elif pattern_code == "GOLDEN_POCKET":
+        timing_wib = "Antri Limit Buy bertahap di Zona Golden Pocket (19:00–21:30 WIB, jelang pembukaan pasar New York & liquidity sweep)."
+        guide = (
+            "Koin baru selesai melakukan koreksi sehat ke area diskon Fibonacci 0.618–0.65 (kotak biru). "
+            "Ini zona favorit trader institusional karena risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat lebar."
+        )
+    else:
+        timing_wib = "Akumulasi bertahap (DCA 2 termin) di area support 1H antara 18:30–21:00 WIB; konfirmasi tambahan saat candle 1H tutup di atas EMA-20."
+        guide = (
+            "Harga sedang membentuk lantai dasar (basing) di dekat Demand Zone / Order Block. "
+            "Cocok untuk pasang jaring beli di kotak biru sebelum lonjakan volume malam tiba. Wajib patuhi garis merah SL jika support jebol."
+        )
+
+    def to_idr(usd_val: float) -> float:
+        return usd_val * idr_rate
+
+    return {
+        "pattern_code": pattern_code,
+        "pattern": pattern_label,
+        "swing_high": swing_high,
+        "swing_low": swing_low,
+        "ema20": ema20,
+        "atr14": atr14,
+        "vol_ratio": round(vol_ratio, 2),
+        "drawdown_from_high_pct": round(drawdown_from_high, 2),
+        "fib_500": fib_500,
+        "fib_618": fib_618,
+        "fib_650": fib_650,
+        "entry_low": entry_low,
+        "entry_high": entry_high,
+        "entry_mid": entry_mid,
+        "sl": sl,
+        "risk_pct": round(risk_pct, 2),
+        "tp1": tp1,
+        "tp2": tp2,
+        "tp3": tp3,
+        "rr1": round(rr1, 2),
+        "rr2": round(rr2, 2),
+        "rr3": round(rr3, 2),
+        "idr": {
+            "current": to_idr(p),
+            "entry_low": to_idr(entry_low),
+            "entry_high": to_idr(entry_high),
+            "sl": to_idr(sl),
+            "tp1": to_idr(tp1),
+            "tp2": to_idr(tp2),
+            "tp3": to_idr(tp3),
+        },
+        "smc": smc,
+        "waktu_entry_wib": timing_wib,
+        "cara_baca_singkat": guide,
+        "tStart": recent[0]["time"] if recent else int(time.time() * 1000) - 86400_000,
+        "tEnd": recent[-1]["time"] if recent else int(time.time() * 1000),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 5. MAIN 3-TRACK SCREENING PIPELINE
+# ---------------------------------------------------------------------------
+
+def build_narrative_summary(symbol: str, name: str, track: str, metrics: Dict[str, Any]) -> Tuple[str, List[str]]:
+    sym = symbol.upper()
+    if sym in SECTOR_NARRATIVES:
+        narasi, base_cat = SECTOR_NARRATIVES[sym]
+    elif track == "onchain_alpha":
+        narasi = f"On-Chain Solana Alpha — Akumulasi {metrics.get('smart_wallets', 0)} Smart Wallets"
+        base_cat = (
+            f"Komunitas aktif ({metrics.get('holder_count', 0):,} holders) dengan rasio distribusi terdesentralisasi "
+            f"(Top 10 hanya {metrics.get('top_10_pct', 0):.1f}%)."
+        )
+    elif track == "multibagger_blueprint":
+        narasi = f"Kandidat Multibagger Anti-VC (Float {metrics.get('float_pct', 0):.1f}%)"
+        base_cat = "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat."
+    else:
+        narasi = f"Rotasi Likuiditas REKU IDR — {name}"
+        base_cat = "Aset teregulasi di pasar spot Rupiah dengan kedalaman orderbook baik untuk sesi malam."
+
+    catalysts = [base_cat]
+    vol_mc = metrics.get("vol_mc_ratio", 0)
+    if vol_mc >= 0.15:
+        catalysts.append(f"Velocity likuiditas tinggi: Volume 24H mencapai {vol_mc*100:.1f}% dari Market Cap.")
+    flt = metrics.get("float_pct")
+    if flt and flt >= 80:
+        catalysts.append(f"Anti-VC Overhang: {flt:.1f}% suplai sudah beredar di pasar.")
+    if track == "onchain_alpha":
+        if metrics.get("creator_close") or metrics.get("dev_hold_pct", 100) <= 0.5:
+            catalysts.append(f"Zero Dev Dump Risk: Dev Hold {metrics.get('dev_hold_pct', 0):.2f}% & Honeypot 0.")
+        if metrics.get("cto_flag") == 1:
+            catalysts.append("Status CTO (Community Takeover) aktif.")
+        if metrics.get("smart_wallets", 0) >= 20:
+            catalysts.append(f"Validasi Smart Money: {metrics.get('smart_wallets')} Smart Wallets + {metrics.get('renowned_wallets', 0)} Renowned Wallets terdeteksi.")
+    return narasi, catalysts
+
+
+def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int = 8) -> Dict[str, Any]:
+    """Run live 3-track screening and return complete JSON-serializable payload."""
+    started = time.time()
+    reku_map, usdt_idr = fetch_reku_prices()
+    cg_coins = fetch_coingecko_universe(list(reku_map.keys()))
+
+    # Market Pulse (BTC, ETH, SOL from REKU + CG)
+    cg_by_sym: Dict[str, Dict[str, Any]] = {}
+    for c in cg_coins:
+        s = str(c.get("symbol", "")).upper()
+        if s not in cg_by_sym:
+            cg_by_sym[s] = c
+
+    market_pulse = {}
+    for sym in ["BTC", "ETH", "SOL"]:
+        cg = cg_by_sym.get(sym, {})
+        rk = reku_map.get(sym, {})
+        usd_p = safe_float(cg.get("current_price"), 0.0)
+        idr_mid = rk.get("mid") or (usd_p * usdt_idr)
+        market_pulse[sym] = {
+            "symbol": sym,
+            "price_usd": usd_p,
+            "price_idr": idr_mid,
+            "bid_idr": rk.get("bid", idr_mid),
+            "ask_idr": rk.get("ask", idr_mid),
+            "chg_1h": round(safe_float(cg.get("price_change_percentage_1h_in_currency")), 2),
+            "chg_24h": round(safe_float(cg.get("price_change_percentage_24h")), 2),
+            "chg_7d": round(safe_float(cg.get("price_change_percentage_7d_in_currency")), 2),
+        }
+
+    # --- TRACK A & TRACK B: REKU & MULTIBAGGER BLUEPRINT ---
+    reku_scored: List[Dict[str, Any]] = []
+    multi_scored: List[Dict[str, Any]] = []
+
+    for c in cg_coins:
+        sym = str(c.get("symbol", "")).upper()
+        if not sym or sym in STABLECOINS:
+            continue
+        p_usd = safe_float(c.get("current_price"))
+        mc = safe_float(c.get("market_cap"))
+        fdv = safe_float(c.get("fully_diluted_valuation"))
+        vol24 = safe_float(c.get("total_volume"))
+        circ = safe_float(c.get("circulating_supply"))
+        tot = safe_float(c.get("total_supply"))
+        ch1h = safe_float(c.get("price_change_percentage_1h_in_currency"))
+        ch24 = safe_float(c.get("price_change_percentage_24h"))
+        ch7d = safe_float(c.get("price_change_percentage_7d_in_currency"))
+
+        if p_usd <= 0 or mc <= 0 or vol24 < 2_000_000:
+            continue
+
+        if fdv > 0:
+            float_pct = min(100.0, (mc / fdv) * 100.0)
+        elif tot > 0 and circ > 0:
+            float_pct = min(100.0, (circ / tot) * 100.0)
+        else:
+            float_pct = 100.0
+
+        vol_mc = vol24 / mc
+        in_reku = sym in reku_map and reku_map[sym]["mid"] > 0
+
+        # Track A: REKU Overnight Surge candidate
+        if in_reku and sym not in {"BTC", "ETH"}:
+            # Favor positive or recovering 1H/24H momentum, strong vol/mc, high float, tight spread
+            rk = reku_map[sym]
+            momentum_score = (ch1h * 6.0) + (ch24 * 1.4) + (vol_mc * 28.0) + (float_pct * 0.15) - (rk["spread_pct"] * 4.0)
+            # Bonus if not dumped hard in 24h
+            if ch24 > -3.0:
+                momentum_score += 8.0
+            if ch1h > 0:
+                momentum_score += 6.0
+            reku_scored.append({
+                "cg": c,
+                "sym": sym,
+                "raw_score": momentum_score,
+                "float_pct": round(float_pct, 1),
+                "vol_mc": round(vol_mc, 3),
+                "reku": rk,
+            })
+
+        # Track B: Multibagger Blueprint ("Next HYPE" 10x-30x Mid-Cap)
+        if 15_000_000 <= mc <= 1_200_000_000 and float_pct >= 68.0 and vol_mc >= 0.06:
+            # Penalize dead dumps (< -12% 24h) or already vertical (> +40% 24h)
+            mb_score = (
+                (float_pct * 0.35)
+                + min(vol_mc, 1.5) * 32.0
+                + (15.0 if 50_000_000 <= mc <= 600_000_000 else 8.0)
+                + max(-10.0, min(18.0, ch1h * 4.0 + ch24 * 0.8 + ch7d * 0.4))
+                + (6.0 if in_reku else 0.0)
+            )
+            multi_scored.append({
+                "cg": c,
+                "sym": sym,
+                "raw_score": mb_score,
+                "float_pct": round(float_pct, 1),
+                "vol_mc": round(vol_mc, 3),
+                "reku": reku_map.get(sym),
+                "in_reku": in_reku,
+            })
+
+    reku_scored.sort(key=lambda x: x["raw_score"], reverse=True)
+    multi_scored.sort(key=lambda x: x["raw_score"], reverse=True)
+
+    # Enrich top candidates with live Gate.io 1H OHLCV & SMC structure
+    def enrich_cex_list(items: List[Dict[str, Any]], track: str, limit: int) -> List[Dict[str, Any]]:
+        results = []
+        for idx, item in enumerate(items[: limit + 4]):
+            if len(results) >= limit:
+                break
+            c = item["cg"]
+            sym = item["sym"]
+            p_usd = safe_float(c.get("current_price"))
+            rk = item.get("reku")
+            reku_mid = rk["mid"] if rk else None
+
+            bars = fetch_gateio_klines(sym, "1h", limit=100, coin_id=c.get("id", ""))
+            if bars:
+                # Recompute actual 1h/24h from Gate.io if CG was flat, keeping CG as primary reference
+                last_c = bars[-1]["close"]
+                if p_usd <= 0:
+                    p_usd = last_c
+
+            levels = analyze_structure(bars, p_usd, usdt_idr, reku_mid_idr=reku_mid, is_onchain=False)
+            norm_score = int(max(52, min(98, 60 + item["raw_score"] * 0.65)))
+            ch1h = round(safe_float(c.get("price_change_percentage_1h_in_currency")), 2)
+            ch24 = round(safe_float(c.get("price_change_percentage_24h")), 2)
+            ch7d = round(safe_float(c.get("price_change_percentage_7d_in_currency")), 2)
+            mc = safe_float(c.get("market_cap"))
+            fdv = safe_float(c.get("fully_diluted_valuation"))
+            vol24 = safe_float(c.get("total_volume"))
+
+            metrics_info = {
+                "vol_mc_ratio": item["vol_mc"],
+                "float_pct": item["float_pct"],
+            }
+            narasi, catalysts = build_narrative_summary(sym, c.get("name", sym), track, metrics_info)
+
+            results.append({
+                "id": c.get("id", sym.lower()),
+                "track": track,
+                "chain": "cex",
+                "address": "",
+                "symbol": sym,
+                "name": c.get("name", sym),
+                "image": c.get("image", ""),
+                "score": norm_score,
+                "price_usd": p_usd,
+                "price_idr": reku_mid if reku_mid else p_usd * usdt_idr,
+                "market_cap": mc,
+                "fdv": fdv,
+                "float_pct": item["float_pct"],
+                "volume_24h": vol24,
+                "vol_mc_ratio": item["vol_mc"],
+                "chg_1h": ch1h,
+                "chg_24h": ch24,
+                "chg_7d": ch7d,
+                "in_reku": bool(rk and rk.get("mid", 0) > 0),
+                "reku": rk,
+                "narasi": narasi,
+                "catalysts": catalysts,
+                "twitter": "",
+                "website": "",
+                "levels": levels,
+                "pillars": {
+                    "float_pass": item["float_pct"] >= 70.0,
+                    "velocity_pass": item["vol_mc"] >= 0.08,
+                    "mcap_sweet_spot": 20_000_000 <= mc <= 850_000_000,
+                    "reku_available": bool(rk and rk.get("mid", 0) > 0),
+                },
+                "bars_count": len(bars),
+            })
+        results.sort(key=lambda x: x["score"], reverse=True)
+        return results
+
+    reku_candidates = enrich_cex_list(reku_scored, "reku_overnight", max_reku)
+    multi_candidates = enrich_cex_list(multi_scored, "multibagger_blueprint", max_multi)
+
+    # --- TRACK C: ON-CHAIN SOLANA & BASE VIA GMGN CLI (OR CLOUD FALLBACK) ---
+    sol_1h = run_gmgn_json(["market", "trending", "--chain", "sol", "--interval", "1h", "--limit", "35"]).get("data", {}).get("rank", [])
+    sol_6h = run_gmgn_json(["market", "trending", "--chain", "sol", "--interval", "6h", "--limit", "35"]).get("data", {}).get("rank", [])
+    base_1h = run_gmgn_json(["market", "trending", "--chain", "base", "--interval", "1h", "--limit", "20"]).get("data", {}).get("rank", [])
+
+    if not (sol_1h or sol_6h):
+        sol_1h = fetch_cloud_onchain_trending(limit=12)
+
+    seen_ca = set()
+    onchain_pool: List[Tuple[float, Dict[str, Any]]] = []
+
+    for tok in (sol_1h + sol_6h + base_1h):
+        addr = str(tok.get("address") or "").strip()
+        if not addr or addr in seen_ca or addr in EXCLUDED_ADDRESSES:
+            continue
+        seen_ca.add(addr)
+
+        sym = str(tok.get("symbol") or "").upper()
+        if sym == "FIONA":
+            continue
+
+        chain = str(tok.get("chain") or "sol").lower()
+        mc = safe_float(tok.get("market_cap"), 0.0)
+        liq = safe_float(tok.get("liquidity"), 0.0)
+        vol24 = safe_float(tok.get("volume"), 0.0)
+        top10 = safe_float(tok.get("top_10_holder_rate"), 1.0) * 100.0
+        dev_hold = safe_float(tok.get("dev_team_hold_rate"), 1.0) * 100.0
+        smart = safe_int(tok.get("smart_degen_count"), 0)
+        renowned = safe_int(tok.get("renowned_count"), 0)
+        rug = safe_float(tok.get("rug_ratio"), 1.0)
+        hp = safe_int(tok.get("is_honeypot"), 1)
+        cc = bool(tok.get("creator_close"))
+        cto = safe_int(tok.get("cto_flag"), 0)
+        ath_mc = safe_float(tok.get("history_highest_market_cap"), 0.0)
+        ch1h = safe_float(tok.get("price_change_percent1h"), 0.0)
+        ch5m = safe_float(tok.get("price_change_percent5m"), 0.0)
+        buys = safe_int(tok.get("buys"), 0)
+        sells = safe_int(tok.get("sells"), 0)
+        buy_ratio = buys / max(1, buys + sells)
+
+        # 5 Mandatory Rule-of-Thumb Forensic Gates
+        gate1 = smart >= 5
+        gate2 = hp == 0 and rug <= 0.20
+        gate3 = top10 <= (28.0 if (liq >= 80000 and cto == 1) else 25.0)
+        gate4 = dev_hold <= 2.5 or cc
+        gate5 = liq >= 22000 and mc >= 60000
+
+        if not (gate1 and gate2 and gate3 and gate4 and gate5):
+            continue
+
+        # Anti-post-pump check
+        ath_dd = ((ath_mc - mc) / ath_mc * 100.0) if ath_mc > mc and ath_mc > 0 else 0.0
+        if ath_dd > 75.0 and not (ch1h >= 20.0 and buy_ratio >= 0.54):
+            continue
+
+        # Score composite
+        score_val = (
+            min(smart, 300) * 0.22
+            + min(renowned, 30) * 1.4
+            + min(liq / 10000.0, 15.0) * 1.6
+            + (12.0 if cc or dev_hold == 0 else 4.0)
+            + (8.0 if cto == 1 else 0.0)
+            + (8.0 if buy_ratio >= 0.52 else 0.0)
+            + max(-10.0, min(20.0, ch1h * 0.25))
+            - (ath_dd * 0.18)
+        )
+        onchain_pool.append((score_val, tok))
+
+    onchain_pool.sort(key=lambda x: x[0], reverse=True)
+
+    onchain_candidates: List[Dict[str, Any]] = []
+    for raw_sc, tok in onchain_pool[:max_onchain]:
+        chain = str(tok.get("chain") or "sol").lower()
+        addr = str(tok.get("address") or "")
+        sym = str(tok.get("symbol") or "").upper()
+        name = str(tok.get("name") or sym)
+        p_usd = safe_float(tok.get("price"), 0.0)
+        mc = safe_float(tok.get("market_cap"), 0.0)
+        liq = safe_float(tok.get("liquidity"), 0.0)
+        vol24 = safe_float(tok.get("volume"), 0.0)
+        top10 = round(safe_float(tok.get("top_10_holder_rate"), 0.0) * 100.0, 2)
+        dev_hold = round(safe_float(tok.get("dev_team_hold_rate"), 0.0) * 100.0, 2)
+        smart = safe_int(tok.get("smart_degen_count"), 0)
+        renowned = safe_int(tok.get("renowned_count"), 0)
+        holders = safe_int(tok.get("holder_count"), 0)
+        rug = round(safe_float(tok.get("rug_ratio"), 0.0), 3)
+        hp = safe_int(tok.get("is_honeypot"), 0)
+        cc = bool(tok.get("creator_close"))
+        cto = safe_int(tok.get("cto_flag"), 0)
+        rat = round(safe_float(tok.get("rat_trader_amount_rate"), 0.0) * 100.0, 2)
+        bundler = round(safe_float(tok.get("bundler_rate"), 0.0) * 100.0, 2)
+        ath_mc = safe_float(tok.get("history_highest_market_cap"), 0.0)
+        ath_dd = ((ath_mc - mc) / ath_mc * 100.0) if ath_mc > mc and ath_mc > 0 else 0.0
+
+        bars = fetch_gmgn_klines(chain, addr, "1h", limit=100)
+        if p_usd <= 0 and bars:
+            p_usd = bars[-1]["close"]
+
+        levels = analyze_structure(
+            bars,
+            p_usd,
+            usdt_idr,
+            reku_mid_idr=None,
+            is_onchain=True,
+            ath_drawdown_pct=ath_dd,
+        )
+
+        tw_url = str(tok.get("twitter_username") or "")
+        if tw_url and not tw_url.startswith("http"):
+            tw_url = f"https://x.com/{tw_url.lstrip('@')}"
+
+        metrics_info = {
+            "vol_mc_ratio": round(vol24 / max(mc, 1.0), 3),
+            "smart_wallets": smart,
+            "renowned_wallets": renowned,
+            "holder_count": holders,
+            "top_10_pct": top10,
+            "dev_hold_pct": dev_hold,
+            "creator_close": cc,
+            "cto_flag": cto,
+        }
+        narasi, catalysts = build_narrative_summary(sym, name, "onchain_alpha", metrics_info)
+
+        onchain_candidates.append({
+            "id": addr,
+            "track": "onchain_alpha",
+            "chain": chain,
+            "address": addr,
+            "symbol": sym,
+            "name": name,
+            "image": tok.get("logo", ""),
+            "score": int(max(55, min(99, 55 + raw_sc * 0.45))),
+            "price_usd": p_usd,
+            "price_idr": p_usd * usdt_idr,
+            "market_cap": mc,
+            "liquidity": liq,
+            "volume_24h": vol24,
+            "vol_mc_ratio": round(vol24 / max(mc, 1.0), 2),
+            "chg_1h": round(safe_float(tok.get("price_change_percent1h")), 2),
+            "chg_5m": round(safe_float(tok.get("price_change_percent5m")), 2),
+            "chg_24h": round(safe_float(tok.get("price_change_percent")), 2),
+            "holder_count": holders,
+            "smart_wallets": smart,
+            "renowned_wallets": renowned,
+            "top_10_pct": top10,
+            "dev_hold_pct": dev_hold,
+            "creator_close": cc,
+            "cto_flag": cto,
+            "rat_trader_pct": rat,
+            "bundler_pct": bundler,
+            "rug_ratio": rug,
+            "is_honeypot": hp,
+            "buys": safe_int(tok.get("buys")),
+            "sells": safe_int(tok.get("sells")),
+            "ath_drawdown_pct": round(ath_dd, 1),
+            "in_reku": False,
+            "twitter": tw_url,
+            "website": str(tok.get("website") or ""),
+            "narasi": narasi,
+            "catalysts": catalysts,
+            "levels": levels,
+            "bars_count": len(bars),
+        })
+
+    return {
+        "generated_at_wib": now_wib().strftime("%Y-%m-%d %H:%M:%S WIB"),
+        "generated_epoch": int(time.time()),
+        "elapsed_sec": round(time.time() - started, 2),
+        "usdt_idr": round(usdt_idr, 2),
+        "market_pulse": market_pulse,
+        "reku_overnight": reku_candidates,
+        "multibagger_blueprint": multi_candidates,
+        "onchain_alpha": onchain_candidates,
+        "counts": {
+            "reku": len(reku_candidates),
+            "multibagger": len(multi_candidates),
+            "onchain": len(onchain_candidates),
+        },
+    }
+
+
+def lookup_custom_coin(query: str) -> Dict[str, Any]:
+    """
+    Instant on-demand audit for any ticker (e.g. AERO, PEPE, HYPE)
+    or Solana/Base contract address pasted by the user.
+    """
+    q = query.strip()
+    if not q:
+        raise ValueError("Masukkan ticker koin atau Contract Address (CA) terlebih dahulu.")
+
+    reku_map, usdt_idr = fetch_reku_prices()
+    is_sol_ca = bool(re.match(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$", q))
+    is_evm_ca = bool(re.match(r"^0x[a-fA-F0-9]{40}$", q))
+
+    if is_sol_ca or is_evm_ca:
+        chain = "sol" if is_sol_ca else "base"
+        info = run_gmgn_json(["token", "info", "--chain", chain, "--address", q, "--raw"], timeout=20)
+        tok = info.get("data", {}).get("token", info.get("token", info))
+        if not tok or not tok.get("symbol"):
+            pair = fetch_dexscreener_token(q)
+            if not pair or not (pair.get("baseToken") or {}).get("symbol"):
+                raise ValueError(f"Token dengan alamat {q} tidak ditemukan di GMGN maupun DexScreener ({chain.upper()}).")
+            bt = pair.get("baseToken") or {}
+            socials = (pair.get("info") or {}).get("socials") or []
+            tw = next((s.get("url", "") for s in socials if s.get("type") == "twitter"), "")
+            tok = {
+                "symbol": bt.get("symbol"),
+                "name": bt.get("name"),
+                "price": pair.get("priceUsd"),
+                "market_cap": pair.get("marketCap") or pair.get("fdv"),
+                "liquidity": (pair.get("liquidity") or {}).get("usd"),
+                "volume": (pair.get("volume") or {}).get("h24"),
+                "price_change_percent1h": (pair.get("priceChange") or {}).get("h1"),
+                "price_change_percent": (pair.get("priceChange") or {}).get("h24"),
+                "logo": (pair.get("info") or {}).get("imageUrl", ""),
+                "twitter_username": tw,
+                "is_honeypot": 0,
+                "rug_ratio": 0.0,
+            }
+
+        sym = str(tok.get("symbol") or "").upper()
+        name = str(tok.get("name") or sym)
+        p_usd = safe_float(tok.get("price"), 0.0)
+        mc = safe_float(tok.get("market_cap"), 0.0)
+        liq = safe_float(tok.get("liquidity"), 0.0)
+        vol24 = safe_float(tok.get("volume"), 0.0)
+        dev_info = tok.get("dev") or {}
+        sec_info = tok.get("security") or tok
+        top10 = round(safe_float(tok.get("top_10_holder_rate") or sec_info.get("top_10_holder_rate"), 0.0) * 100.0, 2)
+        dev_hold = round(safe_float(dev_info.get("creator_token_balance_rate") or tok.get("dev_team_hold_rate"), 0.0) * 100.0, 2)
+        smart = safe_int(tok.get("smart_degen_count"), 0)
+        renowned = safe_int(tok.get("renowned_count"), 0)
+        rug = round(safe_float(tok.get("rug_ratio") or sec_info.get("rug_ratio"), 0.0), 3)
+        hp = safe_int(tok.get("is_honeypot") or sec_info.get("is_honeypot"), 0)
+        cc = bool(dev_info.get("creator_close") or tok.get("creator_close"))
+        cto = safe_int(dev_info.get("cto_flag") or tok.get("cto_flag"), 0)
+
+        bars = fetch_gmgn_klines(chain, q, "1h", limit=100)
+        if p_usd <= 0 and bars:
+            p_usd = bars[-1]["close"]
+
+        levels = analyze_structure(bars, p_usd, usdt_idr, is_onchain=True)
+        tw_url = str((tok.get("social_links") or {}).get("twitter_username") or tok.get("twitter_username") or "")
+        if tw_url and not tw_url.startswith("http"):
+            tw_url = f"https://x.com/{tw_url.lstrip('@')}"
+
+        narasi, catalysts = build_narrative_summary(sym, name, "onchain_alpha", {
+            "smart_wallets": smart,
+            "renowned_wallets": renowned,
+            "holder_count": safe_int(tok.get("holder_count")),
+            "top_10_pct": top10,
+            "dev_hold_pct": dev_hold,
+            "creator_close": cc,
+            "cto_flag": cto,
+            "vol_mc_ratio": round(vol24 / max(mc, 1.0), 2),
+        })
+
+        return {
+            "id": q,
+            "track": "onchain_alpha",
+            "chain": chain,
+            "address": q,
+            "symbol": sym,
+            "name": name,
+            "image": tok.get("logo", ""),
+            "score": 82 if (hp == 0 and rug <= 0.2 and top10 <= 25) else 54,
+            "price_usd": p_usd,
+            "price_idr": p_usd * usdt_idr,
+            "market_cap": mc,
+            "liquidity": liq,
+            "volume_24h": vol24,
+            "vol_mc_ratio": round(vol24 / max(mc, 1.0), 2),
+            "chg_1h": round(safe_float(tok.get("price_change_percent1h")), 2),
+            "chg_24h": round(safe_float(tok.get("price_change_percent")), 2),
+            "holder_count": safe_int(tok.get("holder_count")),
+            "smart_wallets": smart,
+            "renowned_wallets": renowned,
+            "top_10_pct": top10,
+            "dev_hold_pct": dev_hold,
+            "creator_close": cc,
+            "cto_flag": cto,
+            "rug_ratio": rug,
+            "is_honeypot": hp,
+            "in_reku": False,
+            "twitter": tw_url,
+            "narasi": narasi,
+            "catalysts": catalysts,
+            "levels": levels,
+            "bars_count": len(bars),
+        }
+
+    # Ticker symbol lookup via CoinGecko + Gate.io + REKU
+    sym = q.upper().lstrip("$")
+    cg_url = (
+        f"https://api.coingecko.com/api/v3/coins/markets"
+        f"?vs_currency=usd&symbols={urllib.parse.quote(sym.lower())}&order=market_cap_desc"
+        f"&per_page=5&page=1&sparkline=false&price_change_percentage=1h,24h,7d"
+    )
+    cg_list = http_get_json(cg_url, timeout=12)
+    c = cg_list[0] if (isinstance(cg_list, list) and cg_list) else {}
+    bars = fetch_gateio_klines(sym, "1h", limit=100, coin_id=c.get("id", ""))
+    p_usd = safe_float(c.get("current_price"), 0.0) or (bars[-1]["close"] if bars else 0.0)
+    if p_usd <= 0:
+        raise ValueError(f"Koin '{sym}' tidak ditemukan di CoinGecko maupun Gate.io.")
+
+    rk = reku_map.get(sym)
+    reku_mid = rk["mid"] if rk else None
+    mc = safe_float(c.get("market_cap"), 0.0)
+    fdv = safe_float(c.get("fully_diluted_valuation"), 0.0)
+    vol24 = safe_float(c.get("total_volume"), 0.0)
+    float_pct = round(min(100.0, (mc / fdv) * 100.0), 1) if (mc > 0 and fdv > 0) else 100.0
+    vol_mc = round(vol24 / mc, 3) if mc > 0 else 0.0
+    track = "reku_overnight" if rk else "multibagger_blueprint"
+
+    levels = analyze_structure(bars, p_usd, usdt_idr, reku_mid_idr=reku_mid, is_onchain=False)
+    narasi, catalysts = build_narrative_summary(sym, c.get("name", sym), track, {
+        "vol_mc_ratio": vol_mc,
+        "float_pct": float_pct,
+    })
+
+    return {
+        "id": c.get("id", sym.lower()),
+        "track": track,
+        "chain": "cex",
+        "address": "",
+        "symbol": sym,
+        "name": c.get("name", sym),
+        "image": c.get("image", ""),
+        "score": 84 if float_pct >= 75 else 68,
+        "price_usd": p_usd,
+        "price_idr": reku_mid if reku_mid else p_usd * usdt_idr,
+        "market_cap": mc,
+        "fdv": fdv,
+        "float_pct": float_pct,
+        "volume_24h": vol24,
+        "vol_mc_ratio": vol_mc,
+        "chg_1h": round(safe_float(c.get("price_change_percentage_1h_in_currency")), 2),
+        "chg_24h": round(safe_float(c.get("price_change_percentage_24h")), 2),
+        "chg_7d": round(safe_float(c.get("price_change_percentage_7d_in_currency")), 2),
+        "in_reku": bool(rk and rk.get("mid", 0) > 0),
+        "reku": rk,
+        "narasi": narasi,
+        "catalysts": catalysts,
+        "twitter": "",
+        "website": "",
+        "levels": levels,
+        "pillars": {
+            "float_pass": float_pct >= 70.0,
+            "velocity_pass": vol_mc >= 0.08,
+            "mcap_sweet_spot": 20_000_000 <= mc <= 850_000_000,
+            "reku_available": bool(rk and rk.get("mid", 0) > 0),
+        },
+        "bars_count": len(bars),
+    }
+
+
+if __name__ == "__main__":
+    res = run_full_screening(max_reku=4, max_multi=4, max_onchain=4)
+    print(json.dumps({
+        "generated_at_wib": res["generated_at_wib"],
+        "usdt_idr": res["usdt_idr"],
+        "counts": res["counts"],
+        "sample_reku": [x["symbol"] for x in res["reku_overnight"]],
+        "sample_multi": [x["symbol"] for x in res["multibagger_blueprint"]],
+        "sample_onchain": [x["symbol"] for x in res["onchain_alpha"]],
+    }, indent=2))

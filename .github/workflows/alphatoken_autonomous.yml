@@ -1,0 +1,42 @@
+name: AlphaToken Autonomous Screener & 09:00 WIB Evaluator
+
+on:
+  schedule:
+    # 09:00 WIB = 02:00 UTC (Evaluasi PnL & Potensi Hold Pagi)
+    - cron: "0 2 * * *"
+    # 15:00 WIB = 08:00 UTC (Screening Pra-Sesi)
+    - cron: "0 8 * * *"
+    # 19:30 WIB = 12:30 UTC (Screening Sesi Malam AS + Smart Money)
+    - cron: "30 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alphatoken-publish
+  cancel-in-progress: false
+
+jobs:
+  run-alphatoken:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run AlphaToken Screening, 09:00 WIB Evaluation & Export Docs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: python run_cloud_job.py --mode all
+
+      - name: Commit updated ledger and static GitHub Pages docs
+        run: |
+          git config user.name "alphatoken-bot"
+          git config user.email "alphatoken-bot@users.noreply.github.com"
+          git add data/signal_ledger.json data/screening_web_latest.json docs
+          git diff --cached --quiet || (git commit -m "chore(alphatoken): auto screen & 09:00 eval $(date -u +%FT%TZ)" && git pull --rebase && git push)
