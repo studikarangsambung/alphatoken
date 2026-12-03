@@ -10,8 +10,10 @@
 
   const IS_STATIC_CLOUD = window.location.protocol === 'file:' || window.location.hostname.endsWith('github.io');
   const GH_RAW_BASE = 'https://raw.githubusercontent.com/studikarangsambung/alphatoken/main/docs/data/';
+  const ACTIONS_WORKFLOW_URL = 'https://github.com/studikarangsambung/alphatoken/actions/workflows/alphatoken_autonomous.yml';
   const LOCAL_PINS_KEY = 'alphatoken_custom_pins_v1';
   const WATCHLIST_PINS_KEY = 'alphatoken_pins_v1';
+  const CUSTOM_MB_KEY = 'alphatoken_custom_mb_v1';
   const THEME_KEY = 'alphatoken_theme_v1';
 
   let screenData = null;
@@ -269,6 +271,160 @@
     return out;
   }
 
+  // ---- STANDALONE CLOUD CLIENT-SIDE LOOKUP & CUSTOM TRACKER STORAGE ----
+  function getLocalTrackedMb() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CUSTOM_MB_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (_) { return []; }
+  }
+
+  function saveLocalTrackedMb(arr) {
+    try { localStorage.setItem(CUSTOM_MB_KEY, JSON.stringify(arr.slice(0, 20))); } catch (_) {}
+  }
+
+  function mergeLocalMbIntoTracker(data) {
+    const locals = getLocalTrackedMb();
+    if (!locals.length || !data) return data;
+    const base = Array.isArray(data.tracked) ? data.tracked : [];
+    const seen = new Set(base.map(t => String(t.symbol || '').toUpperCase()));
+    const extra = locals.filter(t => !seen.has(String(t.symbol || '').toUpperCase()));
+    if (!extra.length) return data;
+    const merged = [...extra, ...base];
+    return {
+      ...data,
+      tracked: merged,
+      summary: {
+        ...(data.summary || {}),
+        total: merged.length,
+        active: merged.filter(t => !t.closed).length,
+      },
+    };
+  }
+
+  async function clientSideLiveLookup(query) {
+    const q = String(query || '').trim();
+    const isSol = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q);
+    const isEvm = /^0x[a-fA-F0-9]{40}$/.test(q);
+    const usdtIdr = Number(screenData?.usdt_idr || 18450);
+
+    let pair = null;
+    if (isSol || isEvm) {
+      const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(q)}`);
+      if (r.ok) {
+        const j = await r.json();
+        const pairs = Array.isArray(j.pairs) ? j.pairs : [];
+        pairs.sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0));
+        pair = pairs[0] || null;
+      }
+    } else {
+      const cleanSym = q.replace(/^\$/, '').toUpperCase();
+      const allLocal = getAllUniqueCoins();
+      const existing = allLocal.find(c => String(c.symbol || '').toUpperCase() === cleanSym);
+      if (existing) return existing;
+
+      const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(cleanSym)}`);
+      if (r.ok) {
+        const j = await r.json();
+        const pairs = Array.isArray(j.pairs) ? j.pairs : [];
+        pairs.sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0));
+        pair = pairs.find(p => String(p.baseToken?.symbol || '').toUpperCase() === cleanSym) || pairs[0] || null;
+      }
+    }
+
+    if (!pair || !pair.baseToken?.symbol) {
+      throw new Error(`Token '${q}' tidak ditemukan di DexScreener.`);
+    }
+
+    const bt = pair.baseToken;
+    const sym = String(bt.symbol).toUpperCase();
+    const name = String(bt.name || sym);
+    const chainId = String(pair.chainId || (isSol ? 'solana' : 'base')).toLowerCase();
+    const shortChain = chainId === 'solana' ? 'sol' : chainId;
+    const addr = String(bt.address || (isSol || isEvm ? q : ''));
+    const pUsd = Number(pair.priceUsd || 0);
+    if (pUsd <= 0) throw new Error(`Harga live untuk ${sym} belum tersedia.`);
+
+    const mc = Number(pair.marketCap || pair.fdv || 0);
+    const liq = Number(pair.liquidity?.usd || 0);
+    const vol24 = Number(pair.volume?.h24 || 0);
+    const vol1h = Number(pair.volume?.h1 || 0);
+    const ch1h = Number(pair.priceChange?.h1 || 0);
+    const ch24 = Number(pair.priceChange?.h24 || 0);
+    const buys = Number(pair.txns?.h24?.buys || 0);
+    const sells = Number(pair.txns?.h24?.sells || 0);
+
+    let rcScore = -1, lpLocked = 0;
+    if (shortChain === 'sol' && addr) {
+      try {
+        const rcR = await fetch(`https://api.rugcheck.xyz/v1/tokens/${encodeURIComponent(addr)}/report/summary`);
+        if (rcR.ok) {
+          const rcJ = await rcR.json();
+          if (typeof rcJ.score === 'number') rcScore = rcJ.score;
+          lpLocked = Number(rcJ.lpLockedPct || 0);
+        }
+      } catch (_) {}
+    }
+
+    const entryLow = pUsd * 0.955, entryHigh = pUsd * 1.005, entryMid = (entryLow + entryHigh) / 2;
+    const sl = entryMid * 0.85, risk = entryMid - sl;
+    const tp1 = entryMid + 1.6 * risk, tp2 = entryMid + 3.2 * risk, tp3 = entryMid + 5.2 * risk;
+
+    return {
+      id: addr || sym.toLowerCase(),
+      track: 'onchain_alpha',
+      chain: shortChain,
+      coin_type: shortChain === 'sol' ? 'Memecoin On-Chain (Solana)' : `Token On-Chain (${shortChain.toUpperCase()})`,
+      network_label: `${chainId.toUpperCase()} (${pair.dexId || 'DEX'})`,
+      address: addr,
+      pool_address: pair.pairAddress || '',
+      symbol: sym,
+      name,
+      image: pair.info?.imageUrl || '',
+      score: rcScore >= 0 && rcScore <= 15 ? 84 : 74,
+      price_usd: pUsd,
+      price_idr: pUsd * usdtIdr,
+      market_cap: mc,
+      mc_idr_miliar: mc > 0 ? Number(((mc * usdtIdr) / 1e9).toFixed(2)) : 0,
+      liquidity: liq,
+      volume_24h: vol24,
+      volume_1h: vol1h,
+      vol_mc_ratio: mc > 0 ? Number((vol24 / mc).toFixed(2)) : 0,
+      chg_1h: Number(ch1h.toFixed(2)),
+      chg_24h: Number(ch24.toFixed(2)),
+      holder_count: 0,
+      smart_wallets: 0,
+      renowned_wallets: 0,
+      top_10_pct: 0,
+      dev_hold_pct: 0,
+      creator_close: false,
+      cto_flag: 0,
+      buys, sells,
+      rug_ratio: 0,
+      is_honeypot: 0,
+      rugcheck_score: rcScore,
+      lp_locked_pct: lpLocked,
+      forensic_source: rcScore >= 0 ? 'DexScreener + RugCheck Live (Cloud)' : 'DexScreener Live (Cloud)',
+      in_reku: false,
+      narasi: `Audit Live Cloud (${chainId.toUpperCase()}) — ${name} (${sym})`,
+      catalysts: [
+        `Likuiditas Pool ${fmtCompactUsd(liq)} | Vol 24J ${fmtCompactUsd(vol24)} | Buy/Sell 24J: ${buys}/${sells}`,
+      ],
+      levels: {
+        pattern_code: 'BASING',
+        pattern: 'STRUKTUR LIVE CLOUD (DEXSCREENER)',
+        entry_low: entryLow, entry_high: entryHigh, entry_mid: entryMid, sl, tp1, tp2, tp3,
+        risk_pct: 15.0, rr1: 1.6, rr2: 3.2, rr3: 5.2,
+        waktu_entry_wib: 'Antri bertahap di Zona Entry (pantau volume & breakout candle 1H).',
+        cara_baca_singkat: 'Gunakan Zona Entry biru dan patuhi garis Stop Loss merah.',
+        idr: {
+          entry_low: entryLow * usdtIdr, entry_high: entryHigh * usdtIdr,
+          sl: sl * usdtIdr, tp1: tp1 * usdtIdr, tp2: tp2 * usdtIdr, tp3: tp3 * usdtIdr,
+        },
+      },
+    };
+  }
+
   // ---- WORKSPACE SWITCHING ----
   function switchWorkspace(viewName) {
     activeWorkspace = viewName;
@@ -368,7 +524,8 @@
   async function loadMultibaggerTracker(force = false) {
     try {
       if (IS_STATIC_CLOUD) {
-        mbTrackerData = await fetchStaticJson('multibagger_tracker.json');
+        const raw = await fetchStaticJson('multibagger_tracker.json');
+        mbTrackerData = mergeLocalMbIntoTracker(raw);
       } else {
         const resp = await fetch(`/api/multibagger-tracker?force=${force ? '1' : '0'}`);
         const raw = await resp.json();
@@ -818,7 +975,21 @@
     try {
       if (IS_STATIC_CLOUD) {
         if (!staticChartsBundle) staticChartsBundle = await fetchStaticJson('charts_1h.json');
-        const base = staticChartsBundle[coin.symbol] || { bars: [], levels: coin.levels || {} };
+        let base = staticChartsBundle[coin.symbol] || { bars: [], levels: coin.levels || {} };
+        if ((!base.bars || !base.bars.length) && coin.pool_address && coin.chain) {
+          try {
+            const gtNet = coin.chain === 'sol' ? 'solana' : coin.chain;
+            const gtR = await fetch(`https://api.geckoterminal.com/api/v2/networks/${gtNet}/pools/${encodeURIComponent(coin.pool_address)}/ohlcv/hour?limit=72`);
+            if (gtR.ok) {
+              const gtJ = await gtR.json();
+              const list = gtJ?.data?.attributes?.ohlcv_list || [];
+              const liveBars = list.map(x => ({
+                time: Number(x[0]) * 1000, open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]), volume: Number(x[5] || 0),
+              })).sort((a, b) => a.time - b.time);
+              if (liveBars.length) base = { bars: liveBars, levels: coin.levels || {} };
+            }
+          } catch (_) {}
+        }
         const aggBars = (tf === '4h' || tf === '1d') ? aggregateBars(base.bars || [], tf) : (base.bars || []);
         activeChartData = { ...base, timeframe: tf, bars: aggBars };
       } else {
@@ -850,7 +1021,7 @@
     const emBox = document.getElementById('tvEmbedBox');
     const indBar = document.getElementById('indBar');
 
-    if (activeChartMode === 'embed') {
+    if (activeChartMode === 'embed' || !(activeChartData?.bars || []).length) {
       lwBox.classList.add('hidden');
       rsiWrap.classList.add('hidden');
       indBar.classList.add('hidden');
@@ -1269,7 +1440,8 @@
             </div>
             <div class="dc-actions">
               <button type="button" class="cg-btn cg-btn-xs cg-btn-gold btn-mb-chart" data-uid="${escapeHtml(t.uid)}">📊 Chart</button>
-              ${!IS_STATIC_CLOUD && !t.closed ? `<button type="button" class="cg-btn cg-btn-xs cg-btn-ghost btn-mb-close" data-uid="${escapeHtml(t.uid)}">✓ Tutup</button>` : ''}
+              ${(!IS_STATIC_CLOUD && !t.closed) ? `<button type="button" class="cg-btn cg-btn-xs cg-btn-ghost btn-mb-close" data-uid="${escapeHtml(t.uid)}">✓ Tutup</button>` : ''}
+              ${t.is_local_custom ? `<button type="button" class="cg-btn cg-btn-xs cg-btn-red btn-mb-del-local" data-uid="${escapeHtml(t.uid)}">✕ Hapus</button>` : ''}
             </div>
           </div>
 
@@ -1348,6 +1520,19 @@
           const j = await resp.json();
           if (j.ok) { mbTrackerData = j.data; renderMultibaggerTracker(); showToast('Posisi tracker ditutup.', 'ok'); }
         } catch (err) { showToast(err.message, 'err'); }
+      });
+    });
+
+    grid.querySelectorAll('.btn-mb-del-local').forEach(b => {
+      b.addEventListener('click', () => {
+        const nextLocals = getLocalTrackedMb().filter(x => x.uid !== b.dataset.uid);
+        saveLocalTrackedMb(nextLocals);
+        if (mbTrackerData?.tracked) {
+          mbTrackerData.tracked = mbTrackerData.tracked.filter(x => x.uid !== b.dataset.uid);
+          if (mbTrackerData.summary) mbTrackerData.summary.total = mbTrackerData.tracked.length;
+        }
+        renderMultibaggerTracker();
+        showToast('Koin dihapus dari Tracker lokal browser.', 'info', 2200);
       });
     });
   }
@@ -1939,7 +2124,8 @@
   document.getElementById('sendTelegramBtn')?.addEventListener('click', async ev => {
     const btn = ev.currentTarget;
     if (IS_STATIC_CLOUD) {
-      showToast('Mode GitHub Pages mengirim sinyal otomatis ke Bot Telegram setiap 15:00 WIB & 09:00 WIB.', 'info', 4200);
+      showToast('Bot Telegram aktif otomatis di Cloud pukul 09:00 & 15:00 WIB. Membuka GitHub Actions untuk trigger manual...', 'info', 4500);
+      window.open(ACTIONS_WORKFLOW_URL, '_blank', 'noopener');
       return;
     }
     const orig = btn.textContent;
@@ -1963,13 +2149,51 @@
     const inp = document.getElementById('mbAddInput');
     const q = inp.value.trim();
     if (!q) return;
-    if (IS_STATIC_CLOUD) {
-      showToast('Tambah koin manual ke Tracker memerlukan server Flask lokal (app.py).', 'warn');
-      return;
-    }
     const btn = ev.target.querySelector('button');
     btn.disabled = true; btn.textContent = '⏳...';
     try {
+      if (IS_STATIC_CLOUD) {
+        const coin = await clientSideLiveLookup(q);
+        const nowStr = new Date().toISOString().slice(0, 10);
+        const lv = coin.levels || {};
+        const rec = {
+          uid: `local_${nowStr}_${coin.symbol}`,
+          is_local_custom: true,
+          symbol: coin.symbol, name: coin.name, track: coin.track, chain: coin.chain,
+          address: coin.address || '', cg_id: coin.id || '', coin_type: coin.coin_type,
+          enrolled_date: nowStr, days_held: 0,
+          entry_price_usd: coin.price_usd, current_price_usd: coin.price_usd, current_price_idr: coin.price_idr,
+          live_pnl_pct: 0, peak_pnl_pct: 0, usdt_idr: Number(screenData?.usdt_idr || 18450),
+          entry_low: lv.entry_low, entry_high: lv.entry_high, entry_mid: lv.entry_mid,
+          sl: lv.sl, tp1: lv.tp1, tp2: lv.tp2, tp3: lv.tp3,
+          rr1: lv.rr1 || 1.6, rr2: lv.rr2 || 3.2, rr3: lv.rr3 || 5.2, risk_pct: lv.risk_pct || 15,
+          pattern: lv.pattern || 'STRUKTUR LIVE', score: coin.score || 75,
+          float_pct: coin.float_pct || 100, vol_mc_ratio: coin.vol_mc_ratio || 0,
+          market_cap: coin.market_cap || 0, liquidity: coin.liquidity || 0,
+          smart_wallets: coin.smart_wallets || 0, renowned_wallets: coin.renowned_wallets || 0,
+          top_10_pct: coin.top_10_pct || 0, dev_hold_pct: coin.dev_hold_pct || 0,
+          narasi: coin.narasi, catalysts: coin.catalysts || [],
+          pillars: coin.pillars || { float_pass: true, velocity_pass: (coin.vol_mc_ratio || 0) >= 0.08 },
+          target_status: 'ACTIVE', closed: false, hits: { tp1: null, tp2: null, tp3: null, sl: null },
+          wallet_accumulation: {
+            mode: coin.address ? 'DexScreener + RugCheck (Cloud)' : 'CEX Flow Proxy',
+            status_label: (coin.buys || 0) >= (coin.sells || 0) ? 'AKUMULASI BELI' : 'KONSOLIDASI',
+            tone: (coin.buys || 0) >= (coin.sells || 0) ? 'green' : 'amber',
+            summary_text: `Likuiditas ${fmtCompactUsd(coin.liquidity)} • Vol 24J ${fmtCompactUsd(coin.volume_24h)} • Buy/Sell: ${coin.buys || 0}/${coin.sells || 0}`,
+          },
+          daily_news: [], last_news_date: nowStr,
+          daily_log: [{ date: nowStr, price_usd: coin.price_usd, pnl_pct: 0, status: 'ACTIVE' }],
+        };
+        const locals = getLocalTrackedMb().filter(x => x.symbol !== rec.symbol);
+        locals.unshift(rec);
+        saveLocalTrackedMb(locals);
+        mbTrackerData = mergeLocalMbIntoTracker(mbTrackerData || { tracked: [], summary: {} });
+        document.getElementById('cntMbTab').textContent = mbTrackerData?.summary?.total ?? mbTrackerData.tracked.length;
+        renderMultibaggerTracker();
+        inp.value = '';
+        showToast(`✅ ${coin.symbol} ditambahkan ke Tracker Cloud Anda!`, 'ok');
+        return;
+      }
       const resp = await fetch('/api/multibagger-tracker/add', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q })
       });
@@ -2042,19 +2266,20 @@
     const inp = document.getElementById('lookupInput');
     const q = inp.value.trim();
     if (!q) return;
-    if (IS_STATIC_CLOUD) {
-      showToast('Audit CA/Ticker baru instan membutuhkan server Flask lokal (app.py).', 'warn');
-      return;
-    }
     const btn = ev.target.querySelector('button');
     btn.disabled = true; btn.textContent = '⏳...';
     try {
-      const resp = await fetch('/api/lookup', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q })
-      });
-      const json = await resp.json();
-      if (!json.ok) throw new Error(json.error);
-      const coin = json.data;
+      let coin;
+      if (IS_STATIC_CLOUD) {
+        coin = await clientSideLiveLookup(q);
+      } else {
+        const resp = await fetch('/api/lookup', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q })
+        });
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.error);
+        coin = json.data;
+      }
       if (screenData && Array.isArray(screenData[coin.track])) {
         screenData[coin.track] = [coin, ...screenData[coin.track].filter(x => x.symbol !== coin.symbol)];
       }

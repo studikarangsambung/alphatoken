@@ -559,12 +559,13 @@
     </div>
     <div class="cloud-grid">
       <div class="cloud-box">
-        <h4>1. GitHub Actions + Pages (Tanpa Laptop)</h4>
-        <p>Workflow <code>alphatoken_autonomous.yml</code> berjalan otomatis pukul <strong>09:00 WIB</strong> (evaluasi PnL &amp; Hold + kirim Telegram), <strong>15:00 WIB</strong> (screening REKU/On-Chain/Multibagger + kirim Telegram), dan <strong>19:30 WIB</strong> (pembaruan web + Tracker Multibagger harian).</p>
+        <h4>1. Berjalan 100% Otomatis Tanpa Laptop (GitHub Actions + Pages)</h4>
+        <p>Workflow <code>alphatoken_autonomous.yml</code> berjalan langsung di server cloud GitHub pada <strong>09:00 WIB</strong> (evaluasi PnL &amp; Hold + Bot Telegram), <strong>15:00 WIB</strong> (screening REKU, On-Chain &amp; Multibagger + Bot Telegram), dan <strong>19:30 WIB</strong> (update web + Tracker Multibagger harian).</p>
+        <p style="margin-top:6px;"><a href="https://github.com/studikarangsambung/alphatoken/actions/workflows/alphatoken_autonomous.yml" target="_blank" rel="noopener">🚀 Buka Panel GitHub Actions (Trigger Manual / Lihat Log) ↗</a></p>
       </div>
       <div class="cloud-box">
-        <h4>2. Persistensi Data &amp; Opsional Supabase</h4>
-        <p>Data sinyal (<code>signal_ledger.json</code>) dan riwayat harian multibagger (<code>multibagger_tracker.json</code>) tersimpan otomatis di repositori GitHub. Tambahkan Supabase hanya jika kelak ingin multi-user login.</p>
+        <h4>2. Persistensi Data &amp; Audit Live Tanpa Server Lokal</h4>
+        <p>Seluruh hasil sinyal (<code>signal_ledger.json</code>) dan riwayat multibagger harian (<code>multibagger_tracker.json</code>) tersimpan di repositori GitHub. Audit Ticker/CA &amp; penambahan koin Tracker di web ini juga berjalan langsung via API publik DexScreener &amp; RugCheck.</p>
       </div>
     </div>
   </div>
