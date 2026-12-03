@@ -21,6 +21,7 @@ import screener_engine as se
 import social_engine as soc
 import supabase_sync as sb
 import telegram_bot as tb
+import multibagger_tracker as mt
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -52,7 +53,7 @@ def _fetch_coin_bundle(item: dict) -> tuple[str, dict, dict | None]:
     return sym, chart_entry, social_entry
 
 
-def export_static_docs(screen_payload: dict, ledger_payload: dict) -> tuple[dict, dict]:
+def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: dict | None = None) -> tuple[dict, dict]:
     os.makedirs(DOCS_DATA_DIR, exist_ok=True)
     os.makedirs(os.path.join(DOCS_DIR, "static"), exist_ok=True)
 
@@ -74,8 +75,11 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict) -> tuple[dict
         json.dump(screen_payload, f, indent=2, ensure_ascii=False)
     with open(os.path.join(DOCS_DATA_DIR, "ledger.json"), "w", encoding="utf-8") as f:
         json.dump(ledger_payload, f, indent=2, ensure_ascii=False)
+    if mb_tracker is not None:
+        with open(os.path.join(DOCS_DATA_DIR, "multibagger_tracker.json"), "w", encoding="utf-8") as f:
+            json.dump(mb_tracker, f, indent=2, ensure_ascii=False)
 
-    # Collect unique coins from screening tracks + recent 09:00 WIB ledger rows
+    # Collect unique coins from screening tracks + tracked multibaggers + recent 09:00 WIB ledger rows
     targets: list[dict] = []
     seen = set()
     for track in ["reku_overnight", "multibagger_blueprint", "onchain_alpha"]:
@@ -85,9 +89,32 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict) -> tuple[dict
                 seen.add(sym)
                 targets.append(coin)
 
+    if mb_tracker:
+        for tr_coin in mb_tracker.get("tracked", [])[:16]:
+            sym = tr_coin.get("symbol", "")
+            if sym and sym not in seen and len(targets) < 34:
+                seen.add(sym)
+                targets.append({
+                    "symbol": sym,
+                    "name": tr_coin.get("name", sym),
+                    "address": tr_coin.get("address", ""),
+                    "chain": tr_coin.get("chain", "sol" if tr_coin.get("address") else "cex"),
+                    "cg_id": tr_coin.get("cg_id", ""),
+                    "levels": {
+                        "pattern": tr_coin.get("pattern", ""),
+                        "entry_low": tr_coin.get("entry_low"),
+                        "entry_high": tr_coin.get("entry_high"),
+                        "entry_mid": tr_coin.get("entry_mid"),
+                        "sl": tr_coin.get("sl"),
+                        "tp1": tr_coin.get("tp1"),
+                        "tp2": tr_coin.get("tp2"),
+                        "tp3": tr_coin.get("tp3"),
+                    },
+                })
+
     for sig in ledger_payload.get("signals", [])[:24]:
         sym = sig["symbol"]
-        if sym not in seen and len(targets) < 28:
+        if sym not in seen and len(targets) < 34:
             seen.add(sym)
             targets.append({
                 "symbol": sym,
@@ -151,11 +178,12 @@ def main() -> None:
             screen_payload = json.load(f)
 
     ledger_payload = pt.evaluate_all_signals(force=True)
+    mb_tracker = mt.update_all_tracked(screen_payload=screen_payload, force=True, fetch_news=True)
     if sb.is_configured():
         synced = sb.upsert_signals(ledger_payload.get("signals", []))
         print(f"[cloud] Supabase sync status: {synced}")
 
-    _, social_bundle = export_static_docs(screen_payload, ledger_payload)
+    _, social_bundle = export_static_docs(screen_payload, ledger_payload, mb_tracker)
     print(f"[cloud] Done! Exported static bundle to {DOCS_DIR}")
 
     if args.notify_telegram:
@@ -172,11 +200,11 @@ def main() -> None:
                 nt = "screen" if se.now_wib().hour >= 12 else "evaluate"
 
         if nt in {"screen", "both"}:
-            msgs = tb.build_1500_telegram_report(screen_payload, social_bundle)
+            msgs = tb.build_1500_telegram_report(screen_payload, social_bundle, mb_tracker=mb_tracker)
             res = tb.send_html_messages(msgs)
             print(f"[telegram] 15:00 Screening broadcast: {res}")
         if nt in {"evaluate", "both"}:
-            msgs = tb.build_0900_telegram_report(ledger_payload)
+            msgs = tb.build_0900_telegram_report(ledger_payload, mb_tracker=mb_tracker)
             res = tb.send_html_messages(msgs)
             print(f"[telegram] 09:00 Evaluation broadcast: {res}")
 

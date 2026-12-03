@@ -22,6 +22,7 @@ import performance_tracker as pt
 import screener_engine as se
 import social_engine as soc
 import telegram_bot as tb
+import multibagger_tracker as mt
 
 tb.load_dotenv_if_present()
 
@@ -100,8 +101,9 @@ def _scheduler_loop() -> None:
                 _LAST_AUTO_TRIGGER["0900"] = day_key
                 print(f"[scheduler] Running 09:00 WIB Morning PnL & Hold Evaluation at {now.strftime('%H:%M:%S WIB')}")
                 ledger_payload = pt.evaluate_all_signals(force=True)
+                mb_tracker = mt.update_all_tracked(force=True, fetch_news=True)
                 if tb.is_configured():
-                    res = tb.send_html_messages(tb.build_0900_telegram_report(ledger_payload))
+                    res = tb.send_html_messages(tb.build_0900_telegram_report(ledger_payload, mb_tracker=mb_tracker))
                     print(f"[scheduler] Telegram 09:00 WIB broadcast: {res}")
 
             if hhmm in {"15:00", "15:01", "19:30", "19:31"}:
@@ -110,6 +112,7 @@ def _scheduler_loop() -> None:
                     _LAST_AUTO_TRIGGER[slot] = day_key
                     print(f"[scheduler] Auto-screening triggered at {now.strftime('%H:%M:%S WIB')}")
                     screen_payload = get_screening_data(force=True)
+                    mb_tracker = mt.update_all_tracked(screen_payload=screen_payload, force=True, fetch_news=True)
                     if slot == "1500" and tb.is_configured():
                         soc_map = {}
                         for tr in ("onchain_alpha", "reku_overnight", "multibagger_blueprint"):
@@ -119,7 +122,7 @@ def _scheduler_loop() -> None:
                                     soc_map[sym_key] = soc.get_coin_social(c["symbol"], c.get("name", c["symbol"]), c.get("twitter", ""))
                                 except Exception:
                                     pass
-                        res = tb.send_html_messages(tb.build_1500_telegram_report(screen_payload, soc_map))
+                        res = tb.send_html_messages(tb.build_1500_telegram_report(screen_payload, soc_map, mb_tracker=mb_tracker))
                         print(f"[scheduler] Telegram 15:00 WIB broadcast: {res}")
         except Exception as exc:
             print(f"[scheduler] error: {exc}")
@@ -285,6 +288,43 @@ def api_lookup():
         return jsonify({"ok": False, "error": str(exc)}), 404
 
 
+@app.route("/api/multibagger-tracker")
+def api_multibagger_tracker():
+    force = request.args.get("force", "0") == "1"
+    try:
+        screen_payload = get_screening_data(force=False)
+        data = mt.update_all_tracked(screen_payload=screen_payload, force=force, fetch_news=True)
+        return jsonify({"ok": True, "data": data})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+
+
+@app.route("/api/multibagger-tracker/add", methods=["POST"])
+def api_multibagger_tracker_add():
+    body = request.get_json(silent=True) or {}
+    q = str(body.get("query") or "").strip()
+    if not q:
+        return jsonify({"ok": False, "error": "Masukkan ticker atau CA koin."}), 400
+    try:
+        data = mt.add_manual_coin(q)
+        return jsonify({"ok": True, "data": data})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+
+
+@app.route("/api/multibagger-tracker/close", methods=["POST"])
+def api_multibagger_tracker_close():
+    body = request.get_json(silent=True) or {}
+    uid = str(body.get("uid") or "").strip()
+    if not uid:
+        return jsonify({"ok": False, "error": "uid wajib diisi."}), 400
+    try:
+        data = mt.close_tracked_coin(uid)
+        return jsonify({"ok": True, "data": data})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+
+
 @app.route("/api/telegram/send", methods=["POST"])
 def api_telegram_send():
     body = request.get_json(silent=True) or {}
@@ -292,9 +332,10 @@ def api_telegram_send():
     if not tb.is_configured():
         return jsonify({"ok": False, "error": "TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID belum diset di .env"}), 400
     try:
+        mb_tracker = mt.update_all_tracked(force=False, fetch_news=False)
         if kind == "evaluate":
             ledger_payload = pt.evaluate_all_signals(force=False)
-            msgs = tb.build_0900_telegram_report(ledger_payload)
+            msgs = tb.build_0900_telegram_report(ledger_payload, mb_tracker=mb_tracker)
         else:
             screen_payload = get_screening_data(force=False)
             soc_map = {}
@@ -305,7 +346,7 @@ def api_telegram_send():
                         soc_map[sym_key] = soc.get_coin_social(c["symbol"], c.get("name", c["symbol"]), c.get("twitter", ""))
                     except Exception:
                         pass
-            msgs = tb.build_1500_telegram_report(screen_payload, soc_map)
+            msgs = tb.build_1500_telegram_report(screen_payload, soc_map, mb_tracker=mb_tracker)
         res = tb.send_html_messages(msgs)
         status_code = 200 if res.get("ok") else 502
         return jsonify(res), status_code

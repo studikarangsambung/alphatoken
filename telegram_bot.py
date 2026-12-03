@@ -331,10 +331,40 @@ def format_coin_dossier_html(
     return "\n".join(lines)
 
 
+def format_multibagger_tracker_summary(mb_tracker: Optional[Dict[str, Any]]) -> str:
+    """Summarize daily tracked Multibagger coins, wallet accumulation, news, and TP/SL status."""
+    if not mb_tracker or not mb_tracker.get("tracked"):
+        return ""
+    sm = mb_tracker.get("summary") or {}
+    lines = [
+        "━━━━━━━━━━━━━━━━━━━━",
+        "🚀 <b>UPDATE TRACKER MULTIBAGGER HARIAN</b>",
+        f"• Total: <b>{sm.get('total', 0)}</b> | Aktif: <b>{sm.get('active', 0)}</b> | "
+        f"Hit TP1+: <b>{sm.get('hit_tp1_plus', 0)}</b> | Kena SL: <b>{sm.get('hit_sl', 0)}</b> | "
+        f"Rata2 Peak: <b>{se.safe_float(sm.get('avg_peak_pnl_pct')):+.1f}%</b>",
+    ]
+    for idx, t in enumerate((mb_tracker.get("tracked") or [])[:6], start=1):
+        sym = _esc(t.get("symbol", ""))
+        ctype = _esc(t.get("coin_type", "Altcoin"))
+        st = _esc(t.get("target_status", "ACTIVE"))
+        live_pnl = se.safe_float(t.get("live_pnl_pct"), 0.0)
+        peak_pnl = se.safe_float(t.get("peak_pnl_pct"), 0.0)
+        w = t.get("wallet_accumulation") or {}
+        w_lbl = _esc(w.get("status_label") or w.get("mode") or "-")
+        news = t.get("daily_news") or []
+        news_str = f"\n  📰 <i>{_esc(news[0].get('title', '')[:85])}</i>" if news else ""
+        lines.append(
+            f"\n{idx}. <b>{sym}</b> [{ctype}] • Status: <b>{st}</b> (H+{int(t.get('days_held') or 0)})\n"
+            f"  • PnL Live: <b>{live_pnl:+.2f}%</b> (Peak: <b>{peak_pnl:+.2f}%</b>) | Akumulasi: {w_lbl}{news_str}"
+        )
+    return "\n".join(lines)
+
+
 def build_1500_telegram_report(
     screen_payload: Dict[str, Any],
     social_bundle: Optional[Dict[str, Any]] = None,
     site_url: str = DEFAULT_SITE_URL,
+    mb_tracker: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """Build 15:00 WIB Telegram broadcast covering GMGN On-Chain, REKU & Multibagger."""
     usdt_idr = se.safe_float(screen_payload.get("usdt_idr"), 18450.0)
@@ -365,7 +395,7 @@ def build_1500_telegram_report(
 
     reku_list = screen_payload.get("reku_overnight") or []
     if reku_list:
-        blocks.append("━━━━━━━━━━━━━━━━━━━━\n🇮🇩 <b>KATEGORI 2: KOIN REKU (RUPIAH SPOT)</b>")
+        blocks.append("━━━━━━━━━━━━━━━━━━━━\n🇮🇩 <b>KATEGORI 2: REKU PRIBADI (RUPIAH SPOT)</b>")
         for idx, coin in enumerate(reku_list[:3], start=1):
             soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
             blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
@@ -377,6 +407,10 @@ def build_1500_telegram_report(
             soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
             blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
 
+    mb_block = format_multibagger_tracker_summary(mb_tracker)
+    if mb_block:
+        blocks.append(mb_block)
+
     blocks.append("⚠️ <i>Disclaimer: Sinyal berbasis data kuantitatif &amp; on-chain live. Disiplin gunakan Stop Loss otomatis sesuai profil risiko.</i>")
     return _chunk_html_messages(blocks)
 
@@ -384,6 +418,7 @@ def build_1500_telegram_report(
 def build_0900_telegram_report(
     ledger_payload: Dict[str, Any],
     site_url: str = DEFAULT_SITE_URL,
+    mb_tracker: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """Build 09:00 WIB overnight PnL & Hold/Take-Profit/Cut-Loss evaluation broadcast."""
     summary = ledger_payload.get("summary") or {}
@@ -436,4 +471,7 @@ def build_0900_telegram_report(
         )
 
     blocks.extend(row_lines)
+    mb_block = format_multibagger_tracker_summary(mb_tracker)
+    if mb_block:
+        blocks.append(mb_block)
     return _chunk_html_messages(blocks)

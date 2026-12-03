@@ -1,41 +1,131 @@
-/* AlphaToken Frontend Controller — CoinGlass UI + TradingView Lightweight Charts + 09:00 WIB Ledger + Buzz Analytics */
+/* AlphaToken Terminal Controller — Clean Modular Vanilla JS */
 (() => {
   'use strict';
 
   const TRACK_DESC = {
-    reku_overnight: 'Koin terdaftar di REKU (harga IDR live), lolos likuiditas & momentum 1H untuk sesi malam. Alokasi ideal: 60–70% modal.',
-    multibagger_blueprint: 'Mid-Cap Cetak Biru "Next HYPE": Float ≥ 68% (anti VC-dump) + Volume Velocity tinggi untuk target 10x–30x.',
-    onchain_alpha: 'Token On-Chain Solana & Base lolos 5 Gate Forensik GMGN (Smart Money ≥ 5, Honeypot 0, Top10 ≤ 25–28%, Dev Hold ≤ 2.5%, Anti-Post-Pump).'
+    onchain_alpha: 'Token On-Chain Solana & Base lolos 5 Gate Forensik GMGN & RugCheck.',
+    multibagger_blueprint: 'Mid-Cap Cetak Biru "Next HYPE": Float >= 68% + Volume Velocity tinggi untuk target 10x–30x.',
+    pins: 'Koin favorit yang Anda sematkan (⭐) dari seluruh pasar REKU, On-Chain, dan Multibagger.',
   };
 
   const IS_STATIC_CLOUD = window.location.protocol === 'file:' || window.location.hostname.endsWith('github.io');
+  const GH_RAW_BASE = 'https://raw.githubusercontent.com/studikarangsambung/alphatoken/main/docs/data/';
+  const LOCAL_PINS_KEY = 'alphatoken_custom_pins_v1';
+  const WATCHLIST_PINS_KEY = 'alphatoken_pins_v1';
+  const THEME_KEY = 'alphatoken_theme_v1';
 
   let screenData = null;
   let ledgerData = null;
-  let activeTrack = 'reku_overnight';
+  let mbTrackerData = null;
+
+  let activeWorkspace = 'terminal'; // 'terminal' | 'reku' | 'multibagger' | 'dossier' | 'evalbuzz'
+  let activeTrack = 'onchain_alpha'; // 'onchain_alpha' | 'multibagger_blueprint' | 'pins'
   let activeCoinTypeFilter = 'all';
   let activeDossierTrack = 'onchain_alpha';
   let activeLedgerFilter = 'all';
+  let activeMbFilter = 'all';
+  let activeEvalSubView = 'ledger';
+  let activeQsFilter = 'all';
+
   let activeCoin = null;
   let activeTf = '1h';
-  let activeChartMode = 'lw'; // 'lw' | 'embed'
-  let activeBuzzRange = '7d'; // '7d' | '24h'
+  let activeChartMode = 'lw';
+  let activeBuzzRange = '7d';
   let activeSocialTab = 'all';
   let activeSocialData = null;
   let activeChartData = null;
+
   let staticChartsBundle = null;
   let staticSocialBundle = null;
   const socialCacheBySym = {};
-  const LOCAL_PINS_KEY = 'alphatoken_custom_pins_v1';
 
+  // Chart & Sub-Pane Instances
   let lwChart = null;
   let candleSeries = null;
   let volumeSeries = null;
   let ema20Series = null;
   let ema50Series = null;
+  let vwapSeries = null;
   let stSeries = null;
   let priceLines = [];
-  const activeOverlays = new Set(['ema20', 'ema50', 'supertrend', 'volume', 'levels', 'markers']);
+
+  let rsiChart = null;
+  let rsiSeries = null;
+  let rsiSmaSeries = null;
+  let stochKSeries = null;
+  let stochDSeries = null;
+  let isSyncingRange = false;
+
+  const activeOverlays = new Set(['ema20', 'ema50', 'vwap', 'supertrend', 'harmonic', 'rsi', 'levels', 'markers']);
+
+  // Bar Replay State
+  let replayActive = false;
+  let replayIndex = 0;
+  let replayTimer = null;
+
+  // ---- TOASTS (replaces all alert/prompt) ----
+  function showToast(message, tone = 'info', durationMs = 3400) {
+    const stack = document.getElementById('toastStack');
+    if (!stack) return;
+    const el = document.createElement('div');
+    el.className = `toast-item toast-${tone}`;
+    el.textContent = message;
+    stack.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, durationMs);
+  }
+
+  // ---- THEME (SOFT SLATE DARK / WARM PAPER LIGHT) ----
+  function getThemeColors() {
+    const isLight = document.documentElement.dataset.theme === 'light';
+    return isLight
+      ? { bg: '#ffffff', text: '#64748b', grid: 'rgba(148,163,184,0.18)', border: '#dce3ec', up: '#0d9468', dn: '#dc3545', gold: '#ca8a04' }
+      : { bg: '#11161f', text: '#94a3b8', grid: 'rgba(44,55,72,0.45)', border: '#2c3748', up: '#22c58b', dn: '#ef6475', gold: '#eab308' };
+  }
+
+  function applyChartTheme() {
+    const c = getThemeColors();
+    if (lwChart) {
+      lwChart.applyOptions({
+        layout: { background: { color: c.bg }, textColor: c.text },
+        grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+        rightPriceScale: { borderColor: c.border },
+        timeScale: { borderColor: c.border },
+      });
+    }
+    if (candleSeries) {
+      candleSeries.applyOptions({ upColor: c.up, downColor: c.dn, borderUpColor: c.up, borderDownColor: c.dn, wickUpColor: c.up, wickDownColor: c.dn });
+    }
+    if (rsiChart) {
+      rsiChart.applyOptions({
+        layout: { background: { color: c.bg }, textColor: c.text },
+        grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+        rightPriceScale: { borderColor: c.border },
+        timeScale: { borderColor: c.border },
+      });
+    }
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY) || 'dark';
+    document.documentElement.dataset.theme = saved;
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.textContent = saved === 'light' ? '🌙' : '☀️';
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem(THEME_KEY, next);
+    const btn = document.getElementById('themeToggleBtn');
+    if (btn) btn.textContent = next === 'light' ? '🌙' : '☀️';
+    applyChartTheme();
+    if (activeSocialData) renderBuzzChart();
+    showToast(next === 'light' ? 'Mode Terang (Warm Paper) aktif' : 'Mode Gelap (Soft Slate) aktif', 'ok', 2000);
+  }
 
   // ---- FORMATTERS ----
   function fmtIdr(val) {
@@ -72,11 +162,7 @@
   }
 
   function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   function priceFormatFor(price) {
@@ -87,29 +173,74 @@
     return { type: 'price', precision: 2, minMove: 0.01 };
   }
 
-  // ---- CLOCK ----
+  // ---- WATCHLIST PINS ----
+  function getPinnedSet() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(WATCHLIST_PINS_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function updatePinBadge() {
+    const el = document.getElementById('pinCountBadge');
+    if (el) el.textContent = getPinnedSet().size;
+  }
+
+  function toggleWatchlistPin(symbol, ev) {
+    if (ev) ev.stopPropagation();
+    const sym = String(symbol || '').toUpperCase();
+    if (!sym) return;
+    const set = getPinnedSet();
+    if (set.has(sym)) {
+      set.delete(sym);
+      showToast(`${sym} dihapus dari Watchlist Pin`, 'info', 2000);
+    } else {
+      set.add(sym);
+      showToast(`⭐ ${sym} disematkan ke Watchlist`, 'ok', 2000);
+    }
+    localStorage.setItem(WATCHLIST_PINS_KEY, JSON.stringify([...set]));
+    updatePinBadge();
+    renderScreenerTable();
+    renderRekuWorkspace();
+  }
+
+  // ---- CLOCK & RUNTIME BADGE ----
   function updateClock() {
     const now = new Date();
     const wibStr = now.toLocaleTimeString('id-ID', {
       timeZone: 'Asia/Jakarta', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
-    document.getElementById('sessionClock').textContent = `${wibStr} WIB`;
+    const el = document.getElementById('sessionClock');
+    if (el) el.textContent = `${wibStr} WIB`;
   }
   setInterval(updateClock, 1000);
   updateClock();
 
-  if (IS_STATIC_CLOUD) {
-    const rb = document.getElementById('runtimeModeBadge');
-    rb.textContent = '☁️ CLOUD GITHUB PAGES (AUTO 24/7)';
+  const runtimeBadge = document.getElementById('runtimeModeBadge');
+  if (runtimeBadge) {
+    runtimeBadge.textContent = IS_STATIC_CLOUD ? 'CLOUD 24/7' : 'SERVER LOKAL';
   }
 
+  // ---- 2-TIER STATIC CLOUD FETCH ----
+  async function fetchStaticJson(filename) {
+    const bust = `t=${Date.now()}`;
+    try {
+      const resp = await fetch(`./data/${filename}?${bust}`);
+      if (resp.ok) return await resp.json();
+    } catch (_) {}
+    const fb = await fetch(`${GH_RAW_BASE}${filename}?${bust}`);
+    if (!fb.ok) throw new Error(`Gagal memuat ${filename} (${fb.status})`);
+    return await fb.json();
+  }
+
+  // ---- LOCAL SOCIAL PINS ----
   function getLocalPins(sym) {
     try {
       const raw = JSON.parse(localStorage.getItem(LOCAL_PINS_KEY) || '{}');
       return Array.isArray(raw[sym]) ? raw[sym] : [];
-    } catch (_) {
-      return [];
-    }
+    } catch (_) { return []; }
   }
 
   function saveLocalPin(sym, entry) {
@@ -128,11 +259,9 @@
     pins.slice().reverse().forEach(p => {
       const item = {
         title: p.title || `Catatan ${p.platform.toUpperCase()} ($${sym})`,
-        url: p.url || '',
-        note: p.note || '',
+        url: p.url || '', note: p.note || '',
         published: p.added_at_wib || 'Pin Browser Lokal',
-        source: `Pin Lokal (${p.platform.toUpperCase()})`,
-        is_custom: true,
+        source: `Pin Lokal (${p.platform.toUpperCase()})`, is_custom: true,
       };
       if (p.platform === 'twitter') out.twitter.unshift(item);
       else out.reddit.unshift(item);
@@ -140,54 +269,95 @@
     return out;
   }
 
-  // ---- DATA FETCHERS (HYBRID SERVER + STATIC CLOUD FALLBACK) ----
+  // ---- WORKSPACE SWITCHING ----
+  function switchWorkspace(viewName) {
+    activeWorkspace = viewName;
+    document.querySelectorAll('.nav-pill[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+    document.querySelectorAll('.workspace-pane').forEach(p => p.classList.toggle('hidden', p.id !== `view-${viewName}`));
+    if (viewName === 'terminal') {
+      setTimeout(resizeCharts, 40);
+    } else if (viewName === 'reku') {
+      renderRekuWorkspace();
+    } else if (viewName === 'multibagger') {
+      renderMultibaggerTracker();
+    } else if (viewName === 'dossier') {
+      renderDossierSection();
+    } else if (viewName === 'evalbuzz') {
+      renderLedger();
+      if (activeSocialData) renderBuzzChart();
+    }
+  }
+
+  function resizeCharts() {
+    const box = document.getElementById('tvLightweightBox');
+    if (lwChart && box && box.clientWidth > 0) {
+      lwChart.applyOptions({ width: box.clientWidth, height: box.clientHeight });
+    }
+    const rbox = document.getElementById('tvRsiBox');
+    if (rsiChart && rbox && rbox.clientWidth > 0) {
+      rsiChart.applyOptions({ width: rbox.clientWidth, height: rbox.clientHeight });
+    }
+  }
+
+  // ---- DATA LOADERS ----
   async function loadScreening(force = false) {
     const btn = document.getElementById('refreshBtn');
     btn.disabled = true;
-    btn.textContent = '⏳ Memindai...';
+    btn.textContent = '⏳...';
     try {
       if (IS_STATIC_CLOUD && force) {
         staticChartsBundle = null;
         staticSocialBundle = null;
       }
-      const url = IS_STATIC_CLOUD ? `./data/screen.json?t=${Date.now()}` : `/api/screen?force=${force ? '1' : '0'}`;
-      const resp = await fetch(url);
-      const raw = await resp.json();
-      screenData = IS_STATIC_CLOUD ? raw : (raw.ok ? raw.data : (() => { throw new Error(raw.error); })());
-
-      if (IS_STATIC_CLOUD && !staticSocialBundle) {
-        try {
-          const sResp = await fetch(`./data/social.json?t=${Date.now()}`);
-          if (sResp.ok) staticSocialBundle = await sResp.json();
-        } catch (_) {}
+      if (IS_STATIC_CLOUD) {
+        screenData = await fetchStaticJson('screen.json');
+        try { staticSocialBundle = await fetchStaticJson('social.json'); } catch (_) {}
+      } else {
+        const resp = await fetch(`/api/screen?force=${force ? '1' : '0'}`);
+        const raw = await resp.json();
+        if (!raw.ok) throw new Error(raw.error);
+        screenData = raw.data;
       }
 
+      document.getElementById('cntRekuTab').textContent = (screenData.reku_overnight || []).length;
       renderPulse(screenData);
       renderScreenerTable();
+      renderRekuWorkspace();
       renderDossierSection();
 
-      const list = screenData[activeTrack] || [];
+      const fallbackTrack = (screenData.onchain_alpha || []).length ? 'onchain_alpha' : 'multibagger_blueprint';
+      if (activeTrack === 'onchain_alpha' && !(screenData.onchain_alpha || []).length) {
+        activeTrack = fallbackTrack;
+        document.querySelectorAll('.track-tab').forEach(b => b.classList.toggle('active', b.dataset.track === activeTrack));
+      }
+      const list = getTerminalCoins();
       if (list.length > 0 && (!activeCoin || force)) {
         selectCoin(list[0]);
       } else if (activeCoin) {
-        const match = list.find(c => c.symbol === activeCoin.symbol);
+        const all = getAllUniqueCoins();
+        const match = all.find(c => c.symbol === activeCoin.symbol && c.track === activeCoin.track) || all.find(c => c.symbol === activeCoin.symbol);
         if (match) selectCoin(match);
       }
     } catch (err) {
       document.getElementById('screenerTableBody').innerHTML =
-        `<tr><td colspan="13" class="loading-cell dn">Gagal memuat screening: ${escapeHtml(err.message)}</td></tr>`;
+        `<tr><td colspan="10" class="loading-cell dn">Gagal memuat screening: ${escapeHtml(err.message)}</td></tr>`;
+      showToast(`Gagal memuat screening: ${err.message}`, 'err');
     } finally {
       btn.disabled = false;
-      btn.textContent = '🔄 Scan Live';
+      btn.textContent = '🔄 Scan';
     }
   }
 
   async function loadLedger(force = false) {
     try {
-      const url = IS_STATIC_CLOUD ? `./data/ledger.json?t=${Date.now()}` : `/api/ledger?force=${force ? '1' : '0'}`;
-      const resp = await fetch(url);
-      const raw = await resp.json();
-      ledgerData = IS_STATIC_CLOUD ? raw : (raw.ok ? raw.data : (() => { throw new Error(raw.error); })());
+      if (IS_STATIC_CLOUD) {
+        ledgerData = await fetchStaticJson('ledger.json');
+      } else {
+        const resp = await fetch(`/api/ledger?force=${force ? '1' : '0'}`);
+        const raw = await resp.json();
+        if (!raw.ok) throw new Error(raw.error);
+        ledgerData = raw.data;
+      }
       renderLedger();
     } catch (err) {
       document.getElementById('ledgerTableBody').innerHTML =
@@ -195,9 +365,56 @@
     }
   }
 
+  async function loadMultibaggerTracker(force = false) {
+    try {
+      if (IS_STATIC_CLOUD) {
+        mbTrackerData = await fetchStaticJson('multibagger_tracker.json');
+      } else {
+        const resp = await fetch(`/api/multibagger-tracker?force=${force ? '1' : '0'}`);
+        const raw = await resp.json();
+        if (!raw.ok) throw new Error(raw.error);
+        mbTrackerData = raw.data;
+      }
+      document.getElementById('cntMbTab').textContent = mbTrackerData?.summary?.active ?? (mbTrackerData?.tracked || []).length;
+      renderMultibaggerTracker();
+    } catch (err) {
+      const grid = document.getElementById('mbTrackerGrid');
+      if (grid) grid.innerHTML = `<div class="loading-cell dn">Gagal memuat Tracker Multibagger: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  // ---- HELPERS FOR POOLS ----
+  function getAllUniqueCoins() {
+    if (!screenData) return [];
+    const seen = new Set();
+    const out = [];
+    for (const tr of ['reku_overnight', 'onchain_alpha', 'multibagger_blueprint']) {
+      for (const c of (screenData[tr] || [])) {
+        const k = `${c.track}_${c.symbol}`;
+        if (!seen.has(k)) { seen.add(k); out.push(c); }
+      }
+    }
+    return out;
+  }
+
+  function getTerminalCoins() {
+    if (!screenData) return [];
+    if (activeTrack === 'pins') {
+      const pins = getPinnedSet();
+      return getAllUniqueCoins().filter(c => pins.has(String(c.symbol || '').toUpperCase()));
+    }
+    return screenData[activeTrack] || [];
+  }
+
+  function matchesCoinTypeFilter(coinType, filterVal) {
+    if (!filterVal || filterVal === 'all') return true;
+    return String(coinType || '').toLowerCase().includes(filterVal.toLowerCase());
+  }
+
+  // ---- PULSE & TERMINAL SCREENER ----
   function renderPulse(data) {
-    document.getElementById('lastUpdated').textContent = `Update: ${data.generated_at_wib} • Auto 09:00 / 15:00 / 19:30`;
-    document.getElementById('usdtRatePill').textContent = `Kurs REKU USDT: ${fmtIdr(data.usdt_idr)}`;
+    document.getElementById('lastUpdated').textContent = `Update: ${data.generated_at_wib} • 09:00/15:00/19:30`;
+    document.getElementById('usdtRatePill').textContent = `Kurs USDT: ${fmtIdr(data.usdt_idr)}`;
     const pulse = data.market_pulse || {};
     ['BTC', 'ETH', 'SOL'].forEach(sym => {
       const p = pulse[sym];
@@ -208,66 +425,60 @@
     });
   }
 
-  function matchesCoinTypeFilter(coinType, filterVal) {
-    if (!filterVal || filterVal === 'all') return true;
-    const ct = String(coinType || '').toLowerCase();
-    const fv = filterVal.toLowerCase();
-    return ct.includes(fv);
-  }
-
   function renderScreenerTable() {
     if (!screenData) return;
     document.getElementById('trackDesc').textContent = TRACK_DESC[activeTrack] || '';
     document.getElementById('colTrackMetric').textContent =
       activeTrack === 'onchain_alpha' ? 'Smart / Dev Hold' : 'Float / Vol:MC';
 
-    const rawList = screenData[activeTrack] || [];
-    const list = rawList.filter(c => matchesCoinTypeFilter(c.coin_type, activeCoinTypeFilter));
+    const pins = getPinnedSet();
+    const list = getTerminalCoins().filter(c => matchesCoinTypeFilter(c.coin_type, activeCoinTypeFilter));
     const tbody = document.getElementById('screenerTableBody');
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="13" class="loading-cell">Belum ada koin lolos filter jalur &amp; jenis koin ini.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Belum ada koin di jalur &amp; filter jenis ini (REKU tersedia di tab 🇮🇩 REKU Pribadi).</td></tr>';
       return;
     }
 
     tbody.innerHTML = list.map((c, idx) => {
       const isAct = activeCoin && activeCoin.symbol === c.symbol && activeCoin.track === c.track;
+      const isPin = pins.has(String(c.symbol || '').toUpperCase());
       const lv = c.levels || {};
       const idr = lv.idr || {};
-      const pat = lv.pattern_code === 'BREAKOUT' ? '🚀 BREAKOUT' : lv.pattern_code === 'GOLDEN_POCKET' ? '🎯 GOLDEN POCKET' : '🧱 BASING';
+      const pat = lv.pattern_code === 'BREAKOUT' ? '🚀 BREAKOUT' : lv.pattern_code === 'GOLDEN_POCKET' ? '🎯 GOLDEN' : '🧱 BASING';
       const mcLiq = c.track === 'onchain_alpha'
         ? `${fmtCompactUsd(c.market_cap)} / ${fmtCompactUsd(c.liquidity)}`
         : `${fmtCompactUsd(c.market_cap)} / ${fmtCompactUsd(c.volume_24h)}`;
       const midCol = c.track === 'onchain_alpha'
         ? `<span class="up">${c.smart_wallets} Smart</span> • Dev ${c.dev_hold_pct}%`
-        : `<span class="${c.float_pct >= 70 ? 'up' : 'dn'}">${c.float_pct || 100}%</span> • ${(c.vol_mc_ratio * 100).toFixed(0)}%`;
+        : `<span class="${c.float_pct >= 70 ? 'up' : 'dn'}">${c.float_pct || 100}%</span> • ${(Number(c.vol_mc_ratio || 0) * 100).toFixed(0)}%`;
 
       return `
         <tr class="${isAct ? 'active-row' : ''}" data-idx="${idx}">
+          <td><button type="button" class="pin-btn ${isPin ? 'pinned' : ''}" data-pin="${escapeHtml(c.symbol)}" title="Pin Watchlist">${isPin ? '★' : '☆'}</button></td>
           <td class="num">${idx + 1}</td>
           <td>
             <div class="t-coin">
               ${c.image ? `<img class="t-avatar" src="${escapeHtml(c.image)}" alt="">` : ''}
               <div>
-                <div class="t-sym">${escapeHtml(c.symbol)} ${c.in_reku ? '<span class="cg-badge badge-green">REKU</span>' : ''}</div>
+                <div class="t-sym">${escapeHtml(c.symbol)} <span class="cg-badge badge-amber">${pat}</span></div>
                 <div class="t-name">${escapeHtml(c.name)}</div>
               </div>
             </div>
           </td>
           <td><span class="cg-badge badge-purple">${escapeHtml(c.coin_type || 'Altcoin')}</span></td>
           <td class="num"><strong>${fmtIdr(c.price_idr)}</strong><div class="t-name">${fmtUsd(c.price_usd)}</div></td>
-          <td class="num ${c.chg_1h >= 0 ? 'up' : 'dn'}">${fmtChg(c.chg_1h)}</td>
-          <td class="num ${c.chg_24h >= 0 ? 'up' : 'dn'}">${fmtChg(c.chg_24h)}</td>
+          <td class="num"><span class="${c.chg_1h >= 0 ? 'up' : 'dn'}">${fmtChg(c.chg_1h)}</span><div class="t-name ${c.chg_24h >= 0 ? 'up' : 'dn'}">24H: ${fmtChg(c.chg_24h)}</div></td>
           <td class="num">${mcLiq}</td>
           <td class="num">${midCol}</td>
-          <td><span class="cg-badge badge-amber">${pat}</span></td>
-          <td class="num">${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}</td>
-          <td class="num"><span class="dn">-${lv.risk_pct || '--'}%</span> / <span class="up">${fmtIdr(idr.tp2)}</span></td>
-          <td class="num"><span class="cg-badge badge-gold">${c.score}</span></td>
-          <td><button type="button" class="cg-btn cg-btn-xs cg-btn-gold">Lihat Chart</button></td>
+          <td class="num">${fmtIdr(idr.entry_low)}<div class="t-name up">TP2: ${fmtIdr(idr.tp2)} (-${lv.risk_pct || '--'}%)</div></td>
+          <td class="num"><span class="cg-badge badge-gold">${c.score}</span> <button type="button" class="cg-btn cg-btn-xs cg-btn-gold">Chart</button></td>
         </tr>
       `;
     }).join('');
 
+    tbody.querySelectorAll('.pin-btn').forEach(btn => {
+      btn.addEventListener('click', ev => toggleWatchlistPin(btn.dataset.pin, ev));
+    });
     tbody.querySelectorAll('tr').forEach(tr => {
       tr.addEventListener('click', () => selectCoin(list[Number(tr.dataset.idx)]));
     });
@@ -276,6 +487,7 @@
   // ---- SELECT COIN ----
   async function selectCoin(coin) {
     if (!coin) return;
+    stopReplay(true);
     activeCoin = coin;
     renderScreenerTable();
     renderCoinMetadata(coin);
@@ -296,7 +508,7 @@
 
     document.getElementById('selBadge').textContent = coin.track === 'onchain_alpha'
       ? `ON-CHAIN ${String(coin.chain || 'SOL').toUpperCase()}`
-      : (coin.in_reku ? 'LISTED REKU IDR' : 'GLOBAL CEX');
+      : (coin.in_reku ? 'REKU PRIBADI' : 'GLOBAL CEX');
     document.getElementById('selTypeBadge').textContent = coin.coin_type || 'Altcoin / Ekosistem';
     document.getElementById('selPatternBadge').textContent = coin.levels?.pattern || 'ANALISA STRUKTUR';
     document.getElementById('selPriceIdr').textContent = fmtIdr(coin.price_idr);
@@ -313,7 +525,6 @@
     document.getElementById('narasiHeadline').textContent = coin.narasi || '';
     document.getElementById('catalystList').innerHTML = (coin.catalysts || []).map(x => `<li>${escapeHtml(x)}</li>`).join('');
 
-    // Immediately sync external links
     document.getElementById('tvExternalLink').href = coin.address
       ? `https://dexscreener.com/${coin.chain === 'base' ? 'base' : 'solana'}/${coin.address}`
       : `https://www.tradingview.com/chart/?symbol=BINANCE:${coin.symbol}USDT`;
@@ -336,7 +547,7 @@
     if (!lv || !lv.entry_low) return;
     const idr = lv.idr || {};
     document.getElementById('timingBanner').innerHTML = `⏱️ <strong>Kapan Entry:</strong> ${escapeHtml(lv.waktu_entry_wib || '--')}`;
-    document.getElementById('beginnerGuide').innerHTML = `💡 <strong>Cara Mudah Membaca Chart (${escapeHtml(coin.symbol)}):</strong> ${escapeHtml(lv.cara_baca_singkat || '--')}`;
+    document.getElementById('beginnerGuide').innerHTML = `💡 <strong>Panduan Chart (${escapeHtml(coin.symbol)}):</strong> ${escapeHtml(lv.cara_baca_singkat || '--')}`;
 
     document.getElementById('hudEntry').textContent = `${fmtIdr(idr.entry_low)}–${fmtIdr(idr.entry_high)}`;
     document.getElementById('hudSl').textContent = `${fmtIdr(idr.sl)} (-${lv.risk_pct}%)`;
@@ -390,20 +601,20 @@
     const badge = document.getElementById('forensicScoreBadge');
 
     if (coin.track === 'onchain_alpha') {
-      title.textContent = '🔬 Audit Forensik On-Chain (5 Gate GMGN)';
+      title.textContent = '🔬 Audit Forensik On-Chain (GMGN / RugCheck)';
       badge.textContent = 'LOLOS 5 GATE';
       badge.className = 'cg-badge badge-green';
       mg.innerHTML = `
         <div class="mm-tile"><div class="mm-k">Market Cap / Likuiditas</div><div class="mm-v">${fmtCompactUsd(coin.market_cap)} / ${fmtCompactUsd(coin.liquidity)}</div></div>
         <div class="mm-tile"><div class="mm-k">Smart &amp; Elit Wallets</div><div class="mm-v up">${coin.smart_wallets} Smart • ${coin.renowned_wallets} Elit</div></div>
         <div class="mm-tile"><div class="mm-k">Top 10 Holder</div><div class="mm-v">${coin.top_10_pct}% (${Number(coin.holder_count || 0).toLocaleString('id-ID')})</div></div>
-        <div class="mm-tile"><div class="mm-k">Dev Hold / Bundler</div><div class="mm-v">${coin.dev_hold_pct}% • ${coin.bundler_pct || 0}%</div></div>
+        <div class="mm-tile"><div class="mm-k">Dev Hold / RugCheck</div><div class="mm-v">${coin.dev_hold_pct}% • ${coin.rugcheck_score >= 0 ? 'RC ' + coin.rugcheck_score : 'Aman'}</div></div>
       `;
       const gates = [
-        ['1. Smart Money ≥ 5 Wallets', coin.smart_wallets >= 5, `${coin.smart_wallets} dompet`],
-        ['2. Anti-Honeypot & Rug ≤ 0.20', coin.is_honeypot === 0 && coin.rug_ratio <= 0.2, `HP=${coin.is_honeypot} | Rug=${coin.rug_ratio}`],
-        ['3. Top 10 Holder ≤ 25–28%', coin.top_10_pct <= 28, `${coin.top_10_pct}%`],
-        ['4. Dev Hold ≤ 2.5% / Closed', coin.dev_hold_pct <= 2.5 || coin.creator_close, coin.creator_close ? 'Creator Close ✅' : `${coin.dev_hold_pct}%`],
+        ['1. Smart Money >= 5 Wallets', coin.smart_wallets >= 5, `${coin.smart_wallets} dompet`],
+        ['2. Anti-Honeypot & Rug <= 0.20', coin.is_honeypot === 0 && coin.rug_ratio <= 0.2, `HP=${coin.is_honeypot} | Rug=${coin.rug_ratio}`],
+        ['3. Top 10 Holder <= 25–28%', coin.top_10_pct <= 28, `${coin.top_10_pct}%`],
+        ['4. Dev Hold <= 2.5% / Closed', coin.dev_hold_pct <= 2.5 || coin.creator_close, coin.creator_close ? 'Creator Close ✅' : `${coin.dev_hold_pct}%`],
         ['5. Anti-Post-Pump & CTO', (coin.ath_drawdown_pct || 0) <= 75, coin.cto_flag ? 'CTO Aktif ✅' : `DD -${coin.ath_drawdown_pct || 0}%`],
       ];
       gl.innerHTML = gates.map(([l, p, v]) => `<div class="gate-row"><span>${p ? '✅' : '⚠️'} ${l}</span><strong>${escapeHtml(v)}</strong></div>`).join('');
@@ -419,8 +630,8 @@
         <div class="mm-tile"><div class="mm-k">Orderbook REKU</div><div class="mm-v">${coin.reku ? fmtIdr(coin.reku.bid) + ' / ' + fmtIdr(coin.reku.ask) : 'Global CEX'}</div></div>
       `;
       const pillars = [
-        ['1. Float ≥ 70% (Minim VC Unlock)', (coin.float_pct || 100) >= 70, `${coin.float_pct || 100}%`],
-        ['2. Likuiditas Aktif (Vol/MC ≥ 8%)', (coin.vol_mc_ratio || 0) >= 0.08, `${((coin.vol_mc_ratio || 0) * 100).toFixed(1)}%`],
+        ['1. Float >= 70% (Minim VC Unlock)', (coin.float_pct || 100) >= 70, `${coin.float_pct || 100}%`],
+        ['2. Likuiditas Aktif (Vol/MC >= 8%)', (coin.vol_mc_ratio || 0) >= 0.08, `${((coin.vol_mc_ratio || 0) * 100).toFixed(1)}%`],
         ['3. Zona Multibagger ($20M–$850M)', coin.market_cap >= 20e6 && coin.market_cap <= 850e6, fmtCompactUsd(coin.market_cap)],
         ['4. Listing REKU Rupiah', !!coin.in_reku, coin.in_reku ? 'Tersedia ✅' : 'CEX Global'],
       ];
@@ -428,7 +639,7 @@
     }
   }
 
-  // ---- TRADINGVIEW LIGHTWEIGHT CHARTS & EMBED CONTROLLER ----
+  // ---- TECHNICAL MATH (EMA, VWAP, SUPERTREND, RSI+SMA, STOCHRSI, HARMONIC PRZ) ----
   function computeEmaArray(bars, period) {
     if (!bars.length) return [];
     const k = 2 / (period + 1);
@@ -436,6 +647,18 @@
     return bars.map((b, i) => {
       ema = i === 0 ? b.close : b.close * k + ema * (1 - k);
       return { time: b.time, value: ema };
+    });
+  }
+
+  function computeVWAPArray(bars) {
+    if (!bars.length) return [];
+    let cumPV = 0, cumV = 0;
+    return bars.map(b => {
+      const typical = (b.high + b.low + b.close) / 3;
+      const v = Math.max(0.0001, b.volume || 1);
+      cumPV += typical * v;
+      cumV += v;
+      return { time: b.time, value: cumPV / cumV };
     });
   }
 
@@ -448,8 +671,7 @@
     }
     const atr = [];
     for (let i = 0; i < tr.length; i++) {
-      if (i === 0) atr.push(tr[0]);
-      else atr.push((atr[i - 1] * (period - 1) + tr[i]) / period);
+      atr.push(i === 0 ? tr[0] : (atr[i - 1] * (period - 1) + tr[i]) / period);
     }
     const out = [];
     let finalUpper = 0, finalLower = 0, dir = 1;
@@ -468,28 +690,141 @@
       }
       const rawSt = dir === 1 ? finalLower : finalUpper;
       const val = Math.max(bars[i].low * 0.65, rawSt);
-      out.push({ time: bars[i].time, value: val, color: dir === 1 ? '#0ecb81' : '#f6465d' });
+      out.push({ time: bars[i].time, value: val, color: dir === 1 ? '#22c58b' : '#ef6475' });
     }
     return out;
   }
 
+  function computeRsiAndStoch(bars, rsiPeriod = 14) {
+    if (bars.length < rsiPeriod + 3) return { rsi: [], rsiSma: [], stochK: [], stochD: [] };
+    const gains = [], losses = [];
+    for (let i = 1; i < bars.length; i++) {
+      const diff = bars[i].close - bars[i - 1].close;
+      gains.push(Math.max(0, diff));
+      losses.push(Math.max(0, -diff));
+    }
+    let avgG = gains.slice(0, rsiPeriod).reduce((a, b) => a + b, 0) / rsiPeriod;
+    let avgL = losses.slice(0, rsiPeriod).reduce((a, b) => a + b, 0) / rsiPeriod;
+    const rsiArr = [];
+    for (let i = rsiPeriod; i < bars.length; i++) {
+      if (i > rsiPeriod) {
+        avgG = (avgG * (rsiPeriod - 1) + gains[i - 1]) / rsiPeriod;
+        avgL = (avgL * (rsiPeriod - 1) + losses[i - 1]) / rsiPeriod;
+      }
+      const rs = avgL === 0 ? 100 : avgG / avgL;
+      const val = avgL === 0 ? 100 : 100 - (100 / (1 + rs));
+      rsiArr.push({ time: bars[i].time, value: Number(val.toFixed(2)) });
+    }
+    const rsiSma = rsiArr.map((p, idx) => {
+      const slice = rsiArr.slice(Math.max(0, idx - 13), idx + 1);
+      const mean = slice.reduce((a, b) => a + b.value, 0) / slice.length;
+      return { time: p.time, value: Number(mean.toFixed(2)) };
+    });
+
+    // StochRSI (10, 10, 3, 3)
+    const stochLen = 10;
+    const rawK = [];
+    for (let i = 0; i < rsiArr.length; i++) {
+      const win = rsiArr.slice(Math.max(0, i - stochLen + 1), i + 1).map(x => x.value);
+      const mn = Math.min(...win), mx = Math.max(...win);
+      const v = mx - mn > 0.01 ? ((rsiArr[i].value - mn) / (mx - mn)) * 100 : 50;
+      rawK.push({ time: rsiArr[i].time, value: Number(v.toFixed(2)) });
+    }
+    const stochK = rawK.map((p, i) => {
+      const sl = rawK.slice(Math.max(0, i - 2), i + 1);
+      return { time: p.time, value: Number((sl.reduce((a, b) => a + b.value, 0) / sl.length).toFixed(2)) };
+    });
+    const stochD = stochK.map((p, i) => {
+      const sl = stochK.slice(Math.max(0, i - 2), i + 1);
+      return { time: p.time, value: Number((sl.reduce((a, b) => a + b.value, 0) / sl.length).toFixed(2)) };
+    });
+
+    return { rsi: rsiArr, rsiSma, stochK, stochD };
+  }
+
+  function detectHarmonicPRZ(bars) {
+    if (bars.length < 30) return null;
+    const pivots = [];
+    const look = 3;
+    for (let i = look; i < bars.length - look; i++) {
+      let isHigh = true, isLow = true;
+      for (let j = i - look; j <= i + look; j++) {
+        if (j === i) continue;
+        if (bars[j].high >= bars[i].high) isHigh = false;
+        if (bars[j].low <= bars[i].low) isLow = false;
+      }
+      if (isHigh) pivots.push({ idx: i, time: bars[i].time, price: bars[i].high, kind: 'H' });
+      else if (isLow) pivots.push({ idx: i, time: bars[i].time, price: bars[i].low, kind: 'L' });
+    }
+    // Compress consecutive same-kind pivots
+    const zig = [];
+    for (const pv of pivots) {
+      if (!zig.length || zig[zig.length - 1].kind !== pv.kind) {
+        zig.push(pv);
+      } else if ((pv.kind === 'H' && pv.price > zig[zig.length - 1].price) || (pv.kind === 'L' && pv.price < zig[zig.length - 1].price)) {
+        zig[zig.length - 1] = pv;
+      }
+    }
+    if (zig.length < 4) return null;
+    const [X, A, B, C] = zig.slice(-4);
+    const xa = Math.abs(A.price - X.price);
+    if (xa <= 0) return null;
+    const isBull = X.kind === 'L' && A.kind === 'H' && B.kind === 'L' && C.kind === 'H';
+    const isBear = X.kind === 'H' && A.kind === 'L' && B.kind === 'H' && C.kind === 'L';
+    if (!isBull && !isBear) return null;
+
+    const abRetrace = Math.abs(A.price - B.price) / xa;
+    let name = 'Bat PRZ (0.886)', ratio = 0.886;
+    if (abRetrace >= 0.58 && abRetrace <= 0.72) { name = 'Gartley PRZ (0.786)'; ratio = 0.786; }
+    else if (abRetrace > 0.72 && abRetrace <= 0.86) { name = 'Butterfly PRZ (1.272)'; ratio = 1.272; }
+    else if (abRetrace < 0.45) { name = 'Crab PRZ (1.618)'; ratio = 1.618; }
+
+    const prz = isBull ? A.price - xa * ratio : A.price + xa * ratio;
+    if (prz <= 0) return null;
+    return {
+      name: `${isBull ? 'Bullish' : 'Bearish'} ${name}`,
+      bias: isBull ? 'BULL' : 'BEAR',
+      prz,
+      points: [
+        { ...X, label: 'X' }, { ...A, label: 'A' }, { ...B, label: 'B' }, { ...C, label: 'C' }
+      ],
+    };
+  }
+
+  function aggregateBars(barsRaw, tf) {
+    if (!barsRaw.length || tf === '1h' || tf === '15m') return barsRaw;
+    const bucketSec = tf === '4h' ? 14400 : 86400;
+    const map = new Map();
+    for (const b of barsRaw) {
+      const tSec = Math.floor(Number(b.time) / 1000);
+      const bucketMs = Math.floor(tSec / bucketSec) * bucketSec * 1000;
+      const cur = map.get(bucketMs);
+      if (!cur) {
+        map.set(bucketMs, { time: bucketMs, open: Number(b.open), high: Number(b.high), low: Number(b.low), close: Number(b.close), volume: Number(b.volume || 0) });
+      } else {
+        cur.high = Math.max(cur.high, Number(b.high));
+        cur.low = Math.min(cur.low, Number(b.low));
+        cur.close = Number(b.close);
+        cur.volume += Number(b.volume || 0);
+      }
+    }
+    return [...map.values()].sort((a, b) => a.time - b.time);
+  }
+
+  // ---- CHART LOADER & RENDERER ----
   async function loadChartForCoin(coin, tf) {
     const overlay = document.getElementById('chartLoadingOverlay');
     overlay.classList.remove('hidden');
     try {
       if (IS_STATIC_CLOUD) {
-        if (!staticChartsBundle) {
-          const resp = await fetch(`./data/charts_1h.json?t=${Date.now()}`);
-          staticChartsBundle = await resp.json();
-        }
-        activeChartData = staticChartsBundle[coin.symbol] || { bars: [], levels: coin.levels || {} };
+        if (!staticChartsBundle) staticChartsBundle = await fetchStaticJson('charts_1h.json');
+        const base = staticChartsBundle[coin.symbol] || { bars: [], levels: coin.levels || {} };
+        const aggBars = (tf === '4h' || tf === '1d') ? aggregateBars(base.bars || [], tf) : (base.bars || []);
+        activeChartData = { ...base, timeframe: tf, bars: aggBars };
       } else {
         const qs = new URLSearchParams({
-          tf,
-          address: coin.address || '',
-          chain: coin.chain || 'sol',
-          id: coin.id || '',
-          reku_mid: coin.reku?.mid ? String(coin.reku.mid) : '',
+          tf, address: coin.address || '', chain: coin.chain || 'sol',
+          id: coin.id || '', reku_mid: coin.reku?.mid ? String(coin.reku.mid) : '',
         });
         const resp = await fetch(`/api/chart/${encodeURIComponent(coin.track)}/${encodeURIComponent(coin.symbol)}?${qs}`);
         const json = await resp.json();
@@ -503,7 +838,7 @@
       }
       renderActiveChartView();
     } catch (err) {
-      console.error('Chart error:', err);
+      showToast(`Chart error: ${err.message}`, 'warn');
     } finally {
       overlay.classList.add('hidden');
     }
@@ -511,11 +846,13 @@
 
   function renderActiveChartView() {
     const lwBox = document.getElementById('tvLightweightBox');
+    const rsiWrap = document.getElementById('tvRsiWrap');
     const emBox = document.getElementById('tvEmbedBox');
     const indBar = document.getElementById('indBar');
 
     if (activeChartMode === 'embed') {
       lwBox.classList.add('hidden');
+      rsiWrap.classList.add('hidden');
       indBar.classList.add('hidden');
       emBox.classList.remove('hidden');
       renderEmbedWidget();
@@ -525,64 +862,63 @@
     emBox.classList.add('hidden');
     lwBox.classList.remove('hidden');
     indBar.classList.remove('hidden');
+    rsiWrap.classList.toggle('hidden', !activeOverlays.has('rsi'));
     renderLightweightChart();
   }
 
   function renderEmbedWidget() {
     const emBox = document.getElementById('tvEmbedBox');
     if (!activeCoin) return;
+    const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
     if (activeCoin.address) {
       const chainSlug = activeCoin.chain === 'base' ? 'base' : 'solana';
-      emBox.innerHTML = `<iframe src="https://dexscreener.com/${chainSlug}/${encodeURIComponent(activeCoin.address)}?embed=1&theme=dark&trades=0&info=0" style="width:100%;height:100%;border:0;"></iframe>`;
+      emBox.innerHTML = `<iframe src="https://dexscreener.com/${chainSlug}/${encodeURIComponent(activeCoin.address)}?embed=1&theme=${theme}&trades=0&info=0"></iframe>`;
       return;
     }
-
     const tfMap = { '15m': '15', '1h': '60', '4h': '240', '1d': 'D' };
     const tvSym = `BINANCE:${activeCoin.symbol}USDT`;
-    const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSym)}&interval=${tfMap[activeTf] || '60'}&theme=dark&style=1&timezone=Asia%2FJakarta&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1`;
-    emBox.innerHTML = `<iframe src="${tvUrl}" style="width:100%;height:100%;border:0;"></iframe>`;
+    const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSym)}&interval=${tfMap[activeTf] || '60'}&theme=${theme}&style=1&timezone=Asia%2FJakarta&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1`;
+    emBox.innerHTML = `<iframe src="${tvUrl}"></iframe>`;
   }
 
   function renderLightweightChart() {
     const box = document.getElementById('tvLightweightBox');
+    const rbox = document.getElementById('tvRsiBox');
     const barsRaw = activeChartData?.bars || [];
     const lv = activeChartData?.levels || activeCoin?.levels || {};
     if (!window.LightweightCharts || !barsRaw.length) return;
 
-    // Deduplicate & sort strictly ascending in Unix SECONDS
-    const cleanBars = [];
-    const seen = new Set();
+    const cleanFull = [];
+    const seenAll = new Set();
     barsRaw
       .map(b => ({
         time: Math.floor(Number(b.time) / 1000),
-        open: Number(b.open),
-        high: Number(b.high),
-        low: Number(b.low),
-        close: Number(b.close),
+        open: Number(b.open), high: Number(b.high), low: Number(b.low), close: Number(b.close),
         volume: Number(b.volume || 0),
       }))
       .sort((a, b) => a.time - b.time)
-      .forEach(b => {
-        if (b.time > 0 && !seen.has(b.time)) {
-          seen.add(b.time);
-          cleanBars.push(b);
-        }
-      });
+      .forEach(b => { if (b.time > 0 && !seenAll.has(b.time)) { seenAll.add(b.time); cleanFull.push(b); } });
 
-    if (!cleanBars.length) return;
+    if (!cleanFull.length) return;
+    const cleanBars = replayActive ? cleanFull.slice(0, Math.max(10, replayIndex)) : cleanFull;
+    const seen = new Set(cleanBars.map(b => b.time));
+    if (replayActive) {
+      const infoEl = document.getElementById('rpBarInfo');
+      if (infoEl) infoEl.textContent = `Bar ${cleanBars.length} / ${cleanFull.length}`;
+    }
 
     const pf = priceFormatFor(cleanBars[cleanBars.length - 1].close);
+    const tc = getThemeColors();
 
     if (!lwChart) {
       const { createChart, CrosshairMode, LineStyle } = window.LightweightCharts;
       lwChart = createChart(box, {
-        width: box.clientWidth || 760,
-        height: box.clientHeight || 488,
-        layout: { background: { color: '#0b0e11' }, textColor: '#848e9c' },
-        grid: { vertLines: { color: 'rgba(43,49,57,0.45)' }, horzLines: { color: 'rgba(43,49,57,0.45)' } },
+        width: box.clientWidth || 760, height: box.clientHeight || 420,
+        layout: { background: { color: tc.bg }, textColor: tc.text },
+        grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
         crosshair: { mode: CrosshairMode.Normal },
-        rightPriceScale: { borderColor: '#2b3139', scaleMargins: { top: 0.1, bottom: 0.2 } },
-        timeScale: { borderColor: '#2b3139', timeVisible: true, secondsVisible: false },
+        rightPriceScale: { borderColor: tc.border, scaleMargins: { top: 0.1, bottom: 0.2 } },
+        timeScale: { borderColor: tc.border, timeVisible: true, secondsVisible: false },
         localization: {
           timeFormatter: (ts) => new Date(ts * 1000).toLocaleString('id-ID', {
             timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false
@@ -591,92 +927,560 @@
       });
 
       candleSeries = lwChart.addCandlestickSeries({
-        upColor: '#0ecb81', downColor: '#f6465d',
-        borderUpColor: '#0ecb81', borderDownColor: '#f6465d',
-        wickUpColor: '#0ecb81', wickDownColor: '#f6465d',
-        priceFormat: pf,
+        upColor: tc.up, downColor: tc.dn, borderUpColor: tc.up, borderDownColor: tc.dn, wickUpColor: tc.up, wickDownColor: tc.dn, priceFormat: pf,
       });
-
-      volumeSeries = lwChart.addHistogramSeries({
-        priceFormat: { type: 'volume' },
-        priceScaleId: '',
-      });
+      volumeSeries = lwChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
       lwChart.priceScale('').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 
       ema20Series = lwChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
-      ema50Series = lwChart.addLineSeries({ color: '#f0b90b', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
-      stSeries = lwChart.addLineSeries({ color: '#0ecb81', lineWidth: 2, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      ema50Series = lwChart.addLineSeries({ color: '#eab308', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      vwapSeries = lwChart.addLineSeries({ color: '#b794f4', lineWidth: 1.5, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      stSeries = lwChart.addLineSeries({ color: tc.up, lineWidth: 2, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
 
-      window.addEventListener('resize', () => {
-        if (lwChart && box.clientWidth > 0) lwChart.applyOptions({ width: box.clientWidth, height: box.clientHeight });
+      // Synchronized RSI(14) & StochRSI Sub-Pane
+      rsiChart = createChart(rbox, {
+        width: rbox.clientWidth || 760, height: rbox.clientHeight || 120,
+        layout: { background: { color: tc.bg }, textColor: tc.text },
+        grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
+        crosshair: { mode: CrosshairMode.Normal },
+        rightPriceScale: { borderColor: tc.border, scaleMargins: { top: 0.08, bottom: 0.08 } },
+        timeScale: { borderColor: tc.border, visible: false },
       });
+      rsiSeries = rsiChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.6, priceLineVisible: false, lastValueVisible: true });
+      rsiSmaSeries = rsiChart.addLineSeries({ color: '#eab308', lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
+      stochKSeries = rsiChart.addLineSeries({ color: '#22c58b', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false });
+      stochDSeries = rsiChart.addLineSeries({ color: '#ef6475', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false });
+      rsiSeries.createPriceLine({ price: 70, color: 'rgba(239,100,117,0.45)', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: 'OB 70' });
+      rsiSeries.createPriceLine({ price: 30, color: 'rgba(34,197,139,0.45)', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: 'OS 30' });
+
+      lwChart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+        if (isSyncingRange || !range || !rsiChart) return;
+        isSyncingRange = true;
+        try { rsiChart.timeScale().setVisibleLogicalRange(range); } catch (_) {}
+        isSyncingRange = false;
+      });
+      rsiChart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+        if (isSyncingRange || !range || !lwChart) return;
+        isSyncingRange = true;
+        try { lwChart.timeScale().setVisibleLogicalRange(range); } catch (_) {}
+        isSyncingRange = false;
+      });
+
+      window.addEventListener('resize', resizeCharts);
     } else {
       candleSeries.applyOptions({ priceFormat: pf });
       ema20Series.applyOptions({ priceFormat: pf });
       ema50Series.applyOptions({ priceFormat: pf });
+      vwapSeries.applyOptions({ priceFormat: pf });
       stSeries.applyOptions({ priceFormat: pf });
     }
 
     candleSeries.setData(cleanBars);
+    volumeSeries.setData(activeOverlays.has('volume') ? cleanBars.map(b => ({
+      time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(34,197,139,0.28)' : 'rgba(239,100,117,0.28)',
+    })) : []);
 
-    // Volume
-    if (activeOverlays.has('volume')) {
-      volumeSeries.setData(cleanBars.map(b => ({
-        time: b.time,
-        value: b.volume,
-        color: b.close >= b.open ? 'rgba(14,203,129,0.28)' : 'rgba(246,70,93,0.28)',
-      })));
-    } else {
-      volumeSeries.setData([]);
-    }
-
-    // EMAs & SuperTrend
     ema20Series.setData(activeOverlays.has('ema20') ? computeEmaArray(cleanBars, 20) : []);
     ema50Series.setData(activeOverlays.has('ema50') ? computeEmaArray(cleanBars, 50) : []);
+    vwapSeries.setData(activeOverlays.has('vwap') ? computeVWAPArray(cleanBars) : []);
     stSeries.setData(activeOverlays.has('supertrend') ? computeSuperTrendArray(cleanBars, 10, 3) : []);
 
-    // Clear old priceLines
+    // RSI & StochRSI pane data
+    const rsiWrap = document.getElementById('tvRsiWrap');
+    rsiWrap.classList.toggle('hidden', !activeOverlays.has('rsi'));
+    if (activeOverlays.has('rsi')) {
+      const ind = computeRsiAndStoch(cleanBars, 14);
+      rsiSeries.setData(ind.rsi);
+      rsiSmaSeries.setData(ind.rsiSma);
+      stochKSeries.setData(ind.stochK);
+      stochDSeries.setData(ind.stochD);
+      const lastRsi = ind.rsi[ind.rsi.length - 1]?.value ?? '--';
+      const lastSma = ind.rsiSma[ind.rsiSma.length - 1]?.value ?? '--';
+      const lastK = ind.stochK[ind.stochK.length - 1]?.value ?? '--';
+      const lastD = ind.stochD[ind.stochD.length - 1]?.value ?? '--';
+      document.getElementById('rsiHud').innerHTML =
+        `RSI(14): <strong class="${lastRsi >= 70 ? 'dn' : lastRsi <= 30 ? 'up' : ''}">${lastRsi}</strong> | SMA(14): <strong>${lastSma}</strong> | StochRSI K/D: <strong>${lastK}</strong> / <strong>${lastD}</strong>`;
+    }
+
+    // Clear priceLines
     priceLines.forEach(pl => { try { candleSeries.removePriceLine(pl); } catch (_) {} });
     priceLines = [];
 
+    const { LineStyle } = window.LightweightCharts;
     if (activeOverlays.has('levels') && lv.entry_low) {
-      const { LineStyle } = window.LightweightCharts;
-      const linesSpec = [
-        { price: lv.tp3, color: '#f0b90b', lineWidth: 1, lineStyle: LineStyle.Dotted, title: `TP3 (1:${lv.rr3})` },
-        { price: lv.tp2, color: '#0ecb81', lineWidth: 2, lineStyle: LineStyle.Dashed, title: `TP2 (1:${lv.rr2})` },
-        { price: lv.tp1, color: '#0ecb81', lineWidth: 1, lineStyle: LineStyle.Dashed, title: `TP1 (1:${lv.rr1})` },
+      const specs = [
+        { price: lv.tp3, color: '#eab308', lineWidth: 1, lineStyle: LineStyle.Dotted, title: `TP3 (1:${lv.rr3})` },
+        { price: lv.tp2, color: '#22c58b', lineWidth: 2, lineStyle: LineStyle.Dashed, title: `TP2 (1:${lv.rr2})` },
+        { price: lv.tp1, color: '#22c58b', lineWidth: 1, lineStyle: LineStyle.Dashed, title: `TP1 (1:${lv.rr1})` },
         { price: lv.entry_high, color: '#38bdf8', lineWidth: 1, lineStyle: LineStyle.Dashed, title: 'ENTRY ATAS' },
         { price: lv.entry_low, color: '#38bdf8', lineWidth: 1, lineStyle: LineStyle.Dashed, title: 'ENTRY BAWAH' },
-        { price: lv.sl, color: '#f6465d', lineWidth: 2, lineStyle: LineStyle.Solid, title: `STOP LOSS (-${lv.risk_pct}%)` },
+        { price: lv.sl, color: '#ef6475', lineWidth: 2, lineStyle: LineStyle.Solid, title: `SL (-${lv.risk_pct}%)` },
       ];
-      linesSpec.forEach(spec => {
-        if (spec.price > 0) {
-          priceLines.push(candleSeries.createPriceLine({ ...spec, axisLabelVisible: true }));
-        }
-      });
+      specs.forEach(s => { if (s.price > 0) priceLines.push(candleSeries.createPriceLine({ ...s, axisLabelVisible: true })); });
     }
 
-    // SMC Markers (OB & FVG)
+    // Markers (SMC OB/FVG + Harmonic XABCD)
+    const markers = [];
     if (activeOverlays.has('markers') && lv.smc) {
-      const markers = [];
       (lv.smc.ob || []).forEach(ob => {
         const t = Math.floor(Number(ob.start_time) / 1000);
-        if (seen.has(t)) markers.push({ time: t, position: 'belowBar', color: '#a855f7', shape: 'arrowUp', text: 'OB' });
+        if (seen.has(t)) markers.push({ time: t, position: 'belowBar', color: '#b794f4', shape: 'arrowUp', text: 'OB' });
       });
       (lv.smc.fvg || []).forEach(fvg => {
         const t = Math.floor(Number(fvg.start_time) / 1000);
-        if (seen.has(t)) markers.push({ time: t, position: 'belowBar', color: '#f0b90b', shape: 'circle', text: 'FVG' });
+        if (seen.has(t)) markers.push({ time: t, position: 'belowBar', color: '#eab308', shape: 'circle', text: 'FVG' });
       });
-      markers.sort((a, b) => a.time - b.time);
-      candleSeries.setMarkers(markers);
-    } else {
-      candleSeries.setMarkers([]);
     }
 
-    lwChart.timeScale().fitContent();
+    const hBadge = document.getElementById('selHarmonicBadge');
+    const harmonic = activeOverlays.has('harmonic') ? detectHarmonicPRZ(cleanBars) : null;
+    if (harmonic) {
+      hBadge.textContent = harmonic.name;
+      hBadge.className = `cg-badge ${harmonic.bias === 'BULL' ? 'badge-green' : 'badge-amber'}`;
+      priceLines.push(candleSeries.createPriceLine({
+        price: harmonic.prz, color: '#b794f4', lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: harmonic.name,
+      }));
+      harmonic.points.forEach(pt => {
+        if (seen.has(pt.time)) {
+          markers.push({
+            time: pt.time,
+            position: pt.kind === 'H' ? 'aboveBar' : 'belowBar',
+            color: '#b794f4',
+            shape: 'circle',
+            text: pt.label,
+          });
+        }
+      });
+    } else {
+      hBadge.classList.add('hidden');
+    }
+
+    markers.sort((a, b) => a.time - b.time);
+    candleSeries.setMarkers(markers);
+
+    if (!replayActive) {
+      lwChart.timeScale().fitContent();
+      if (rsiChart && activeOverlays.has('rsi')) rsiChart.timeScale().fitContent();
+    }
+    setTimeout(resizeCharts, 20);
   }
 
-  // ---- SECTION 2: 09:00 WIB PNL & HOLD LEDGER ----
+  // ---- BAR REPLAY CONTROLLER ----
+  function stopReplay(hideBar = false) {
+    if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+    const playBtn = document.getElementById('rpPlayBtn');
+    if (playBtn) playBtn.textContent = '▶ Play';
+    if (hideBar) {
+      replayActive = false;
+      document.getElementById('replayBar')?.classList.add('hidden');
+    }
+  }
+
+  function toggleReplayMode() {
+    const bars = activeChartData?.bars || [];
+    if (bars.length < 20) { showToast('Butuh minimal 20 candle untuk Bar Replay.', 'warn'); return; }
+    if (replayActive) {
+      stopReplay(true);
+      renderLightweightChart();
+      return;
+    }
+    replayActive = true;
+    replayIndex = Math.max(15, Math.floor(bars.length * 0.55));
+    document.getElementById('replayBar').classList.remove('hidden');
+    renderLightweightChart();
+  }
+
+  function stepReplay() {
+    const total = (activeChartData?.bars || []).length;
+    if (!replayActive) return;
+    if (replayIndex < total) {
+      replayIndex++;
+      renderLightweightChart();
+    } else {
+      stopReplay(false);
+      showToast('Bar Replay selesai di candle terakhir.', 'ok', 2200);
+    }
+  }
+
+  // ---- WORKSPACE 2: REKU PRIBADI ----
+  function renderRekuWorkspace() {
+    if (!screenData) return;
+    const rekuList = screenData.reku_overnight || [];
+    const pins = getPinnedSet();
+    const cap = Math.max(0, Number(document.getElementById('rekuCapInput')?.value || 10000000));
+    const maxRisk = Math.max(0.1, Number(document.getElementById('rekuRiskInput')?.value || 1.5));
+
+    const pill = document.getElementById('rekuSummaryPill');
+    if (pill) {
+      pill.textContent = `${rekuList.length} Koin REKU lolos screening • Kurs USDT: ${fmtIdr(screenData.usdt_idr)} • Alokasi disarankan: 60–70% modal`;
+    }
+
+    const tbody = document.getElementById('rekuTableBody');
+    if (!rekuList.length) {
+      tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Belum ada kandidat REKU IDR malam ini.</td></tr>';
+      document.getElementById('rekuCardsGrid').innerHTML = '';
+      return;
+    }
+
+    tbody.innerHTML = rekuList.map((c, idx) => {
+      const lv = c.levels || {};
+      const idr = lv.idr || {};
+      const rk = c.reku || {};
+      const spreadPct = rk.bid > 0 ? (((rk.ask - rk.bid) / rk.bid) * 100).toFixed(2) : '--';
+      const tradeRisk = Math.max(0.01, Number(lv.risk_pct || 5) / 100);
+      const posIdr = Math.min(cap, (cap * (maxRisk / 100)) / tradeRisk);
+      const isPin = pins.has(String(c.symbol || '').toUpperCase());
+
+      return `
+        <tr data-ridx="${idx}">
+          <td><button type="button" class="pin-btn ${isPin ? 'pinned' : ''}" data-pin="${escapeHtml(c.symbol)}">${isPin ? '★' : '☆'}</button></td>
+          <td><strong>${escapeHtml(c.symbol)}</strong><div class="t-name">${escapeHtml(c.name)}</div></td>
+          <td><span class="cg-badge badge-purple">${escapeHtml(c.coin_type || 'Altcoin')}</span></td>
+          <td class="num"><strong>${fmtIdr(c.price_idr)}</strong><div class="t-name">${fmtUsd(c.price_usd)}</div></td>
+          <td class="num">${fmtIdr(rk.bid || c.price_idr)} / ${fmtIdr(rk.ask || c.price_idr)}<div class="t-name">Spread: ${spreadPct}%</div></td>
+          <td class="num"><span class="${c.chg_1h >= 0 ? 'up' : 'dn'}">${fmtChg(c.chg_1h)}</span><div class="t-name ${c.chg_24h >= 0 ? 'up' : 'dn'}">24H: ${fmtChg(c.chg_24h)}</div></td>
+          <td><span class="cg-badge badge-amber">${escapeHtml(lv.pattern_code || 'STRUKTUR')}</span></td>
+          <td class="num">${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}</td>
+          <td class="num"><span class="dn">SL: ${fmtIdr(idr.sl)}</span><div class="t-name up">TP1: ${fmtIdr(idr.tp1)} • TP2: ${fmtIdr(idr.tp2)}</div></td>
+          <td class="num"><strong>${fmtIdr(posIdr)}</strong><div><button type="button" class="cg-btn cg-btn-xs cg-btn-gold btn-reku-chart" data-ridx="${idx}">📊 Chart</button></div></td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('.pin-btn').forEach(b => b.addEventListener('click', ev => toggleWatchlistPin(b.dataset.pin, ev)));
+    tbody.querySelectorAll('.btn-reku-chart').forEach(b => {
+      b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        const c = rekuList[Number(b.dataset.ridx)];
+        if (c) { switchWorkspace('terminal'); selectCoin(c); }
+      });
+    });
+    tbody.querySelectorAll('tr').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const c = rekuList[Number(tr.dataset.ridx)];
+        if (c) { switchWorkspace('terminal'); selectCoin(c); }
+      });
+    });
+
+    // Top 3 Quick Personal Cards
+    document.getElementById('rekuCardsGrid').innerHTML = rekuList.slice(0, 3).map((c, idx) => {
+      const lv = c.levels || {};
+      const idr = lv.idr || {};
+      return `
+        <article class="reku-card">
+          <div class="dc-head">
+            <div>
+              <div class="dc-title">${idx + 1}. ${escapeHtml(c.symbol)} — ${escapeHtml(c.name)}</div>
+              <div class="dc-badges">
+                <span class="cg-badge badge-purple">${escapeHtml(c.coin_type || 'Altcoin')}</span>
+                <span class="cg-badge badge-green">Float ${c.float_pct || 100}%</span>
+                <span class="cg-badge badge-gold">Skor ${c.score}</span>
+              </div>
+            </div>
+            <button type="button" class="cg-btn cg-btn-xs cg-btn-gold btn-rk-go" data-ridx="${idx}">📊 Chart</button>
+          </div>
+          <div style="font-size:12px;"><strong>Narasi:</strong> ${escapeHtml(c.narasi || '-')}</div>
+          <div style="font-size:11.5px;color:var(--muted);">⏱️ ${escapeHtml(lv.waktu_entry_wib || '-')}</div>
+          <div class="setup-rows num">
+            <div class="sr-row sr-entry"><div class="sr-k">Entry REKU IDR</div><div class="sr-v">${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}</div></div>
+            <div class="sr-row sr-sl"><div class="sr-k">Stop Loss (-${lv.risk_pct}%)</div><div class="sr-v dn">${fmtIdr(idr.sl)}</div></div>
+            <div class="sr-row sr-tp"><div class="sr-k">TP1 / TP2 (R:R 1:${lv.rr2})</div><div class="sr-v up">${fmtIdr(idr.tp1)} / ${fmtIdr(idr.tp2)}</div></div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    document.querySelectorAll('.btn-rk-go').forEach(b => {
+      b.addEventListener('click', () => {
+        const c = rekuList[Number(b.dataset.ridx)];
+        if (c) { switchWorkspace('terminal'); selectCoin(c); }
+      });
+    });
+  }
+
+  // ---- WORKSPACE 3: TRACKER MULTIBAGGER HARIAN ----
+  function renderMultibaggerTracker() {
+    if (!mbTrackerData) return;
+    const sm = mbTrackerData.summary || {};
+    document.getElementById('mbKpiTotal').textContent = sm.total ?? 0;
+    document.getElementById('mbKpiActive').textContent = sm.active ?? 0;
+    document.getElementById('mbKpiTp').textContent = `${sm.hit_tp1_plus ?? 0} (${sm.hit_tp3 ?? 0} TP3)`;
+    document.getElementById('mbKpiSl').textContent = sm.hit_sl ?? 0;
+    const avgPeak = Number(sm.avg_peak_pnl_pct || 0);
+    const pkEl = document.getElementById('mbKpiAvgPeak');
+    pkEl.textContent = fmtChg(avgPeak);
+    pkEl.className = `lk-v ${avgPeak >= 0 ? 'up' : 'dn'}`;
+    document.getElementById('mbUpdatedText').textContent = `Update harian: ${mbTrackerData.updated_at_wib || '--'}`;
+
+    let items = mbTrackerData.tracked || [];
+    if (activeMbFilter === 'ACTIVE') items = items.filter(t => t.target_status === 'ACTIVE');
+    else if (activeMbFilter === 'HIT_TP') items = items.filter(t => ['HIT_TP1', 'HIT_TP2', 'HIT_TP3'].includes(t.target_status));
+    else if (activeMbFilter === 'HIT_SL') items = items.filter(t => ['HIT_SL', 'CLOSED_MANUAL'].includes(t.target_status));
+
+    const grid = document.getElementById('mbTrackerGrid');
+    if (!items.length) {
+      grid.innerHTML = '<div class="loading-cell">Belum ada koin pada filter Tracker Multibagger ini.</div>';
+      return;
+    }
+
+    grid.innerHTML = items.map((t, idx) => {
+      const livePnl = Number(t.live_pnl_pct || 0);
+      const peakPnl = Number(t.peak_pnl_pct || 0);
+      const st = t.target_status || 'ACTIVE';
+      const stBadge = st === 'HIT_TP3' ? 'badge-green' : st.startsWith('HIT_TP') ? 'badge-cyan' : st === 'HIT_SL' ? 'badge-red' : 'badge-gold';
+      const progDenom = Math.max(1e-12, Number(t.tp3 || t.entry_price_usd * 1.5) - Number(t.sl || t.entry_price_usd * 0.9));
+      const progPct = Math.max(4, Math.min(100, ((Number(t.current_price_usd) - Number(t.sl)) / progDenom) * 100));
+      const fillColor = st === 'HIT_SL' ? 'var(--red)' : livePnl >= 0 ? 'var(--green)' : 'var(--gold)';
+
+      const pil = t.pillars || {};
+      const rotItems = [
+        `${pil.float_pass ? '✅' : 'ℹ️'} Float ${t.float_pct || 100}%`,
+        `${pil.velocity_pass ? '✅' : 'ℹ️'} Vol/MC ${(Number(t.vol_mc_ratio || 0) * 100).toFixed(1)}%`,
+        `${t.risk_pct <= 12 ? '✅' : '⚠️'} Risiko SL -${t.risk_pct}% (TP2 1:${t.rr2})`,
+      ].join(' • ');
+
+      const w = t.wallet_accumulation || {};
+      const wTone = w.tone === 'green' ? 'badge-green' : w.tone === 'red' ? 'badge-red' : 'badge-amber';
+      const news = t.daily_news || [];
+      const newsHtml = news.length
+        ? `<ul class="mb-news-list">${news.slice(0, 3).map(n => `
+            <li class="mb-news-item">
+              ${n.url ? `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener">${escapeHtml(n.title)} ↗</a>` : `<span>${escapeHtml(n.title)}</span>`}
+              <div class="mb-news-meta">
+                <span class="cg-badge ${n.sentiment === 'BULLISH' ? 'badge-green' : n.sentiment === 'BEARISH' ? 'badge-red' : 'badge-cyan'}">${escapeHtml(n.sentiment || 'NETRAL')}</span>
+                <span>${escapeHtml(n.source || '')} • ${escapeHtml(n.published_wib || '')}</span>
+              </div>
+            </li>`).join('')}</ul>`
+        : `<div class="t-name">Belum ada berita kripto terbaru hari ini (tidak dibuat-buat).</div>`;
+
+      const logs = (t.daily_log || []).slice(-4).map(l => `${l.date.slice(5)}: ${fmtChg(l.pnl_pct)}`).join(' | ');
+
+      return `
+        <article class="mb-card">
+          <div class="mb-head">
+            <div>
+              <div class="mb-title">${idx + 1}. ${escapeHtml(t.symbol)} (${escapeHtml(t.name)})</div>
+              <div class="dc-badges">
+                <span class="cg-badge badge-purple">${escapeHtml(t.coin_type || 'Altcoin')}</span>
+                <span class="cg-badge ${stBadge}">${escapeHtml(st)} (H+${t.days_held || 0})</span>
+                <span class="cg-badge ${livePnl >= 0 ? 'badge-green' : 'badge-red'}">Live ${fmtChg(livePnl)}</span>
+                <span class="cg-badge badge-cyan">Peak ${fmtChg(peakPnl)}</span>
+              </div>
+            </div>
+            <div class="dc-actions">
+              <button type="button" class="cg-btn cg-btn-xs cg-btn-gold btn-mb-chart" data-uid="${escapeHtml(t.uid)}">📊 Chart</button>
+              ${!IS_STATIC_CLOUD && !t.closed ? `<button type="button" class="cg-btn cg-btn-xs cg-btn-ghost btn-mb-close" data-uid="${escapeHtml(t.uid)}">✓ Tutup</button>` : ''}
+            </div>
+          </div>
+
+          <div class="mb-progress-wrap num">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;">
+              <span>Entry (${t.enrolled_date}): <strong>${fmtUsd(t.entry_price_usd)}</strong></span>
+              <span>Sekarang: <strong>${fmtUsd(t.current_price_usd)}</strong> (${fmtIdr(t.current_price_idr)})</span>
+            </div>
+            <div class="mb-prog-track"><div class="mb-prog-fill" style="width:${progPct.toFixed(1)}%;background:${fillColor};"></div></div>
+            <div class="mb-prog-labels">
+              <span class="dn">SL ${fmtUsd(t.sl)}</span>
+              <span>TP1 ${fmtUsd(t.tp1)} ${t.hits?.tp1 ? '✅' : ''}</span>
+              <span>TP2 ${fmtUsd(t.tp2)} ${t.hits?.tp2 ? '✅' : ''}</span>
+              <span class="up">TP3 ${fmtUsd(t.tp3)} ${t.hits?.tp3 ? '🚀' : ''}</span>
+            </div>
+          </div>
+
+          <div class="mb-box">
+            <div class="mb-box-title">📏 Rule of Thumb &amp; Narasi</div>
+            <div>${escapeHtml(t.narasi || '-')}</div>
+            <div class="t-name" style="margin-top:3px;">${rotItems}</div>
+          </div>
+
+          <div class="mb-box box-wallet">
+            <div class="mb-box-title" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>👛 Akumulasi Wallet (${escapeHtml(w.mode || 'Flow Audit')})</span>
+              <span class="cg-badge ${wTone}">${escapeHtml(w.status_label || '-')}</span>
+            </div>
+            <div>${escapeHtml(w.summary_text || '-')}</div>
+          </div>
+
+          <div class="mb-box box-news">
+            <div class="mb-box-title">📰 Update Berita Harian (${escapeHtml(t.last_news_date || '-')})</div>
+            ${newsHtml}
+            ${logs ? `<div class="t-name num" style="margin-top:5px;">Log Harian: ${escapeHtml(logs)}</div>` : ''}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.btn-mb-chart').forEach(b => {
+      b.addEventListener('click', () => {
+        const t = (mbTrackerData.tracked || []).find(x => x.uid === b.dataset.uid);
+        if (!t) return;
+        switchWorkspace('terminal');
+        selectCoin({
+          id: t.cg_id || t.address || t.symbol.toLowerCase(),
+          track: t.track, chain: t.chain, coin_type: t.coin_type, address: t.address,
+          symbol: t.symbol, name: t.name, score: t.score,
+          price_usd: t.current_price_usd, price_idr: t.current_price_idr,
+          chg_1h: 0, chg_24h: t.live_pnl_pct, market_cap: t.market_cap, liquidity: t.liquidity,
+          float_pct: t.float_pct, vol_mc_ratio: t.vol_mc_ratio,
+          smart_wallets: t.smart_wallets, renowned_wallets: t.renowned_wallets,
+          top_10_pct: t.top_10_pct, dev_hold_pct: t.dev_hold_pct, creator_close: t.creator_close,
+          narasi: t.narasi, catalysts: t.catalysts,
+          levels: {
+            pattern: t.pattern, entry_low: t.entry_low, entry_high: t.entry_high, entry_mid: t.entry_mid,
+            sl: t.sl, tp1: t.tp1, tp2: t.tp2, tp3: t.tp3,
+            risk_pct: t.risk_pct, rr1: t.rr1, rr2: t.rr2, rr3: t.rr3,
+            idr: {
+              entry_low: t.entry_low * (t.usdt_idr || 18450), entry_high: t.entry_high * (t.usdt_idr || 18450),
+              sl: t.sl * (t.usdt_idr || 18450), tp1: t.tp1 * (t.usdt_idr || 18450),
+              tp2: t.tp2 * (t.usdt_idr || 18450), tp3: t.tp3 * (t.usdt_idr || 18450),
+            }
+          }
+        });
+      });
+    });
+
+    grid.querySelectorAll('.btn-mb-close').forEach(b => {
+      b.addEventListener('click', async () => {
+        try {
+          const resp = await fetch('/api/multibagger-tracker/close', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid: b.dataset.uid })
+          });
+          const j = await resp.json();
+          if (j.ok) { mbTrackerData = j.data; renderMultibaggerTracker(); showToast('Posisi tracker ditutup.', 'ok'); }
+        } catch (err) { showToast(err.message, 'err'); }
+      });
+    });
+  }
+
+  // ---- WORKSPACE 4: DOSSIER A/B/C ----
+  function fmtMcMiliarIdr(coin) {
+    const rate = Number(screenData?.usdt_idr || 18450);
+    const mcUsd = Number(coin.market_cap || 0);
+    if (mcUsd <= 0) return '--';
+    const miliar = coin.mc_idr_miliar || ((mcUsd * rate) / 1e9);
+    return miliar >= 1000 ? `~Rp ${(miliar / 1000).toFixed(2)} Triliun` : `~Rp ${Number(miliar).toFixed(2)} Miliar`;
+  }
+
+  function getSocialForDossier(coin) {
+    const sym = coin.symbol;
+    if (socialCacheBySym[sym]) return socialCacheBySym[sym];
+    if (staticSocialBundle && staticSocialBundle[sym]) return staticSocialBundle[sym];
+    return null;
+  }
+
+  function formatCoinDossierText(coin, idx, soc) {
+    const lv = coin.levels || {};
+    const idr = lv.idr || {};
+    const bs = soc?.buzz_stats || {};
+    const rdTop = (soc?.reddit || [])[0];
+    const lines = [
+      `${idx}. ${coin.symbol} (${coin.name}) — [${coin.coin_type || 'Altcoin'}] | Skor ${coin.score}/100`,
+      `Jaringan: ${coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana' : 'Spot CEX / REKU')}`,
+    ];
+    if (coin.address) lines.push(`Contract Address (CA): ${coin.address}`);
+    lines.push(
+      `Harga Terkini: ${fmtUsd(coin.price_usd)} | ${fmtIdr(coin.price_idr)} (1H: ${fmtChg(coin.chg_1h)} | 24H: ${fmtChg(coin.chg_24h)})`,
+      `Market Cap: ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)}) | Vol 24J: ${fmtCompactUsd(coin.volume_24h)}`,
+      '',
+      'A. Pantauan Narasi Sosial (Twitter/X & Reddit)',
+      `- X (Twitter): ${coin.narasi || ''} (Buzz X 24J: ${bs.twitter_24h ?? 0})`,
+      `- Reddit (${bs.reddit_24h ?? 0} diskusi): ${rdTop ? rdTop.title : (lv.pattern || '1H')}`,
+      '',
+      'C. Setup Eksekusi Trading',
+      `- Entry: ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)})`,
+      `- SL: ${fmtUsd(lv.sl)} (${fmtIdr(idr.sl)}) | TP1: ${fmtIdr(idr.tp1)} | TP2: ${fmtIdr(idr.tp2)} | TP3: ${fmtIdr(idr.tp3)}`
+    );
+    return lines.join('\n');
+  }
+
+  function renderDossierSection() {
+    if (!screenData) return;
+    const grid = document.getElementById('dossierCardsGrid');
+    if (!grid) return;
+
+    const list = (screenData[activeDossierTrack] || []).filter(c => matchesCoinTypeFilter(c.coin_type, activeCoinTypeFilter));
+    if (!list.length) {
+      grid.innerHTML = '<div class="loading-cell">Belum ada koin di kategori dan filter jenis koin ini.</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map((coin, idx) => {
+      const lv = coin.levels || {};
+      const idr = lv.idr || {};
+      const soc = getSocialForDossier(coin);
+      const bs = soc?.buzz_stats || {};
+      const rdTop = (soc?.reddit || [])[0];
+      const netLbl = coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana (Raydium / Jupiter)' : (coin.in_reku ? 'Spot REKU IDR / Gate.io' : 'Spot CEX Global'));
+      const vol1hTxt = coin.volume_1h ? fmtCompactUsd(coin.volume_1h) : fmtCompactUsd(Number(coin.volume_24h || 0) / 24);
+      const catsTxt = (coin.catalysts || []).slice(0, 2).map(x => escapeHtml(x)).join('; ');
+
+      const forensicItems = coin.track === 'onchain_alpha'
+        ? `<li><strong>Smart Money:</strong> ${coin.smart_wallets} dompet pintar | <strong>Renowned:</strong> ${coin.renowned_wallets}</li>
+           <li><strong>Integritas Dev:</strong> ${coin.dev_hold_pct}% Dev Hold (${coin.creator_close ? 'creator_close' : 'aktif'})${coin.rugcheck_score >= 0 ? ` | RugCheck Score: ${coin.rugcheck_score} (LP Lock ${coin.lp_locked_pct || 0}%)` : ''}</li>
+           <li><strong>Top 10 Holder:</strong> ${coin.top_10_pct}% (${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders) | CTO Flag: ${coin.cto_flag ?? 0}</li>`
+        : `<li><strong>Float Beredar:</strong> <span class="${(coin.float_pct || 100) >= 70 ? 'up' : 'dn'}">${coin.float_pct || 100}%</span> | <strong>Vol/MC:</strong> ${(Number(coin.vol_mc_ratio || 0) * 100).toFixed(1)}%</li>
+           <li><strong>Pola 1H:</strong> ${escapeHtml(lv.pattern || '-')} | ${coin.in_reku ? 'Tersedia Spot REKU Rupiah ✅' : 'Spot CEX Global'}</li>`;
+
+      return `
+        <article class="dossier-card">
+          <div class="dc-head">
+            <div>
+              <div class="dc-title">${idx + 1}. ${escapeHtml(coin.symbol)} (${escapeHtml(coin.name)}) — ${escapeHtml(lv.pattern || 'Setup Aktif')}</div>
+              <div class="dc-badges">
+                <span class="cg-badge badge-purple">${escapeHtml(coin.coin_type || 'Altcoin')}</span>
+                <span class="cg-badge badge-gold">Skor ${coin.score}/100</span>
+                <span class="cg-badge ${Number(coin.chg_1h) >= 0 ? 'badge-green' : 'badge-red'}">1H ${fmtChg(coin.chg_1h)}</span>
+              </div>
+            </div>
+            <div class="dc-actions">
+              <button type="button" class="cg-btn cg-btn-xs cg-btn-gold btn-dos-chart" data-didx="${idx}">📊 Chart</button>
+              <button type="button" class="cg-btn cg-btn-xs cg-btn-ghost btn-dos-copy" data-didx="${idx}">📋 Salin</button>
+            </div>
+          </div>
+          <div class="dc-meta-list num">
+            <div class="dc-meta-item"><strong>Jenis Koin:</strong> ${escapeHtml(coin.coin_type || 'Altcoin')}</div>
+            <div class="dc-meta-item"><strong>Jaringan:</strong> ${escapeHtml(netLbl)}</div>
+            ${coin.address ? `<div class="dc-ca-row"><strong>CA:</strong> <code>${escapeHtml(coin.address)}</code></div>` : ''}
+            <div class="dc-meta-item"><strong>Harga Live:</strong> ${fmtUsd(coin.price_usd)} | ${fmtIdr(coin.price_idr)}</div>
+            <div class="dc-meta-item"><strong>Market Cap:</strong> ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)})</div>
+            <div class="dc-meta-item"><strong>${coin.track === 'onchain_alpha' ? 'Likuiditas Pool' : 'Float'}:</strong> ${coin.track === 'onchain_alpha' ? fmtCompactUsd(coin.liquidity) : `${coin.float_pct || 100}%`}</div>
+            <div class="dc-meta-item"><strong>Vol 24J / 1J:</strong> ${fmtCompactUsd(coin.volume_24h)} / ${vol1hTxt}</div>
+          </div>
+          <div class="dc-sec">
+            <div class="dc-sec-title">A. Pantauan Narasi Sosial (Twitter/X &amp; Reddit)</div>
+            <ul class="dc-bullets">
+              <li><strong>X (Twitter):</strong> ${escapeHtml(coin.narasi || '-')} ${catsTxt ? '— ' + catsTxt : ''} (Buzz X 24J: ${bs.twitter_24h ?? 0}).</li>
+              <li><strong>Reddit (${bs.reddit_24h ?? 0} thread 24J):</strong> ${rdTop ? `${escapeHtml(rdTop.source || 'Reddit')}: "${escapeHtml(rdTop.title || '')}"` : `Pantauan struktur ${escapeHtml(lv.pattern || '1H')}.`}</li>
+            </ul>
+          </div>
+          <div class="dc-sec sec-forensic">
+            <div class="dc-sec-title">B. ${coin.track === 'onchain_alpha' ? `Analisis Forensik (${escapeHtml(coin.forensic_source || 'GMGN / RugCheck')})` : 'Audit Tokenomics CEX'}</div>
+            <ul class="dc-bullets">${forensicItems}</ul>
+          </div>
+          <div class="dc-sec sec-setup num">
+            <div class="dc-sec-title">C. Setup Eksekusi Trading</div>
+            <ul class="dc-bullets">
+              <li><strong>Kapan Entry:</strong> ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)})</li>
+              <li><strong>Stop Loss (SL):</strong> <span class="dn">${fmtUsd(lv.sl)} (${fmtIdr(idr.sl)})</span> — Risiko: ~${lv.risk_pct || '--'}%</li>
+              <li><strong>TP1 / TP2 / TP3:</strong> <span class="up">${fmtIdr(idr.tp1)} (1:${lv.rr1}) • ${fmtIdr(idr.tp2)} (1:${lv.rr2}) • ${fmtIdr(idr.tp3)} (1:${lv.rr3})</span></li>
+            </ul>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.btn-dos-chart').forEach(b => b.addEventListener('click', () => {
+      const c = list[Number(b.dataset.didx)];
+      if (c) { switchWorkspace('terminal'); selectCoin(c); }
+    }));
+    grid.querySelectorAll('.btn-dos-copy').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.didx);
+      const c = list[idx];
+      if (c) copyText(formatCoinDossierText(c, idx + 1, getSocialForDossier(c)), b, '📋 Salin');
+    }));
+  }
+
+  // ---- WORKSPACE 5: LEDGER 09:00 & BUZZ ----
   function renderLedger() {
     if (!ledgerData) return;
     const sum = ledgerData.summary || {};
@@ -684,7 +1488,6 @@
 
     document.getElementById('kpiWinRate').textContent = `${sum.win_rate_pct ?? '--'}%`;
     document.getElementById('kpiAvgPnl').textContent = `Disiplin SL/TP: ${fmtChg(sum.avg_disciplined_pnl_pct || 0)}`;
-
     document.getElementById('lkTotal').textContent = sum.total_signals ?? 0;
     document.getElementById('lkWinRate').textContent = `${sum.win_rate_pct ?? 0}%`;
 
@@ -698,14 +1501,9 @@
     discIdrEl.textContent = (discIdr >= 0 ? '+' : '') + fmtIdr(discIdr);
     discIdrEl.className = `lk-v ${discIdr >= 0 ? 'up' : 'dn'}`;
 
-    document.getElementById('lkBest').textContent = sum.best_pick
-      ? `${sum.best_pick.symbol} (+${sum.best_pick.peak_pnl_pct}%)`
-      : '--';
+    document.getElementById('lkBest').textContent = sum.best_pick ? `${sum.best_pick.symbol} (+${sum.best_pick.peak_pnl_pct}%)` : '--';
 
-    const filtered = activeLedgerFilter === 'all'
-      ? signals
-      : signals.filter(s => s.eval_status === activeLedgerFilter);
-
+    const filtered = activeLedgerFilter === 'all' ? signals : signals.filter(s => s.eval_status === activeLedgerFilter);
     const tbody = document.getElementById('ledgerTableBody');
     if (!filtered.length) {
       tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Tidak ada sinyal pada filter ini.</td></tr>';
@@ -715,12 +1513,8 @@
     tbody.innerHTML = filtered.map((s, i) => {
       const rawPnl = Number(s.pnl_0900_pct || 0);
       const discPnl = Number(s.disciplined_pnl_pct || rawPnl);
-      const toneClass = s.verdict_tone === 'green' ? 'badge-green'
-        : s.verdict_tone === 'cyan' ? 'badge-cyan'
-        : s.verdict_tone === 'amber' ? 'badge-amber' : 'badge-red';
-      const statusBadge = s.eval_status === 'EVALUATED_0900'
-        ? '<span class="cg-badge badge-green">Selesai 09:00</span>'
-        : '<span class="cg-badge badge-cyan">Live → Besok 09:00</span>';
+      const toneClass = s.verdict_tone === 'green' ? 'badge-green' : s.verdict_tone === 'cyan' ? 'badge-cyan' : s.verdict_tone === 'amber' ? 'badge-amber' : 'badge-red';
+      const statusBadge = s.eval_status === 'EVALUATED_0900' ? '<span class="cg-badge badge-green">Selesai 09:00</span>' : '<span class="cg-badge badge-cyan">Live → Besok</span>';
 
       return `
         <tr data-lidx="${i}">
@@ -731,85 +1525,48 @@
           <td class="num">${escapeHtml(s.eval_target_wib)}<div>${statusBadge}</div></td>
           <td class="num">${fmtIdr(s.eval_price_idr)}<div class="t-name">${fmtUsd(s.eval_price_usd)}</div></td>
           <td class="num up">+${Number(s.peak_pnl_pct || 0).toFixed(2)}%</td>
-          <td class="num">
-            <span class="${rawPnl >= 0 ? 'up' : 'dn'}">Raw: ${fmtChg(rawPnl)}</span>
-            <div class="t-name ${discPnl >= 0 ? 'up' : 'dn'}">Disiplin SL/TP: ${fmtChg(discPnl)} (${fmtIdr(s.disciplined_idr_1jt)})</div>
-          </td>
+          <td class="num"><span class="${rawPnl >= 0 ? 'up' : 'dn'}">Raw: ${fmtChg(rawPnl)}</span><div class="t-name ${discPnl >= 0 ? 'up' : 'dn'}">Disiplin: ${fmtChg(discPnl)}</div></td>
           <td><span class="cg-badge badge-gold">${escapeHtml(s.hit_status)}</span></td>
-          <td style="white-space:normal;min-width:240px;">
-            <span class="cg-badge ${toneClass}">${escapeHtml(s.verdict)}</span>
-            <div class="t-name" style="margin-top:3px;">${escapeHtml(s.verdict_reason)}</div>
-          </td>
+          <td style="white-space:normal;min-width:220px;"><span class="cg-badge ${toneClass}">${escapeHtml(s.verdict)}</span><div class="t-name" style="margin-top:3px;">${escapeHtml(s.verdict_reason)}</div></td>
         </tr>
       `;
     }).join('');
 
-    tbody.querySelectorAll('tr').forEach(tr => {
-      tr.addEventListener('click', () => {
-        const sig = filtered[Number(tr.dataset.lidx)];
-        if (!sig) return;
-        selectCoin({
-          id: sig.cg_id || sig.address || sig.symbol.toLowerCase(),
-          track: sig.track,
-          chain: sig.chain,
-          coin_type: sig.coin_type || 'Altcoin',
-          address: sig.address,
-          symbol: sig.symbol,
-          name: sig.name,
-          score: sig.score,
-          price_usd: sig.current_price_usd || sig.signal_price_usd,
-          price_idr: sig.current_price_idr || sig.signal_price_idr,
-          chg_1h: 0,
-          chg_24h: sig.pnl_0900_pct || 0,
-          in_reku: sig.in_reku,
-          smart_wallets: sig.smart_wallets,
-          narasi: `Evaluasi Sinyal (${sig.signal_time_wib}) — ${sig.verdict}`,
-          catalysts: [sig.verdict_reason],
-          levels: {
-            pattern: sig.pattern,
-            entry_low: sig.entry_low,
-            entry_high: sig.entry_high,
-            entry_mid: sig.entry_mid,
-            sl: sig.sl,
-            tp1: sig.tp1,
-            tp2: sig.tp2,
-            tp3: sig.tp3,
-            risk_pct: Math.round(((sig.entry_mid - sig.sl) / sig.entry_mid) * 1000) / 10,
-            rr1: 1.6, rr2: 3.2, rr3: 5.2,
-            idr: {
-              entry_low: sig.entry_low * (sig.usdt_idr_at_signal || 18450),
-              entry_high: sig.entry_high * (sig.usdt_idr_at_signal || 18450),
-              sl: sig.sl * (sig.usdt_idr_at_signal || 18450),
-              tp1: sig.tp1 * (sig.usdt_idr_at_signal || 18450),
-              tp2: sig.tp2 * (sig.usdt_idr_at_signal || 18450),
-              tp3: sig.tp3 * (sig.usdt_idr_at_signal || 18450),
-            }
+    tbody.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => {
+      const sig = filtered[Number(tr.dataset.lidx)];
+      if (!sig) return;
+      switchWorkspace('terminal');
+      selectCoin({
+        id: sig.cg_id || sig.address || sig.symbol.toLowerCase(),
+        track: sig.track, chain: sig.chain, coin_type: sig.coin_type || 'Altcoin', address: sig.address,
+        symbol: sig.symbol, name: sig.name, score: sig.score,
+        price_usd: sig.current_price_usd || sig.signal_price_usd, price_idr: sig.current_price_idr || sig.signal_price_idr,
+        chg_1h: 0, chg_24h: sig.pnl_0900_pct || 0, in_reku: sig.in_reku, smart_wallets: sig.smart_wallets,
+        narasi: `Evaluasi Sinyal (${sig.signal_time_wib}) — ${sig.verdict}`, catalysts: [sig.verdict_reason],
+        levels: {
+          pattern: sig.pattern, entry_low: sig.entry_low, entry_high: sig.entry_high, entry_mid: sig.entry_mid,
+          sl: sig.sl, tp1: sig.tp1, tp2: sig.tp2, tp3: sig.tp3,
+          risk_pct: Math.round(((sig.entry_mid - sig.sl) / sig.entry_mid) * 1000) / 10, rr1: 1.6, rr2: 3.2, rr3: 5.2,
+          idr: {
+            entry_low: sig.entry_low * (sig.usdt_idr_at_signal || 18450), entry_high: sig.entry_high * (sig.usdt_idr_at_signal || 18450),
+            sl: sig.sl * (sig.usdt_idr_at_signal || 18450), tp1: sig.tp1 * (sig.usdt_idr_at_signal || 18450),
+            tp2: sig.tp2 * (sig.usdt_idr_at_signal || 18450), tp3: sig.tp3 * (sig.usdt_idr_at_signal || 18450),
           }
-        });
-        document.getElementById('screenerSection').scrollIntoView({ behavior: 'smooth' });
+        }
       });
-    });
+    }));
   }
 
-  // ---- SECTION 3: SOCIAL BUZZ SVG CHART & FEED ----
   async function loadSocialForCoin(coin, extraQuery = '', force = false) {
     const feedEl = document.getElementById('socialFeed');
     feedEl.innerHTML = '<div class="loading-cell">Mengumpulkan data Twitter/X &amp; Reddit...</div>';
     try {
       if (IS_STATIC_CLOUD) {
-        if (!staticSocialBundle) {
-          const resp = await fetch(`./data/social.json?t=${Date.now()}`);
-          staticSocialBundle = await resp.json();
-        }
+        if (!staticSocialBundle) staticSocialBundle = await fetchStaticJson('social.json');
         const baseSoc = staticSocialBundle[coin.symbol] || { twitter: [], reddit: [], buzz_7d: [], buzz_24h: [], buzz_stats: {}, sentiment: {} };
         activeSocialData = mergeLocalPinsIntoSocial(coin.symbol, baseSoc);
       } else {
-        const qs = new URLSearchParams({
-          name: coin.name || coin.symbol,
-          twitter_url: coin.twitter || '',
-          query: extraQuery,
-          force: force ? '1' : '0',
-        });
+        const qs = new URLSearchParams({ name: coin.name || coin.symbol, twitter_url: coin.twitter || '', query: extraQuery, force: force ? '1' : '0' });
         const resp = await fetch(`/api/social/${encodeURIComponent(coin.symbol)}?${qs}`);
         const json = await resp.json();
         if (!json.ok) throw new Error(json.error);
@@ -843,50 +1600,35 @@
       return;
     }
 
+    const tc = getThemeColors();
     const W = 720, H = 210, padL = 34, padR = 16, padT = 20, padB = 28;
-    const innerW = W - padL - padR;
-    const innerH = H - padT - padB;
+    const innerW = W - padL - padR, innerH = H - padT - padB;
     const maxVal = Math.max(4, ...series.map(d => Math.max(d.total, d.twitter, d.reddit)));
     const groupW = innerW / series.length;
     const barW = Math.min(20, Math.max(8, groupW * 0.28));
 
     let barsSvg = '';
     const linePts = [];
-
     series.forEach((d, idx) => {
       const cx = padL + groupW * idx + groupW / 2;
       const xH = (d.twitter / maxVal) * innerH;
       const rH = (d.reddit / maxVal) * innerH;
       const totY = padT + innerH - (d.total / maxVal) * innerH;
       linePts.push(`${cx.toFixed(1)},${totY.toFixed(1)}`);
-
       barsSvg += `
-        <rect x="${(cx - barW - 2).toFixed(1)}" y="${(padT + innerH - xH).toFixed(1)}" width="${barW}" height="${Math.max(2, xH).toFixed(1)}" rx="3" fill="#38bdf8">
-          <title>${d.label} — Twitter/X: ${d.twitter}</title>
-        </rect>
-        <rect x="${(cx + 2).toFixed(1)}" y="${(padT + innerH - rH).toFixed(1)}" width="${barW}" height="${Math.max(2, rH).toFixed(1)}" rx="3" fill="#fb923c">
-          <title>${d.label} — Reddit: ${d.reddit}</title>
-        </rect>
-        <text x="${cx.toFixed(1)}" y="${(H - 8).toFixed(1)}" text-anchor="middle" fill="#848e9c" font-size="11">${escapeHtml(d.label)}</text>
-        <text x="${cx.toFixed(1)}" y="${Math.max(12, totY - 7).toFixed(1)}" text-anchor="middle" fill="#f0b90b" font-size="10" font-weight="700">${d.total}</text>
+        <rect x="${(cx - barW - 2).toFixed(1)}" y="${(padT + innerH - xH).toFixed(1)}" width="${barW}" height="${Math.max(2, xH).toFixed(1)}" rx="3" fill="#38bdf8"><title>${d.label} — X: ${d.twitter}</title></rect>
+        <rect x="${(cx + 2).toFixed(1)}" y="${(padT + innerH - rH).toFixed(1)}" width="${barW}" height="${Math.max(2, rH).toFixed(1)}" rx="3" fill="#fb923c"><title>${d.label} — Reddit: ${d.reddit}</title></rect>
+        <text x="${cx.toFixed(1)}" y="${(H - 8).toFixed(1)}" text-anchor="middle" fill="${tc.text}" font-size="11">${escapeHtml(d.label)}</text>
+        <text x="${cx.toFixed(1)}" y="${Math.max(12, totY - 7).toFixed(1)}" text-anchor="middle" fill="${tc.gold}" font-size="10" font-weight="700">${d.total}</text>
       `;
     });
 
     const gridLines = [0, 0.5, 1].map(frac => {
       const y = padT + innerH * (1 - frac);
-      const val = Math.round(maxVal * frac);
-      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#2b3139" stroke-dasharray="3,3" />
-              <text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#848e9c" font-size="10">${val}</text>`;
+      return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${tc.border}" stroke-dasharray="3,3" /><text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="${tc.text}" font-size="10">${Math.round(maxVal * frac)}</text>`;
     }).join('');
 
-    wrap.innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;display:block;">
-        ${gridLines}
-        ${barsSvg}
-        <polyline fill="none" stroke="#f0b90b" stroke-width="2.2" points="${linePts.join(' ')}" />
-        ${linePts.map(pt => { const [x, y] = pt.split(','); return `<circle cx="${x}" cy="${y}" r="3.5" fill="#f0b90b" />`; }).join('')}
-      </svg>
-    `;
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;display:block;">${gridLines}${barsSvg}<polyline fill="none" stroke="${tc.gold}" stroke-width="2.2" points="${linePts.join(' ')}" />${linePts.map(pt => { const [x, y] = pt.split(','); return `<circle cx="${x}" cy="${y}" r="3.5" fill="${tc.gold}" />`; }).join('')}</svg>`;
   }
 
   function renderSocialFeed() {
@@ -914,7 +1656,7 @@
 
     const feedEl = document.getElementById('socialFeed');
     if (!items.length) {
-      feedEl.innerHTML = '<div class="loading-cell">Belum ada postingan terbaru. Klik "+ Tambah Twitter/X" atau "+ Tambah Reddit" untuk mencari kata kunci spesifik.</div>';
+      feedEl.innerHTML = '<div class="loading-cell">Belum ada postingan terbaru. Klik "+ Twitter/X" atau "+ Reddit" untuk menambah.</div>';
       return;
     }
 
@@ -927,174 +1669,62 @@
     `).join('');
   }
 
-  // ---- SECTION 1B: STRUCTURED DOSSIER CARDS (JIMMY A/B/C FORMAT) ----
-  function fmtMcMiliarIdr(coin) {
-    const rate = Number(screenData?.usdt_idr || 18450);
-    const mcUsd = Number(coin.market_cap || 0);
-    if (mcUsd <= 0) return '--';
-    const miliar = coin.mc_idr_miliar || ((mcUsd * rate) / 1e9);
-    return miliar >= 1000 ? `~Rp ${(miliar / 1000).toFixed(2)} Triliun` : `~Rp ${Number(miliar).toFixed(2)} Miliar`;
-  }
+  // ---- QUICK SEARCH MODAL (Ctrl+K) ----
+  function renderQuickSearchList() {
+    const q = (document.getElementById('lookupInput')?.value || '').trim().toLowerCase();
+    const pins = getPinnedSet();
+    let pool = getAllUniqueCoins();
+    if (activeQsFilter === 'reku') pool = pool.filter(c => c.track === 'reku_overnight');
+    else if (activeQsFilter === 'onchain') pool = pool.filter(c => c.track === 'onchain_alpha');
+    else if (activeQsFilter === 'multibagger') pool = pool.filter(c => c.track === 'multibagger_blueprint');
+    else if (activeQsFilter === 'pins') pool = pool.filter(c => pins.has(String(c.symbol || '').toUpperCase()));
 
-  function getSocialForDossier(coin) {
-    const sym = coin.symbol;
-    if (socialCacheBySym[sym]) return socialCacheBySym[sym];
-    if (staticSocialBundle && staticSocialBundle[sym]) return staticSocialBundle[sym];
-    return null;
-  }
-
-  function formatCoinDossierText(coin, idx, soc) {
-    const lv = coin.levels || {};
-    const idr = lv.idr || {};
-    const bs = soc?.buzz_stats || {};
-    const rdTop = (soc?.reddit || [])[0];
-    const xLine = `${coin.narasi || ''} (Buzz X 24J: ${bs.twitter_24h ?? 0} | ${ (coin.catalysts || []).slice(0, 2).join('; ') })`;
-    const rdLine = rdTop
-      ? `Sub-forum ${rdTop.source || 'Reddit'}: "${rdTop.title || ''}"`
-      : `Struktur ${lv.pattern || 'Akumulasi 1H'} | Rasio Vol/MC ${Number(coin.vol_mc_ratio || 0).toFixed(2)}x.`;
-
-    const lines = [
-      `${idx}. ${coin.symbol} (${coin.name}) — [${coin.coin_type || 'Altcoin'}] | Skor ${coin.score}/100`,
-      `Jenis Koin: ${coin.coin_type || 'Altcoin'}`,
-      `Jaringan: ${coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana' : 'Spot CEX / REKU')}`,
-    ];
-    if (coin.address) lines.push(`Contract Address (CA): ${coin.address}`);
-    lines.push(
-      `Harga Terkini: ${fmtUsd(coin.price_usd)} | ${fmtIdr(coin.price_idr)} (1H: ${fmtChg(coin.chg_1h)} | 24H: ${fmtChg(coin.chg_24h)})`,
-      `Market Cap: ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)}) | ${coin.track === 'onchain_alpha' ? 'Likuiditas Pool: ' + fmtCompactUsd(coin.liquidity) : 'Float: ' + (coin.float_pct || 100) + '%'}`,
-      `Volume 24 Jam: ${fmtCompactUsd(coin.volume_24h)} | Volume 1 Jam Terakhir: ${fmtCompactUsd(coin.volume_1h || 0)}`,
-      '',
-      'A. Pantauan Narasi Sosial (Twitter/X & Reddit)',
-      `- Pantauan X (Twitter): ${xLine}`,
-      `- Pantauan Reddit (${bs.reddit_24h ?? 0} thread): ${rdLine}`,
-      '',
-      `B. Analisis Forensik (${coin.forensic_source || (coin.track === 'onchain_alpha' ? 'GMGN Live Audit' : 'Audit Tokenomics CEX')})`,
-      coin.track === 'onchain_alpha'
-        ? `- Smart Money: ${coin.smart_wallets} dompet pintar | Renowned: ${coin.renowned_wallets} | Dev Hold: ${coin.dev_hold_pct}% (${coin.creator_close ? 'creator_close' : 'aktif'}) | Top 10: ${coin.top_10_pct}% (${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders) | Rat: ${coin.rat_trader_pct || 0}% | CTO: ${coin.cto_flag}`
-        : `- Float Beredar: ${coin.float_pct || 100}% | Vol/MC: ${(Number(coin.vol_mc_ratio || 0) * 100).toFixed(1)}% | Pola: ${lv.pattern || '-'}`,
-      '',
-      'C. Setup Eksekusi Trading',
-      `- Kapan Entry: ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)})`,
-      `- Stop Loss (SL): ${fmtUsd(lv.sl)} (${fmtIdr(idr.sl)}) — Risiko: ~${lv.risk_pct || '--'}%`,
-      `- TP 1 (40% posisi): ${fmtUsd(lv.tp1)} (${fmtIdr(idr.tp1)}) (R:R = 1 : ${lv.rr1 || 1.6})`,
-      `- TP 2 (40% posisi): ${fmtUsd(lv.tp2)} (${fmtIdr(idr.tp2)}) (R:R = 1 : ${lv.rr2 || 3.2})`,
-      `- TP 3 (20% posisi): ${fmtUsd(lv.tp3)} (${fmtIdr(idr.tp3)}) (R:R = 1 : ${lv.rr3 || 5.2})`
-    );
-    return lines.join('\n');
-  }
-
-  function renderDossierSection() {
-    if (!screenData) return;
-    const grid = document.getElementById('dossierCardsGrid');
-    if (!grid) return;
-
-    const rawList = screenData[activeDossierTrack] || [];
-    const list = rawList.filter(c => matchesCoinTypeFilter(c.coin_type, activeCoinTypeFilter));
-    if (!list.length) {
-      grid.innerHTML = '<div class="loading-cell">Belum ada koin di kategori dan filter jenis koin ini.</div>';
-      return;
+    if (q) {
+      pool = pool.filter(c => `${c.symbol} ${c.name} ${c.coin_type} ${c.address}`.toLowerCase().includes(q));
     }
 
-    grid.innerHTML = list.map((coin, idx) => {
-      const lv = coin.levels || {};
-      const idr = lv.idr || {};
-      const soc = getSocialForDossier(coin);
-      const bs = soc?.buzz_stats || {};
-      const rdTop = (soc?.reddit || [])[0];
-      const netLbl = coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana (Raydium / Jupiter)' : (coin.in_reku ? 'Spot REKU IDR / Gate.io' : 'Spot CEX Global'));
-      const vol1hTxt = coin.volume_1h ? fmtCompactUsd(coin.volume_1h) : fmtCompactUsd(Number(coin.volume_24h || 0) / 24);
-      const catsTxt = (coin.catalysts || []).slice(0, 2).map(x => escapeHtml(x)).join('; ');
+    const listEl = document.getElementById('quickSearchList');
+    if (!pool.length) {
+      listEl.innerHTML = '<div class="loading-cell">Tidak ada kecocokan lokal. Tekan "🔬 Audit Live" (mode server lokal) untuk mencari ticker/CA baru.</div>';
+      return;
+    }
+    listEl.innerHTML = pool.slice(0, 18).map((c, idx) => `
+      <div class="qs-item" data-qidx="${idx}">
+        <div class="t-coin">
+          <strong>${escapeHtml(c.symbol)}</strong>
+          <span class="t-name">${escapeHtml(c.name)}</span>
+          <span class="cg-badge badge-purple">${escapeHtml(c.coin_type || 'Altcoin')}</span>
+          <span class="cg-badge badge-gold">${c.track === 'reku_overnight' ? 'REKU' : c.track === 'onchain_alpha' ? 'ON-CHAIN' : 'MULTI'}</span>
+        </div>
+        <div class="num">${fmtIdr(c.price_idr)} <span class="${c.chg_24h >= 0 ? 'up' : 'dn'}">(${fmtChg(c.chg_24h)})</span></div>
+      </div>
+    `).join('');
 
-      const forensicItems = coin.track === 'onchain_alpha'
-        ? `
-          <li><strong>Smart Money:</strong> ${coin.smart_wallets} dompet pintar terverifikasi | <strong>Renowned:</strong> ${coin.renowned_wallets} dompet elit.</li>
-          <li><strong>Integritas Developer:</strong> ${coin.dev_hold_pct}% Dev Hold (${coin.creator_close ? 'creator_close' : 'aktif'}) | Honeypot: ${coin.is_honeypot ?? 0}${coin.rugcheck_score >= 0 ? ` | RugCheck Score: ${coin.rugcheck_score} (LP Lock ${coin.lp_locked_pct || 0}%)` : ''}.</li>
-          <li><strong>Konsentrasi Top 10 Holder:</strong> ${coin.top_10_pct}% (${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders) | Rat Trader: ${coin.rat_trader_pct || 0}% | CTO Flag: ${coin.cto_flag ?? 0}.</li>
-        `
-        : `
-          <li><strong>Float Beredar:</strong> <span class="${(coin.float_pct || 100) >= 70 ? 'up' : 'dn'}">${coin.float_pct || 100}%</span> | <strong>Rasio Vol/MC:</strong> ${(Number(coin.vol_mc_ratio || 0) * 100).toFixed(1)}%.</li>
-          <li><strong>Pola 1H &amp; Akses:</strong> ${escapeHtml(lv.pattern || '-')} | ${coin.in_reku ? 'Tersedia Spot REKU Rupiah ✅' : 'Spot CEX Global'}.</li>
-        `;
-
-      return `
-        <article class="dossier-card" data-didx="${idx}">
-          <div class="dc-head">
-            <div>
-              <div class="dc-title">${idx + 1}. ${escapeHtml(coin.symbol)} (${escapeHtml(coin.name)}) — ${escapeHtml(lv.pattern || 'Setup Aktif')}</div>
-              <div class="dc-badges">
-                <span class="cg-badge badge-purple">${escapeHtml(coin.coin_type || 'Altcoin')}</span>
-                <span class="cg-badge badge-gold">Skor ${coin.score}/100</span>
-                <span class="cg-badge ${Number(coin.chg_1h) >= 0 ? 'badge-green' : 'badge-red'}">1H ${fmtChg(coin.chg_1h)}</span>
-              </div>
-            </div>
-            <div class="dc-actions">
-              <button type="button" class="cg-btn cg-btn-xs cg-btn-gold btn-dos-chart" data-didx="${idx}">📊 Chart</button>
-              <button type="button" class="cg-btn cg-btn-xs cg-btn-ghost btn-dos-copy" data-didx="${idx}">📋 Salin</button>
-            </div>
-          </div>
-
-          <div class="dc-meta-list num">
-            <div class="dc-meta-item"><strong>Jenis Koin:</strong> ${escapeHtml(coin.coin_type || 'Altcoin')}</div>
-            <div class="dc-meta-item"><strong>Jaringan:</strong> ${escapeHtml(netLbl)}</div>
-            ${coin.address ? `<div class="dc-ca-row"><strong>CA:</strong> <code>${escapeHtml(coin.address)}</code></div>` : ''}
-            <div class="dc-meta-item"><strong>Harga Live:</strong> ${fmtUsd(coin.price_usd)} | ${fmtIdr(coin.price_idr)}</div>
-            <div class="dc-meta-item"><strong>Market Cap:</strong> ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)})</div>
-            <div class="dc-meta-item"><strong>${coin.track === 'onchain_alpha' ? 'Likuiditas Pool' : 'Float Beredar'}:</strong> ${coin.track === 'onchain_alpha' ? fmtCompactUsd(coin.liquidity) : `${coin.float_pct || 100}%`}</div>
-            <div class="dc-meta-item"><strong>Vol 24J / 1J:</strong> ${fmtCompactUsd(coin.volume_24h)} / ${vol1hTxt}</div>
-          </div>
-
-          <div class="dc-sec">
-            <div class="dc-sec-title">A. Pantauan Narasi Sosial (Twitter/X &amp; Reddit)</div>
-            <ul class="dc-bullets">
-              <li><strong>X (Twitter):</strong> ${escapeHtml(coin.narasi || '-')} ${catsTxt ? '— ' + catsTxt : ''} (Buzz X 24J: ${bs.twitter_24h ?? 0}).</li>
-              <li><strong>Reddit (${bs.reddit_24h ?? 0} diskusi 24J):</strong> ${rdTop ? `${escapeHtml(rdTop.source || 'Reddit')}: "${escapeHtml(rdTop.title || '')}"` : `Pantauan struktur ${escapeHtml(lv.pattern || '1H')} &amp; rasio Vol/MC ${Number(coin.vol_mc_ratio || 0).toFixed(2)}x.`}</li>
-            </ul>
-          </div>
-
-          <div class="dc-sec sec-forensic">
-            <div class="dc-sec-title">B. ${coin.track === 'onchain_alpha' ? `Analisis Forensik On-Chain (${escapeHtml(coin.forensic_source || 'GMGN / RugCheck Live Audit')})` : 'Audit Fundamental &amp; Tokenomics CEX'}</div>
-            <ul class="dc-bullets">${forensicItems}</ul>
-          </div>
-
-          <div class="dc-sec sec-setup num">
-            <div class="dc-sec-title">C. Setup Eksekusi Trading</div>
-            <ul class="dc-bullets">
-              <li><strong>Kapan Entry:</strong> ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}) • <em>${escapeHtml(lv.waktu_entry_wib || '19:30–22:00 WIB')}</em></li>
-              <li><strong>Stop Loss (SL):</strong> <span class="dn">${fmtUsd(lv.sl)} (${fmtIdr(idr.sl)})</span> — Risiko: ~${lv.risk_pct || '--'}%</li>
-              <li><strong>TP 1 (40% posisi):</strong> <span class="up">${fmtUsd(lv.tp1)} (${fmtIdr(idr.tp1)})</span> (R:R = 1 : ${lv.rr1 || 1.6})</li>
-              <li><strong>TP 2 (40% posisi):</strong> <span class="up">${fmtUsd(lv.tp2)} (${fmtIdr(idr.tp2)})</span> (R:R = 1 : ${lv.rr2 || 3.2})</li>
-              <li><strong>TP 3 (20% moonbag):</strong> <span class="up">${fmtUsd(lv.tp3)} (${fmtIdr(idr.tp3)})</span> (R:R = 1 : ${lv.rr3 || 5.2})</li>
-            </ul>
-          </div>
-        </article>
-      `;
-    }).join('');
-
-    grid.querySelectorAll('.btn-dos-chart').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const c = list[Number(btn.dataset.didx)];
-        if (c) {
-          selectCoin(c);
-          document.getElementById('screenerSection').scrollIntoView({ behavior: 'smooth' });
-        }
-      });
-    });
-
-    grid.querySelectorAll('.btn-dos-copy').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.didx);
-        const c = list[idx];
-        if (c) copyText(formatCoinDossierText(c, idx + 1, getSocialForDossier(c)), btn, '📋 Salin');
+    listEl.querySelectorAll('.qs-item').forEach(row => {
+      row.addEventListener('click', () => {
+        const c = pool[Number(row.dataset.qidx)];
+        document.getElementById('quickSearchModal').classList.add('hidden');
+        if (c) { switchWorkspace('terminal'); selectCoin(c); }
       });
     });
   }
 
-  // ---- WHATSAPP FORMAT ----
+  function openQuickSearch(presetFilter = null) {
+    if (presetFilter) {
+      activeQsFilter = presetFilter;
+      document.querySelectorAll('.qs-chip').forEach(b => b.classList.toggle('active', b.dataset.qs === presetFilter));
+    }
+    document.getElementById('quickSearchModal').classList.remove('hidden');
+    renderQuickSearchList();
+    setTimeout(() => document.getElementById('lookupInput').focus(), 40);
+  }
+
+  // ---- CLIPBOARD & WA ----
   function formatCoinWa(coin) {
     const lv = coin.levels || {};
     const idr = lv.idr || {};
     return [
-      `*🚀 ${coin.symbol} (${coin.name})* — Skor ${coin.score}/100`,
+      `*🚀 ${coin.symbol} (${coin.name})* [${coin.coin_type || 'Altcoin'}] — Skor ${coin.score}/100`,
       `• Harga: *${fmtIdr(coin.price_idr)}* (${fmtUsd(coin.price_usd)}) | 1H: ${fmtChg(coin.chg_1h)} | 24H: ${fmtChg(coin.chg_24h)}`,
       coin.address ? `• CA: \`${coin.address}\`` : `• Status: ${coin.in_reku ? 'REKU IDR' : 'Global CEX'} | Float: ${coin.float_pct || 100}%`,
       `• Entry: ${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)} | SL: ${fmtIdr(idr.sl)} (-${lv.risk_pct}%)`,
@@ -1105,21 +1735,87 @@
   async function copyText(text, btn, orig) {
     try {
       await navigator.clipboard.writeText(text);
-      btn.textContent = '✅ Tersalin!';
-      setTimeout(() => { btn.textContent = orig; }, 2000);
+      if (btn) {
+        btn.textContent = '✅ Disalin';
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      }
+      showToast('Teks berhasil disalin ke clipboard', 'ok', 2000);
     } catch (_) {
-      prompt('Salin teks:', text);
+      showToast('Clipboard diblokir browser — silakan salin manual dari kotak teks.', 'warn');
     }
   }
 
-  // ---- EVENTS ----
+  // ---- EVENT BINDINGS ----
+  initTheme();
+  updatePinBadge();
+
+  document.querySelectorAll('.nav-pill[data-view]').forEach(b => b.addEventListener('click', () => switchWorkspace(b.dataset.view)));
+  document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+  document.getElementById('openSearchModalBtn').addEventListener('click', () => openQuickSearch('all'));
+  document.getElementById('quickPinsBtn').addEventListener('click', () => openQuickSearch('pins'));
+  document.getElementById('closeSearchModalBtn').addEventListener('click', () => document.getElementById('quickSearchModal').classList.add('hidden'));
+  document.getElementById('cloudInfoBtn').addEventListener('click', () => document.getElementById('cloudInfoModal').classList.remove('hidden'));
+  document.getElementById('closeCloudModalBtn').addEventListener('click', () => document.getElementById('cloudInfoModal').classList.add('hidden'));
+
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.addEventListener('click', ev => {
+    if (ev.target === m) m.classList.add('hidden');
+  }));
+
+  document.addEventListener('keydown', ev => {
+    const tag = (ev.target.tagName || '').toLowerCase();
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+      ev.preventDefault();
+      openQuickSearch();
+    } else if (ev.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+      ev.preventDefault();
+      openQuickSearch();
+    } else if (ev.key === 'Escape') {
+      document.getElementById('quickSearchModal').classList.add('hidden');
+      document.getElementById('cloudInfoModal').classList.add('hidden');
+      const card = document.getElementById('chartCardEl');
+      if (card?.classList.contains('chart-fullscreen')) {
+        card.classList.remove('chart-fullscreen');
+        setTimeout(resizeCharts, 40);
+      }
+    }
+  });
+
   document.querySelectorAll('.track-tab').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.track-tab').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
     activeTrack = b.dataset.track;
     renderScreenerTable();
-    const list = screenData?.[activeTrack] || [];
+    const list = getTerminalCoins();
     if (list.length) selectCoin(list[0]);
+  }));
+
+  document.getElementById('coinTypeFilter')?.addEventListener('change', ev => {
+    activeCoinTypeFilter = ev.target.value || 'all';
+    renderScreenerTable();
+    renderDossierSection();
+  });
+
+  document.querySelectorAll('.dos-tab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.dos-tab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeDossierTrack = b.dataset.dos;
+    renderDossierSection();
+  }));
+
+  document.querySelectorAll('.mb-tab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.mb-tab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeMbFilter = b.dataset.mb;
+    renderMultibaggerTracker();
+  }));
+
+  document.querySelectorAll('.sv-tab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.sv-tab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeEvalSubView = b.dataset.sv;
+    document.getElementById('subview-ledger').classList.toggle('hidden', activeEvalSubView !== 'ledger');
+    document.getElementById('subview-social').classList.toggle('hidden', activeEvalSubView !== 'social');
+    if (activeEvalSubView === 'social' && activeSocialData) renderBuzzChart();
   }));
 
   document.querySelectorAll('.ldg-tab').forEach(b => b.addEventListener('click', () => {
@@ -1127,6 +1823,13 @@
     b.classList.add('active');
     activeLedgerFilter = b.dataset.ldg;
     renderLedger();
+  }));
+
+  document.querySelectorAll('.qs-chip').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.qs-chip').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeQsFilter = b.dataset.qs;
+    renderQuickSearchList();
   }));
 
   document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
@@ -1150,6 +1853,52 @@
     renderLightweightChart();
   }));
 
+  // Replay & Chart Tools
+  document.getElementById('btnReplayToggle').addEventListener('click', toggleReplayMode);
+  document.getElementById('rpExitBtn').addEventListener('click', () => { stopReplay(true); renderLightweightChart(); });
+  document.getElementById('rpResetBtn').addEventListener('click', () => {
+    stopReplay(false);
+    const total = (activeChartData?.bars || []).length;
+    replayIndex = Math.max(15, Math.floor(total * 0.55));
+    renderLightweightChart();
+  });
+  document.getElementById('rpStepBtn').addEventListener('click', () => { stopReplay(false); stepReplay(); });
+  document.getElementById('rpPlayBtn').addEventListener('click', ev => {
+    if (replayTimer) { stopReplay(false); return; }
+    ev.target.textContent = '⏸ Pause';
+    const ms = Number(document.getElementById('rpSpeedSelect').value || 400);
+    replayTimer = setInterval(stepReplay, ms);
+  });
+
+  document.getElementById('btnChartFullscreen').addEventListener('click', () => {
+    const card = document.getElementById('chartCardEl');
+    card.classList.toggle('chart-fullscreen');
+    setTimeout(resizeCharts, 40);
+  });
+
+  document.getElementById('btnChartScreenshot').addEventListener('click', async () => {
+    if (!lwChart || typeof lwChart.takeScreenshot !== 'function') {
+      showToast('Screenshot hanya tersedia di mode TV + Sinyal.', 'warn');
+      return;
+    }
+    try {
+      const canvas = lwChart.takeScreenshot();
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('📸 Screenshot chart disalin ke Clipboard!', 'ok');
+      } else {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `alphatoken-${activeCoin?.symbol || 'chart'}.png`;
+        a.click();
+        showToast('📸 Screenshot chart diunduh sebagai PNG.', 'ok');
+      }
+    } catch (_) {
+      showToast('Gagal mengambil screenshot chart.', 'warn');
+    }
+  });
+
   document.querySelectorAll('.bz-tab').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.bz-tab').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
@@ -1164,68 +1913,84 @@
     renderSocialFeed();
   }));
 
-  document.getElementById('refreshBtn').addEventListener('click', () => { loadScreening(true); loadLedger(true); });
-  document.getElementById('refreshLedgerBtn').addEventListener('click', () => loadLedger(true));
-  document.getElementById('coinTypeFilter')?.addEventListener('change', ev => {
-    activeCoinTypeFilter = ev.target.value || 'all';
-    renderScreenerTable();
-    renderDossierSection();
+  document.getElementById('refreshBtn').addEventListener('click', () => { loadScreening(true); loadLedger(true); loadMultibaggerTracker(true); });
+  document.getElementById('refreshRekuBtn')?.addEventListener('click', () => loadScreening(true));
+  document.getElementById('refreshMbBtn')?.addEventListener('click', () => loadMultibaggerTracker(true));
+  document.getElementById('refreshLedgerBtn')?.addEventListener('click', () => loadLedger(true));
+
+  document.getElementById('calcCapital').addEventListener('input', updatePositionCalc);
+  document.getElementById('calcRiskPct').addEventListener('input', updatePositionCalc);
+  document.getElementById('rekuCapInput')?.addEventListener('input', renderRekuWorkspace);
+  document.getElementById('rekuRiskInput')?.addEventListener('input', renderRekuWorkspace);
+
+  document.getElementById('copyCaBtn').addEventListener('click', e => {
+    if (activeCoin?.address) copyText(activeCoin.address, e.target, 'Salin');
   });
-  document.querySelectorAll('.dos-tab').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.dos-tab').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    activeDossierTrack = b.dataset.dos;
-    renderDossierSection();
-  }));
+  document.getElementById('copyCoinWaBtn').addEventListener('click', e => {
+    if (activeCoin) copyText(formatCoinWa(activeCoin), e.target, '📋 WA');
+  });
+  document.getElementById('copyAllWaBtn')?.addEventListener('click', e => {
+    if (!screenData) return;
+    const msg = `*🇮🇩 REKU PRIBADI — ALPHATOKEN (${screenData.generated_at_wib})*\n\n` +
+      (screenData.reku_overnight || []).slice(0, 5).map(formatCoinWa).join('\n\n');
+    copyText(msg, e.target, '📲 Salin WA REKU');
+  });
+
   document.getElementById('sendTelegramBtn')?.addEventListener('click', async ev => {
     const btn = ev.currentTarget;
     if (IS_STATIC_CLOUD) {
-      alert('Mode GitHub Pages mengirimkan sinyal otomatis ke Bot Telegram setiap hari pukul 15:00 WIB (Screening) & 09:00 WIB (Evaluasi PnL). Untuk kirim manual instan dari browser, jalankan server lokal app.py atau Actions workflow_dispatch.');
+      showToast('Mode GitHub Pages mengirim sinyal otomatis ke Bot Telegram setiap 15:00 WIB & 09:00 WIB.', 'info', 4200);
       return;
     }
     const orig = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '⏳ Mengirim...';
+    btn.disabled = true; btn.textContent = '⏳';
     try {
       const resp = await fetch('/api/telegram/send', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'screen' })
       });
       const json = await resp.json();
-      if (json.ok) {
-        btn.textContent = `✅ Terkirim (${json.sent})`;
-        setTimeout(() => { btn.textContent = orig; }, 2500);
-      } else {
-        alert('Gagal kirim Telegram: ' + (json.error || 'Unknown error'));
-        btn.textContent = orig;
-      }
+      if (json.ok) showToast(`✈️ Terkirim ke Telegram (${json.sent} pesan)`, 'ok');
+      else showToast(`Gagal kirim Telegram: ${json.error || 'Error'}`, 'err');
     } catch (err) {
-      alert('Error Telegram: ' + err.message);
-      btn.textContent = orig;
+      showToast(`Error Telegram: ${err.message}`, 'err');
     } finally {
-      btn.disabled = false;
+      btn.disabled = false; btn.textContent = orig;
     }
   });
-  document.getElementById('calcCapital').addEventListener('input', updatePositionCalc);
-  document.getElementById('calcRiskPct').addEventListener('input', updatePositionCalc);
-  document.getElementById('copyCaBtn').addEventListener('click', e => {
-    if (activeCoin?.address) copyText(activeCoin.address, e.target, 'Salin');
-  });
-  document.getElementById('copyCoinWaBtn').addEventListener('click', e => {
-    if (activeCoin) copyText(formatCoinWa(activeCoin), e.target, '📋 Salin WA');
-  });
-  document.getElementById('copyAllWaBtn').addEventListener('click', e => {
-    if (!screenData) return;
-    const msg = `*📊 ALPHATOKEN SCREENING (${screenData.generated_at_wib})*\n\n` +
-      (screenData.reku_overnight || []).slice(0, 2).map(formatCoinWa).join('\n\n') + '\n\n' +
-      (screenData.onchain_alpha || []).slice(0, 2).map(formatCoinWa).join('\n\n');
-    copyText(msg, e.target, '📲 Salin WA');
+
+  document.getElementById('mbAddForm')?.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const inp = document.getElementById('mbAddInput');
+    const q = inp.value.trim();
+    if (!q) return;
+    if (IS_STATIC_CLOUD) {
+      showToast('Tambah koin manual ke Tracker memerlukan server Flask lokal (app.py).', 'warn');
+      return;
+    }
+    const btn = ev.target.querySelector('button');
+    btn.disabled = true; btn.textContent = '⏳...';
+    try {
+      const resp = await fetch('/api/multibagger-tracker/add', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q })
+      });
+      const json = await resp.json();
+      if (!json.ok) throw new Error(json.error);
+      mbTrackerData = json.data;
+      renderMultibaggerTracker();
+      inp.value = '';
+      showToast(`✅ ${q.toUpperCase()} ditambahkan ke Tracker Multibagger`, 'ok');
+    } catch (err) {
+      showToast(err.message, 'err');
+    } finally {
+      btn.disabled = false; btn.textContent = '➕ Track';
+    }
   });
 
   function openAddSocial(plat) {
     document.getElementById('asfPlatform').value = plat;
     document.getElementById('asfTitle').textContent = plat === 'twitter'
-      ? `𝕏 Tambah / Cari Sumber Twitter/X (${activeCoin?.symbol || ''})`
-      : `👽 Tambah / Cari Diskusi Reddit (${activeCoin?.symbol || ''})`;
+      ? `𝕏 Tambah Sumber Twitter/X (${activeCoin?.symbol || ''})`
+      : `👽 Tambah Diskusi Reddit (${activeCoin?.symbol || ''})`;
     document.getElementById('addSocialForm').classList.remove('hidden');
   }
   document.getElementById('btnAddTwitter').addEventListener('click', () => openAddSocial('twitter'));
@@ -1247,14 +2012,14 @@
       saveLocalPin(activeCoin.symbol, {
         platform: payload.platform,
         title: payload.title || payload.query || `Catatan ${payload.platform.toUpperCase()}`,
-        url: payload.url,
-        note: payload.note,
+        url: payload.url, note: payload.note,
         added_at_wib: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) + ' WIB',
       });
       activeSocialData = mergeLocalPinsIntoSocial(activeCoin.symbol, activeSocialData || { twitter: [], reddit: [] });
       renderSocialFeed();
       document.getElementById('addSocialForm').reset();
       document.getElementById('addSocialForm').classList.add('hidden');
+      showToast('Catatan sosial disimpan di browser lokal', 'ok');
       return;
     }
     const resp = await fetch('/api/social/add', {
@@ -1263,21 +2028,24 @@
     const json = await resp.json();
     if (json.ok) {
       activeSocialData = json.data;
-      socialCacheBySym[coin.symbol] = activeSocialData;
       renderBuzzChart();
       renderSocialFeed();
-      renderDossierSection();
       document.getElementById('addSocialForm').reset();
       document.getElementById('addSocialForm').classList.add('hidden');
-    } else alert(json.error);
+      showToast('Sumber sosial berhasil ditambahkan', 'ok');
+    } else showToast(json.error, 'err');
   });
 
+  document.getElementById('lookupInput').addEventListener('input', renderQuickSearchList);
   document.getElementById('lookupForm').addEventListener('submit', async ev => {
     ev.preventDefault();
     const inp = document.getElementById('lookupInput');
     const q = inp.value.trim();
     if (!q) return;
-    if (IS_STATIC_CLOUD) { alert('Fitur Audit CA Instan membutuhkan server Flask lokal (app.py).'); return; }
+    if (IS_STATIC_CLOUD) {
+      showToast('Audit CA/Ticker baru instan membutuhkan server Flask lokal (app.py).', 'warn');
+      return;
+    }
     const btn = ev.target.querySelector('button');
     btn.disabled = true; btn.textContent = '⏳...';
     try {
@@ -1289,19 +2057,27 @@
       const coin = json.data;
       if (screenData && Array.isArray(screenData[coin.track])) {
         screenData[coin.track] = [coin, ...screenData[coin.track].filter(x => x.symbol !== coin.symbol)];
+      }
+      document.getElementById('quickSearchModal').classList.add('hidden');
+      if (coin.track === 'reku_overnight') {
+        switchWorkspace('reku');
+      } else {
         activeTrack = coin.track;
         document.querySelectorAll('.track-tab').forEach(b => b.classList.toggle('active', b.dataset.track === activeTrack));
+        switchWorkspace('terminal');
       }
       await selectCoin(coin);
       inp.value = '';
+      showToast(`🔬 Audit ${coin.symbol} selesai!`, 'ok');
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, 'err');
     } finally {
-      btn.disabled = false; btn.textContent = '🔍 Audit';
+      btn.disabled = false; btn.textContent = '🔬 Audit Live';
     }
   });
 
-  // Boot both Screener & 09:00 WIB Ledger concurrently
+  // Boot Screener, 09:00 Ledger & Multibagger Daily Tracker concurrently
   loadScreening(false);
   loadLedger(false);
+  loadMultibaggerTracker(false);
 })();

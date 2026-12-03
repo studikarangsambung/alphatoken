@@ -1,45 +1,46 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AlphaToken · Screener Multibagger, Evaluasi 09:00 WIB &amp; Chart TradingView</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e11'/%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23f0b90b'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' font-weight='900' font-family='Arial,sans-serif' fill='%230b0e11'%3E%CE%B1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./static/styles.css?v=3">
+  <title>AlphaToken · Terminal Kripto, REKU Pribadi &amp; Tracker Multibagger</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2311161f'/%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23eab308'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' font-weight='900' font-family='Arial,sans-serif' fill='%2311161f'%3E%CE%B1%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./static/styles.css?v=4">
   <script src="./static/vendor/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
 <div class="cg-shell">
 
-  <!-- COINGLASS-STYLE TOP NAVBAR -->
+  <!-- COMPACT EYE-FRIENDLY TOP NAVBAR -->
   <header class="cg-navbar">
     <div class="cg-nav-left">
       <div class="cg-logo">
         <span class="cg-logo-icon">α</span>
-        <span class="cg-logo-text">AlphaToken</span>
-        <span class="cg-tag-gold">AUTONOMOUS 24/7</span>
+        <div>
+          <span class="cg-logo-text">AlphaToken</span>
+          <span class="cg-tag-gold" id="runtimeModeBadge">AUTO 24/7</span>
+        </div>
       </div>
-      <nav class="cg-nav-links">
-        <a href="#screenerSection" class="nav-pill active">📊 Screener &amp; Chart</a>
-        <a href="#dossierSection" class="nav-pill">📋 Dossier Lengkap</a>
-        <a href="#ledgerSection" class="nav-pill">📈 Evaluasi 09:00 WIB &amp; PnL</a>
-        <a href="#socialSection" class="nav-pill">📡 Grafik Buzz X &amp; Reddit</a>
-        <a href="#cloudSection" class="nav-pill">☁️ Arsitektur Mandiri</a>
+      <nav class="cg-nav-links" role="tablist">
+        <button type="button" class="nav-pill active" data-view="terminal" role="tab">📊 Terminal &amp; Chart</button>
+        <button type="button" class="nav-pill" data-view="reku" role="tab">🇮🇩 REKU Pribadi <span class="nav-cnt" id="cntRekuTab">0</span></button>
+        <button type="button" class="nav-pill" data-view="multibagger" role="tab">🚀 Tracker Multibagger <span class="nav-cnt" id="cntMbTab">0</span></button>
+        <button type="button" class="nav-pill" data-view="dossier" role="tab">📋 Dossier A/B/C</button>
+        <button type="button" class="nav-pill" data-view="evalbuzz" role="tab">📈 09:00 &amp; Buzz</button>
       </nav>
     </div>
 
     <div class="cg-nav-right">
-      <form id="lookupForm" class="cg-search-form" autocomplete="off">
-        <input type="text" id="lookupInput" placeholder="Ticker (BTC, KRUSTY) / CA..." />
-        <button type="submit" class="cg-btn cg-btn-ghost">🔍 Audit</button>
-      </form>
-      <button id="refreshBtn" class="cg-btn cg-btn-gold" type="button">🔄 Scan Live</button>
-      <button id="sendTelegramBtn" class="cg-btn cg-btn-cyan" type="button" title="Kirim sinyal ke Bot Telegram">✈️ Telegram</button>
-      <button id="copyAllWaBtn" class="cg-btn cg-btn-green" type="button">📲 Salin WA</button>
+      <button id="openSearchModalBtn" class="cg-btn cg-btn-ghost" type="button" title="Cari Koin / Audit CA (Ctrl+K)">🔍 Cari / Audit <kbd class="kbd-hint">Ctrl+K</kbd></button>
+      <button id="quickPinsBtn" class="cg-btn cg-btn-ghost" type="button" title="Lihat Watchlist Terpin">⭐ <span id="pinCountBadge">0</span></button>
+      <button id="refreshBtn" class="cg-btn cg-btn-gold" type="button" title="Refresh Scan Live">🔄 Scan</button>
+      <button id="themeToggleBtn" class="cg-btn cg-btn-ghost" type="button" title="Ganti Mode Gelap / Terang">☀️</button>
+      <button id="sendTelegramBtn" class="cg-btn cg-btn-cyan" type="button" title="Kirim sinyal ke Bot Telegram">✈️</button>
+      <button id="cloudInfoBtn" class="cg-btn cg-btn-ghost" type="button" title="Info Cloud &amp; Jadwal 24/7">☁️</button>
     </div>
   </header>
 
-  <!-- COINGLASS TOP MARKET & PERFORMANCE KPI STRIP -->
+  <!-- COMPACT MARKET PULSE & WIN RATE STRIP -->
   <section class="cg-kpi-strip">
     <div class="cg-kpi-tile">
       <div class="k-lbl">BTC / IDR (REKU)</div>
@@ -57,25 +58,27 @@
       <div class="k-sub num" id="pulseSOLSub">--</div>
     </div>
     <div class="cg-kpi-tile">
-      <div class="k-lbl">WIN RATE SINYAL (09:00 WIB)</div>
+      <div class="k-lbl">WIN RATE 09:00 WIB</div>
       <div class="k-val num up" id="kpiWinRate">--%</div>
-      <div class="k-sub" id="kpiAvgPnl">PnL Disiplin SL/TP: --</div>
+      <div class="k-sub" id="kpiAvgPnl">Disiplin SL/TP: --</div>
     </div>
     <div class="cg-kpi-tile cg-kpi-clock">
-      <div class="k-lbl">STATUS JADWAL OTOMATIS</div>
+      <div class="k-lbl">JADWAL BOT &amp; TRACKER</div>
       <div class="k-val num" id="sessionClock">--:--:-- WIB</div>
       <div class="k-sub" id="lastUpdated">Memuat sinkronisasi...</div>
     </div>
   </section>
 
-  <!-- SECTION 1: COINGLASS DENSE SCREENER TABLE + TRADINGVIEW TERMINAL -->
-  <section id="screenerSection" class="cg-section">
+  <!-- =========================================================
+       WORKSPACE 1: TERMINAL & CHART (ON-CHAIN + MULTIBAGGER + PIN)
+       ========================================================= -->
+  <section id="view-terminal" class="workspace-pane active">
     <div class="cg-card">
       <div class="cg-card-head">
         <div class="track-tabs" role="tablist">
-          <button class="track-tab active" data-track="reku_overnight">🇮🇩 REKU Rupiah (Malam Ini)</button>
-          <button class="track-tab" data-track="multibagger_blueprint">🚀 Multibagger 10x–30x</button>
-          <button class="track-tab" data-track="onchain_alpha">⚡ On-Chain Forensik (GMGN)</button>
+          <button type="button" class="track-tab active" data-track="onchain_alpha">⚡ On-Chain Forensik (GMGN)</button>
+          <button type="button" class="track-tab" data-track="multibagger_blueprint">🚀 Multibagger 10x–30x</button>
+          <button type="button" class="track-tab" data-track="pins">⭐ Watchlist Terpin</button>
         </div>
         <div class="track-meta">
           <select id="coinTypeFilter" class="cg-select" title="Filter Jenis Koin">
@@ -89,43 +92,37 @@
             <option value="Oracle">Oracle / Infra</option>
             <option value="Memecoin">Memecoin &amp; On-Chain</option>
           </select>
-          <span class="cg-pill" id="usdtRatePill">Kurs REKU USDT: Rp --</span>
-          <span class="track-note" id="trackDesc">Koin REKU IDR lolos filter likuiditas &amp; momentum sesi malam.</span>
+          <span class="cg-pill" id="usdtRatePill">Kurs USDT: Rp --</span>
+          <span class="track-note" id="trackDesc">Koin On-Chain lolos 5 Gate Forensik GMGN &amp; RugCheck.</span>
         </div>
       </div>
 
-      <!-- COINGLASS-STYLE DATA TABLE -->
       <div class="cg-table-wrap">
         <table class="cg-table">
           <thead>
             <tr>
+              <th>⭐</th>
               <th>#</th>
               <th>Koin</th>
               <th>Jenis Koin</th>
               <th>Harga (IDR / USD)</th>
-              <th>1H %</th>
-              <th>24H %</th>
+              <th>1H / 24H %</th>
               <th>MC / Likuiditas</th>
-              <th id="colTrackMetric">Float / Smart</th>
-              <th>Pola Struktur</th>
-              <th>Zona Entry (IDR)</th>
-              <th>SL / TP2</th>
-              <th>Skor</th>
-              <th>Aksi</th>
+              <th id="colTrackMetric">Smart / Dev Hold</th>
+              <th>Zona Entry (IDR) &amp; TP2</th>
+              <th>Skor &amp; Aksi</th>
             </tr>
           </thead>
           <tbody id="screenerTableBody">
-            <tr><td colspan="13" class="loading-cell">Memindai pasar REKU, CoinGecko, Gate.io &amp; Solana On-Chain...</td></tr>
+            <tr><td colspan="10" class="loading-cell">Memindai pasar On-Chain, Multibagger &amp; REKU...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- TERMINAL SPLIT: TRADINGVIEW CHART + EXECUTION & FORENSICS -->
+    <!-- TERMINAL SPLIT: TRADINGVIEW CHART + RSI/STOCH PANE + EXECUTION -->
     <div class="cg-terminal-grid">
-
-      <!-- LEFT: LIGHTWEIGHT TRADINGVIEW / LIVE WIDGET CHART -->
-      <div class="cg-card chart-card">
+      <div class="cg-card chart-card" id="chartCardEl">
         <div class="chart-top-bar">
           <div class="sel-head">
             <img id="selLogo" class="coin-avatar hidden" alt="" />
@@ -135,6 +132,7 @@
                 <span id="selBadge" class="cg-badge badge-gold">--</span>
                 <span id="selTypeBadge" class="cg-badge badge-purple">--</span>
                 <span id="selPatternBadge" class="cg-badge badge-cyan">--</span>
+                <span id="selHarmonicBadge" class="cg-badge badge-green hidden">--</span>
               </div>
               <div class="sel-price-line num">
                 <span class="price-idr" id="selPriceIdr">Rp --</span>
@@ -147,27 +145,33 @@
 
           <div class="chart-controls">
             <div class="mode-switch">
-              <button type="button" class="mode-btn active" data-mode="lw">⚡ TV Lightweight + Sinyal</button>
-              <button type="button" class="mode-btn" data-mode="embed">📺 TV Widget / DexScreener</button>
+              <button type="button" class="mode-btn active" data-mode="lw">⚡ TV + Sinyal</button>
+              <button type="button" class="mode-btn" data-mode="embed">📺 Embed</button>
             </div>
             <div class="tf-group">
-              <button class="tf-btn" data-tf="15m">15m</button>
-              <button class="tf-btn active" data-tf="1h">1H</button>
-              <button class="tf-btn" data-tf="4h">4H</button>
-              <button class="tf-btn" data-tf="1d">1D</button>
+              <button type="button" class="tf-btn" data-tf="15m">15m</button>
+              <button type="button" class="tf-btn active" data-tf="1h">1H</button>
+              <button type="button" class="tf-btn" data-tf="4h">4H</button>
+              <button type="button" class="tf-btn" data-tf="1d">1D</button>
+            </div>
+            <div class="chart-tools">
+              <button type="button" id="btnReplayToggle" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bar Replay">▶ Replay</button>
+              <button type="button" id="btnChartScreenshot" class="cg-btn cg-btn-xs cg-btn-ghost" title="Salin Screenshot Chart">📸</button>
+              <button type="button" id="btnChartFullscreen" class="cg-btn cg-btn-xs cg-btn-ghost" title="Layar Penuh (Esc keluar)">⛶</button>
             </div>
           </div>
         </div>
 
-        <!-- INDICATOR BAR (LIGHTWEIGHT MODE) -->
         <div class="ind-bar" id="indBar">
           <span class="ind-lbl">Overlay:</span>
-          <button class="ind-btn active" data-ind="ema20">EMA 20</button>
-          <button class="ind-btn active" data-ind="ema50">EMA 50</button>
-          <button class="ind-btn active" data-ind="supertrend">SuperTrend</button>
-          <button class="ind-btn active" data-ind="volume">Volume</button>
-          <button class="ind-btn active" data-ind="levels">Garis Entry/SL/TP</button>
-          <button class="ind-btn active" data-ind="markers">Marker SMC (OB/FVG)</button>
+          <button type="button" class="ind-btn active" data-ind="ema20">EMA 20</button>
+          <button type="button" class="ind-btn active" data-ind="ema50">EMA 50</button>
+          <button type="button" class="ind-btn active" data-ind="vwap">VWAP</button>
+          <button type="button" class="ind-btn active" data-ind="supertrend">SuperTrend</button>
+          <button type="button" class="ind-btn active" data-ind="harmonic">Harmonic PRZ</button>
+          <button type="button" class="ind-btn active" data-ind="rsi">RSI + Stoch</button>
+          <button type="button" class="ind-btn active" data-ind="levels">Entry/SL/TP</button>
+          <button type="button" class="ind-btn active" data-ind="markers">SMC (OB/FVG)</button>
           <div class="hud-quick num">
             <span class="q-entry">Entry: <strong id="hudEntry">--</strong></span>
             <span class="q-sl">SL: <strong id="hudSl">--</strong></span>
@@ -175,31 +179,51 @@
           </div>
         </div>
 
-        <!-- CHART CANVAS / EMBED CONTAINER -->
+        <!-- BAR REPLAY BAR -->
+        <div class="replay-bar hidden" id="replayBar">
+          <span class="rp-tag">⏪ BAR REPLAY</span>
+          <button type="button" id="rpResetBtn" class="cg-btn cg-btn-xs cg-btn-ghost">⏮ Awal</button>
+          <button type="button" id="rpPlayBtn" class="cg-btn cg-btn-xs cg-btn-gold">▶ Play</button>
+          <button type="button" id="rpStepBtn" class="cg-btn cg-btn-xs cg-btn-ghost">⏭ +1 Bar</button>
+          <select id="rpSpeedSelect" class="cg-select cg-select-xs">
+            <option value="800">1x</option>
+            <option value="400" selected>2x</option>
+            <option value="180">5x</option>
+          </select>
+          <span class="rp-info num" id="rpBarInfo">Bar 0 / 0</span>
+          <button type="button" id="rpExitBtn" class="cg-btn cg-btn-xs cg-btn-red">✕ Keluar</button>
+        </div>
+
         <div class="chart-stage">
           <div id="tvLightweightBox" class="tv-lw-box"></div>
+          <div id="tvRsiWrap" class="tv-rsi-wrap">
+            <div class="rsi-hud num" id="rsiHud">RSI(14): -- | SMA(14): -- | StochRSI K/D: -- / --</div>
+            <div id="tvRsiBox" class="tv-rsi-box"></div>
+          </div>
           <div id="tvEmbedBox" class="tv-embed-box hidden"></div>
           <div id="chartLoadingOverlay" class="chart-loading hidden">Memuat candlestick TradingView...</div>
         </div>
 
         <div class="chart-bottom-bar">
           <div class="ext-links">
-            <a id="tvExternalLink" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener" class="ext-chip">📺 Buka di TradingView.com ↗</a>
-            <a id="dexExternalLink" href="#" target="_blank" rel="noopener" class="ext-chip hidden">🦅 Buka di DexScreener ↗</a>
-            <a id="gmgnExternalLink" href="#" target="_blank" rel="noopener" class="ext-chip hidden">🔬 Audit GMGN.ai ↗</a>
+            <a id="tvExternalLink" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener" class="ext-chip">📺 TradingView ↗</a>
+            <a id="dexExternalLink" href="#" target="_blank" rel="noopener" class="ext-chip hidden">🦅 DexScreener ↗</a>
+            <a id="gmgnExternalLink" href="#" target="_blank" rel="noopener" class="ext-chip hidden">🔬 GMGN.ai ↗</a>
           </div>
           <div class="beginner-box" id="beginnerGuide">
-            💡 <strong>Cara Mudah Membaca Chart:</strong> Pilih koin dari tabel di atas untuk melihat zona beli (biru), batas Stop Loss (merah), dan target TP1–TP3 (hijau/emas).
+            💡 <strong>Panduan Cepat:</strong> Zona Entry biru, SL merah, TP1–TP3 hijau/amber, plus sub-pane RSI(14) &amp; StochRSI tersinkronisasi.
           </div>
         </div>
       </div>
 
-      <!-- RIGHT: RULE OF THUMB SETUP + CALCULATOR + FORENSIC AUDIT -->
+      <!-- RIGHT: SETUP & FORENSIC AUDIT -->
       <div class="right-stack">
         <div class="cg-card">
           <div class="cg-card-head">
             <h3>🎯 Setup Trading &amp; Kalkulator Rupiah</h3>
-            <button id="copyCoinWaBtn" class="cg-btn cg-btn-xs cg-btn-ghost" type="button">📋 Salin WA</button>
+            <div class="head-btn-row">
+              <button id="copyCoinWaBtn" class="cg-btn cg-btn-xs cg-btn-ghost" type="button">📋 WA</button>
+            </div>
           </div>
           <div class="timing-box" id="timingBanner">⏱️ <strong>Kapan Entry:</strong> --</div>
 
@@ -252,17 +276,112 @@
     </div>
   </section>
 
-  <!-- SECTION 1B: STRUCTURED DOSSIER RISET LENGKAP (A/B/C FORMAT) -->
-  <section id="dossierSection" class="cg-section">
+  <!-- =========================================================
+       WORKSPACE 2: REKU PRIBADI (TERPISAH — KHUSUS REKOMENDASI PRIBADI)
+       ========================================================= -->
+  <section id="view-reku" class="workspace-pane hidden">
+    <div class="cg-card">
+      <div class="cg-card-head">
+        <div>
+          <h3>🇮🇩 Ruang Rekomendasi REKU Pribadi (Pasar Rupiah)</h3>
+          <p class="sec-sub">Dipisahkan khusus untuk trading spot Rupiah pribadi di <strong>REKU</strong>. Menampilkan orderbook Bid/Ask, Spread, Zona Entry IDR, Stop Loss, TP1–TP3, dan kalkulator lot Rupiah instan.</p>
+        </div>
+        <div class="head-btn-row">
+          <button type="button" id="copyAllWaBtn" class="cg-btn cg-btn-sm cg-btn-green">📲 Salin WA REKU</button>
+          <button type="button" id="refreshRekuBtn" class="cg-btn cg-btn-sm cg-btn-gold">🔄 Refresh REKU</button>
+        </div>
+      </div>
+
+      <div class="reku-top-grid">
+        <div class="reku-sizers">
+          <label>Modal REKU Anda (Rp)<input type="number" id="rekuCapInput" value="10000000" step="500000"></label>
+          <label>Batas Risiko/Trade (%)<input type="number" id="rekuRiskInput" value="1.5" step="0.5"></label>
+        </div>
+        <div class="reku-summary-pill num" id="rekuSummaryPill">Memuat ringkasan koin REKU...</div>
+      </div>
+
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th>⭐</th>
+              <th>Koin REKU</th>
+              <th>Jenis</th>
+              <th>Harga REKU (IDR)</th>
+              <th>Bid / Ask (Spread)</th>
+              <th>1H / 24H %</th>
+              <th>Pola Struktur</th>
+              <th>Zona Entry (IDR)</th>
+              <th>SL / TP1 / TP2 (IDR)</th>
+              <th>Posisi Modal &amp; Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="rekuTableBody">
+            <tr><td colspan="10" class="loading-cell">Memuat rekomendasi REKU Pribadi...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="reku-cards-grid" id="rekuCardsGrid"></div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 3: TRACKER MULTIBAGGER HARIAN
+       ========================================================= -->
+  <section id="view-multibagger" class="workspace-pane hidden">
+    <div class="cg-card">
+      <div class="cg-card-head">
+        <div>
+          <h3>🚀 Tracker Multibagger Harian (Rule of Thumb · Berita · Akumulasi Wallet · TP/SL)</h3>
+          <p class="sec-sub">Memantau koin Multibagger &amp; On-Chain setiap hari dari tanggal sinyal awal hingga mencapai target <strong>TP1 / TP2 / TP3</strong> atau tersentuh <strong>Stop Loss (SL)</strong>.</p>
+        </div>
+        <div class="head-btn-row">
+          <form id="mbAddForm" class="mb-add-form" autocomplete="off">
+            <input type="text" id="mbAddInput" placeholder="+ Track Ticker / CA (mis. HYPE)..." />
+            <button type="submit" class="cg-btn cg-btn-sm cg-btn-gold">➕ Track</button>
+          </form>
+          <button type="button" id="refreshMbBtn" class="cg-btn cg-btn-sm cg-btn-ghost">🔄 Update Berita &amp; Harga</button>
+        </div>
+      </div>
+
+      <div class="ledger-kpi-row num" id="mbKpiRow">
+        <div class="lk-box"><div class="lk-k">Total Koin Terlacak</div><div class="lk-v" id="mbKpiTotal">--</div></div>
+        <div class="lk-box"><div class="lk-k">Sedang Aktif</div><div class="lk-v" id="mbKpiActive">--</div></div>
+        <div class="lk-box"><div class="lk-k">Hit Target (TP1+)</div><div class="lk-v up" id="mbKpiTp">--</div></div>
+        <div class="lk-box"><div class="lk-k">Kena Stop Loss</div><div class="lk-v dn" id="mbKpiSl">--</div></div>
+        <div class="lk-box"><div class="lk-k">Rata2 Puncak PnL</div><div class="lk-v up" id="mbKpiAvgPeak">--%</div></div>
+      </div>
+
+      <div class="mb-filter-bar">
+        <div class="mb-tabs">
+          <button type="button" class="mb-tab active" data-mb="all">Semua Koin</button>
+          <button type="button" class="mb-tab" data-mb="ACTIVE">⏳ Aktif Dipantau</button>
+          <button type="button" class="mb-tab" data-mb="HIT_TP">🎯 Hit TP1 / TP2 / TP3</button>
+          <button type="button" class="mb-tab" data-mb="HIT_SL">🛑 Kena SL / Tutup</button>
+        </div>
+        <span class="track-note" id="mbUpdatedText">Update berita &amp; harga: --</span>
+      </div>
+    </div>
+
+    <div id="mbTrackerGrid" class="mb-grid">
+      <div class="loading-cell">Memuat tracker koin multibagger...</div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 4: DOSSIER A/B/C
+       ========================================================= -->
+  <section id="view-dossier" class="workspace-pane hidden">
     <div class="cg-card">
       <div class="cg-card-head">
         <div>
           <h3>📋 Dossier Riset Lengkap — Format Narasi Sosial (A), Audit Forensik (B), &amp; Eksekusi Trading (C)</h3>
-          <p class="sec-sub">Penjelasan terstruktur per kategori lengkap dengan <strong>Jenis Koin</strong> (Layer 1, Layer 2, DeFi, AI, Memecoin On-Chain), Jaringan, CA, MC (~Rp Miliar), Vol 1H/24H, serta target <strong>Entry, SL, TP1–TP3 + Risk:Reward</strong>.</p>
+          <p class="sec-sub">Penjelasan terstruktur per kategori lengkap dengan <strong>Jenis Koin</strong>, Jaringan, CA, MC (~Rp Miliar), Vol 1H/24H, dan target <strong>Entry, SL, TP1–TP3 + Risk:Reward</strong>.</p>
         </div>
         <div class="dossier-tabs" role="tablist">
-          <button type="button" class="dos-tab active" data-dos="onchain_alpha">KATEGORI 1: KOIN ON-CHAIN</button>
-          <button type="button" class="dos-tab" data-dos="reku_overnight">KATEGORI 2: KOIN REKU</button>
+          <button type="button" class="dos-tab active" data-dos="onchain_alpha">KATEGORI 1: ON-CHAIN GMGN</button>
+          <button type="button" class="dos-tab" data-dos="reku_overnight">KATEGORI 2: REKU PRIBADI</button>
           <button type="button" class="dos-tab" data-dos="multibagger_blueprint">KATEGORI 3: MULTIBAGGER</button>
         </div>
       </div>
@@ -272,29 +391,36 @@
     </div>
   </section>
 
-  <!-- SECTION 2: SCREENING RESULTS & 09:00 WIB PNL / HOLD EVALUATOR -->
-  <section id="ledgerSection" class="cg-section">
-    <div class="cg-card">
+  <!-- =========================================================
+       WORKSPACE 5: EVALUASI 09:00 WIB & GRAFIK BUZZ X/REDDIT
+       ========================================================= -->
+  <section id="view-evalbuzz" class="workspace-pane hidden">
+    <div class="subview-switch">
+      <button type="button" class="sv-tab active" data-sv="ledger">📈 Evaluasi Pagi 09:00 WIB &amp; PnL</button>
+      <button type="button" class="sv-tab" data-sv="social">📡 Grafik Buzz (𝕏 Twitter/X vs 👽 Reddit)</button>
+    </div>
+
+    <div id="subview-ledger" class="cg-card">
       <div class="cg-card-head">
         <div>
-          <h3>📈 Rekam Jejak Hasil Screening &amp; Evaluasi Pagi Jam 09:00 WIB</h3>
-          <p class="sec-sub">Otomatis mencatat sinyal sore/malam (mis. <strong>KRUSTY</strong>, <strong>INFINITE</strong>, <strong>MOONBOY</strong>, <strong>BCH</strong>) lalu menghitung untung/rugi, puncak semalam, serta rekomendasi <strong>HOLD / TAKE PROFIT / CUT LOSS</strong> pada pukul 09:00 WIB keesokan harinya.</p>
+          <h3>📈 Rekam Jejak Sinyal &amp; Evaluasi Pagi Jam 09:00 WIB</h3>
+          <p class="sec-sub">Menghitung untung/rugi keesokan pagi pukul 09:00 WIB serta keputusan <strong>HOLD / TAKE PROFIT / CUT LOSS</strong>.</p>
         </div>
         <div class="ledger-controls">
           <div class="ledger-tabs">
-            <button class="ldg-tab active" data-ldg="all">Semua Sinyal</button>
-            <button class="ldg-tab" data-ldg="EVALUATED_0900">✅ Evaluasi 09:00 WIB</button>
-            <button class="ldg-tab" data-ldg="LIVE_TO_0900">⏳ Menuju Besok 09:00</button>
+            <button type="button" class="ldg-tab active" data-ldg="all">Semua Sinyal</button>
+            <button type="button" class="ldg-tab" data-ldg="EVALUATED_0900">✅ Evaluasi 09:00</button>
+            <button type="button" class="ldg-tab" data-ldg="LIVE_TO_0900">⏳ Live → Besok 09:00</button>
           </div>
-          <button type="button" id="refreshLedgerBtn" class="cg-btn cg-btn-sm cg-btn-ghost">🔄 Hitung Ulang PnL</button>
+          <button type="button" id="refreshLedgerBtn" class="cg-btn cg-btn-sm cg-btn-ghost">🔄 Hitung Ulang</button>
         </div>
       </div>
 
       <div class="ledger-kpi-row num" id="ledgerKpiRow">
         <div class="lk-box"><div class="lk-k">Total Sinyal</div><div class="lk-v" id="lkTotal">--</div></div>
         <div class="lk-box"><div class="lk-k">Win Rate</div><div class="lk-v up" id="lkWinRate">--%</div></div>
-        <div class="lk-box"><div class="lk-k">PnL Disiplin SL/TP (Rata-Rata)</div><div class="lk-v" id="lkDiscAvg">--%</div></div>
-        <div class="lk-box"><div class="lk-k">Simulasi Disiplin (Rp 1 Jt/Koin)</div><div class="lk-v" id="lkDiscIdr">Rp --</div></div>
+        <div class="lk-box"><div class="lk-k">PnL Disiplin SL/TP</div><div class="lk-v" id="lkDiscAvg">--%</div></div>
+        <div class="lk-box"><div class="lk-k">Simulasi Rp 1 Jt/Koin</div><div class="lk-v" id="lkDiscIdr">Rp --</div></div>
         <div class="lk-box"><div class="lk-k">Top Gainer Semalam</div><div class="lk-v up" id="lkBest">--</div></div>
       </div>
 
@@ -302,16 +428,16 @@
         <table class="cg-table">
           <thead>
             <tr>
-              <th>Waktu Rekomendasi</th>
+              <th>Waktu Sinyal</th>
               <th>Koin &amp; Jalur</th>
               <th>Jenis Koin</th>
               <th>Harga Awal</th>
-              <th>Target Cek 09:00 WIB</th>
+              <th>Target 09:00 WIB</th>
               <th>Harga 09:00 / Live</th>
               <th>Puncak (High)</th>
-              <th>PnL Raw &amp; Disiplin SL/TP</th>
+              <th>PnL Raw &amp; Disiplin</th>
               <th>Status TP/SL</th>
-              <th>Keputusan Jam 09:00 (Hold / TP / Cut)</th>
+              <th>Keputusan Jam 09:00</th>
             </tr>
           </thead>
           <tbody id="ledgerTableBody">
@@ -320,11 +446,8 @@
         </table>
       </div>
     </div>
-  </section>
 
-  <!-- SECTION 3: TWITTER/X & REDDIT VOLUME BUZZ CHART + LIVE SOCIAL FEED -->
-  <section id="socialSection" class="cg-section">
-    <div class="cg-card">
+    <div id="subview-social" class="cg-card hidden">
       <div class="cg-card-head">
         <div>
           <h3>📡 Grafik Volume Perbincangan (𝕏 Twitter/X vs 👽 Reddit) &amp; Narasi <span id="socSymTitle">--</span></h3>
@@ -332,14 +455,13 @@
         </div>
         <div class="social-actions">
           <span id="sentimentBadge" class="cg-badge badge-cyan">--</span>
-          <button type="button" class="cg-btn cg-btn-sm cg-btn-x" id="btnAddTwitter">+ Tambah Twitter/X</button>
-          <button type="button" class="cg-btn cg-btn-sm cg-btn-reddit" id="btnAddReddit">+ Tambah Reddit</button>
+          <button type="button" class="cg-btn cg-btn-sm cg-btn-x" id="btnAddTwitter">+ Twitter/X</button>
+          <button type="button" class="cg-btn cg-btn-sm cg-btn-reddit" id="btnAddReddit">+ Reddit</button>
         </div>
       </div>
 
       <ul class="catalyst-ul" id="catalystList"></ul>
 
-      <!-- BUZZ KPI + INTERACTIVE DUAL-SERIES BUZZ CHART -->
       <div class="buzz-layout">
         <div class="buzz-chart-card">
           <div class="buzz-chart-head">
@@ -348,8 +470,8 @@
               <span class="cg-badge badge-gold" id="buzzStatusBadge">--</span>
             </div>
             <div class="buzz-range-tabs">
-              <button class="bz-tab active" data-bz="7d">7 Hari Terakhir</button>
-              <button class="bz-tab" data-bz="24h">24 Jam (Slot 4J)</button>
+              <button type="button" class="bz-tab active" data-bz="7d">7 Hari Terakhir</button>
+              <button type="button" class="bz-tab" data-bz="24h">24 Jam (Slot 4J)</button>
             </div>
           </div>
           <div class="buzz-svg-wrap" id="buzzChartContainer">
@@ -365,12 +487,11 @@
         <div class="buzz-stats-panel num">
           <div class="bs-tile"><div class="bs-k">Total Sebutan 7 Hari</div><div class="bs-v" id="bsTotal7d">--</div><div class="bs-s" id="bsSplit7d">X: -- | Reddit: --</div></div>
           <div class="bs-tile"><div class="bs-k">Sebutan 24 Jam Terakhir</div><div class="bs-v up" id="bsTotal24h">--</div><div class="bs-s" id="bsSplit24h">X: -- | Reddit: --</div></div>
-          <div class="bs-tile"><div class="bs-k">Rasio Lonjakan (Spike vs Rata2)</div><div class="bs-v" id="bsSpike">--x</div><div class="bs-s" id="bsAvg">Rata-rata harian: --</div></div>
+          <div class="bs-tile"><div class="bs-k">Rasio Lonjakan (Spike)</div><div class="bs-v" id="bsSpike">--x</div><div class="bs-s" id="bsAvg">Rata-rata harian: --</div></div>
           <div class="bs-tile"><div class="bs-k">Dominasi Diskusi</div><div class="bs-v" id="bsDominance">--</div><div class="bs-s">Semakin seimbang = konsensus kuat</div></div>
         </div>
       </div>
 
-      <!-- INLINE ADD TWITTER/X OR REDDIT FORM -->
       <form id="addSocialForm" class="add-social-form hidden">
         <div class="asf-head">
           <strong id="asfTitle">Tambah Sumber Twitter/X</strong>
@@ -380,18 +501,18 @@
           <input type="hidden" id="asfPlatform" value="twitter">
           <input type="text" id="asfTitleInput" placeholder="Judul ringkas / @akun X atau r/subreddit">
           <input type="url" id="asfUrlInput" placeholder="URL Tweet/X atau Thread Reddit (opsional)">
-          <input type="text" id="asfQueryInput" placeholder="Kata kunci pencarian live tambahan (mis. $KRUSTY solana)">
+          <input type="text" id="asfQueryInput" placeholder="Kata kunci pencarian live tambahan">
           <input type="text" id="asfNoteInput" placeholder="Catatan katalis Anda (opsional)">
         </div>
         <div class="asf-foot">
-          <button type="submit" class="cg-btn cg-btn-sm cg-btn-gold">💾 Simpan &amp; Perbarui Grafik + Feed</button>
+          <button type="submit" class="cg-btn cg-btn-sm cg-btn-gold">💾 Simpan &amp; Perbarui Grafik</button>
         </div>
       </form>
 
       <div class="social-tabs">
-        <button class="soc-tab active" data-soc="all">Semua Postingan</button>
-        <button class="soc-tab" data-soc="twitter">𝕏 Twitter/X (<span id="countX">0</span>)</button>
-        <button class="soc-tab" data-soc="reddit">👽 Reddit (<span id="countReddit">0</span>)</button>
+        <button type="button" class="soc-tab active" data-soc="all">Semua Postingan</button>
+        <button type="button" class="soc-tab" data-soc="twitter">𝕏 Twitter/X (<span id="countX">0</span>)</button>
+        <button type="button" class="soc-tab" data-soc="reddit">👽 Reddit (<span id="countReddit">0</span>)</button>
         <div class="soc-ext">
           <a id="extSearchX" href="#" target="_blank" rel="noopener">Cari Live di X.com ↗</a>
           <a id="extSearchReddit" href="#" target="_blank" rel="noopener">Cari Live di Reddit ↗</a>
@@ -402,31 +523,56 @@
     </div>
   </section>
 
-  <!-- SECTION 4: AUTONOMOUS CLOUD ARCHITECTURE STATUS -->
-  <section id="cloudSection" class="cg-section">
-    <div class="cg-card cloud-card">
-      <div class="cg-card-head">
-        <h3>☁️ Mode Berjalan Otomatis Tanpa Laptop (GitHub Actions + GitHub Pages + Opsional Supabase)</h3>
-        <span class="cg-badge badge-green" id="runtimeModeBadge">MODE SERVER LOKAL LIVE</span>
+  <footer class="cg-footer">
+    ⚠️ <strong>AlphaToken</strong> — Alat bantu riset kuantitatif, tracking harian &amp; forensik on-chain, <strong>bukan saran finansial mutlak</strong>. Disiplin gunakan Stop Loss otomatis.
+  </footer>
+</div>
+
+<!-- QUICK SEARCH & AUDIT MODAL (Ctrl+K / /) -->
+<div id="quickSearchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <strong>🔍 Cari Koin Cepat &amp; Audit Contract Address (CA)</strong>
+      <button type="button" id="closeSearchModalBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Esc</button>
+    </div>
+    <form id="lookupForm" class="qs-form" autocomplete="off">
+      <input type="text" id="lookupInput" placeholder="Ketik simbol (BTC, RUNE, WARREN) atau tempel Contract Address..." />
+      <button type="submit" class="cg-btn cg-btn-gold">🔬 Audit Live</button>
+    </form>
+    <div class="qs-filter-row">
+      <button type="button" class="qs-chip active" data-qs="all">Semua</button>
+      <button type="button" class="qs-chip" data-qs="reku">🇮🇩 REKU</button>
+      <button type="button" class="qs-chip" data-qs="onchain">⚡ On-Chain</button>
+      <button type="button" class="qs-chip" data-qs="multibagger">🚀 Multibagger</button>
+      <button type="button" class="qs-chip" data-qs="pins">⭐ Terpin</button>
+    </div>
+    <div id="quickSearchList" class="qs-list"></div>
+  </div>
+</div>
+
+<!-- CLOUD & BOT SCHEDULE MODAL -->
+<div id="cloudInfoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-head">
+      <strong>☁️ Arsitektur Otomatis 24/7 &amp; Bot Telegram</strong>
+      <button type="button" id="closeCloudModalBtn" class="cg-btn cg-btn-xs cg-btn-ghost">✕</button>
+    </div>
+    <div class="cloud-grid">
+      <div class="cloud-box">
+        <h4>1. GitHub Actions + Pages (Tanpa Laptop)</h4>
+        <p>Workflow <code>alphatoken_autonomous.yml</code> berjalan otomatis pukul <strong>09:00 WIB</strong> (evaluasi PnL &amp; Hold + kirim Telegram), <strong>15:00 WIB</strong> (screening REKU/On-Chain/Multibagger + kirim Telegram), dan <strong>19:30 WIB</strong> (pembaruan web + Tracker Multibagger harian).</p>
       </div>
-      <div class="cloud-grid">
-        <div class="cloud-box">
-          <h4>1. GitHub Actions + GitHub Pages (Gratis &amp; Mandiri 100%)</h4>
-          <p>Workflow <code>.github/workflows/alphatoken_autonomous.yml</code> menjalankan <code>run_cloud_job.py</code> otomatis di server cloud GitHub pada <strong>09:00 WIB</strong> (evaluasi PnL &amp; Hold), <strong>15:00 WIB</strong> (pra-sesi), dan <strong>19:30 WIB</strong> (sesi malam) — tanpa menyalakan laptop — lalu memublikasikan hasil terbaru ke <code>docs/</code>.</p>
-        </div>
-        <div class="cloud-box">
-          <h4>2. Kapan Perlu Supabase?</h4>
-          <p>Untuk pemakaian pribadi, <strong>GitHub saja sudah cukup</strong> (menyimpan <code>signal_ledger.json</code> &amp; <code>docs/</code> gratis). Tambahkan <strong>Supabase</strong> (<code>supabase_schema.sql</code>) hanya jika kelak ingin banyak pengguna online menempelkan catatan Twitter/X kustom atau login akun secara bersamaan.</p>
-        </div>
+      <div class="cloud-box">
+        <h4>2. Persistensi Data &amp; Opsional Supabase</h4>
+        <p>Data sinyal (<code>signal_ledger.json</code>) dan riwayat harian multibagger (<code>multibagger_tracker.json</code>) tersimpan otomatis di repositori GitHub. Tambahkan Supabase hanya jika kelak ingin multi-user login.</p>
       </div>
     </div>
-  </section>
-
-  <footer class="cg-footer">
-    ⚠️ <strong>AlphaToken</strong> — Alat bantu riset kuantitatif &amp; forensik on-chain, <strong>bukan saran finansial mutlak</strong>. Selalu pasang Stop Loss sesuai batas risiko pribadi (maks 1–1.5% modal per transaksi).
-  </footer>
-
+  </div>
 </div>
-<script src="./static/app.js?v=3"></script>
+
+<!-- NON-BLOCKING TOAST STACK -->
+<div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+<script src="./static/app.js?v=4"></script>
 </body>
 </html>
