@@ -42,6 +42,7 @@ GATEIO_SYMBOL_OVERRIDES = {
     "RENDER": "RENDER_USDT",
     "POL": "POL_USDT",
     "S": "S_USDT",
+    "XAUUSD": "XAUT_USDT",
 }
 
 SECTOR_NARRATIVES = {
@@ -362,6 +363,50 @@ def aggregate_ohlcv_bars(bars: List[Dict[str, float]], target_tf: str) -> List[D
     return out
 
 
+def fetch_yahoo_klines(yahoo_symbol: str, interval: str = "1d", rng: str = "5y") -> List[Dict[str, float]]:
+    """Fetch OHLCV candles from Yahoo Finance chart API (used for BTC-USD and Gold COMEX GC=F / XAUUSD)."""
+    if not yahoo_symbol:
+        return []
+    url = (
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(yahoo_symbol)}"
+        f"?interval={urllib.parse.quote(interval)}&range={urllib.parse.quote(rng)}"
+    )
+    try:
+        data = http_get_json(url, timeout=14)
+        res = (data.get("chart") or {}).get("result") or []
+        if not res:
+            return []
+        r0 = res[0]
+        ts_list = r0.get("timestamp") or []
+        quote = ((r0.get("indicators") or {}).get("quote") or [{}])[0]
+        opens = quote.get("open") or []
+        highs = quote.get("high") or []
+        lows = quote.get("low") or []
+        closes = quote.get("close") or []
+        vols = quote.get("volume") or []
+        bars: List[Dict[str, float]] = []
+        seen_ts = set()
+        for i, ts in enumerate(ts_list):
+            if ts is None or i >= len(closes):
+                continue
+            o = safe_float(opens[i] if i < len(opens) else None, 0.0)
+            h = safe_float(highs[i] if i < len(highs) else None, 0.0)
+            l = safe_float(lows[i] if i < len(lows) else None, 0.0)
+            c = safe_float(closes[i], 0.0)
+            v = safe_float(vols[i] if i < len(vols) else None, 0.0)
+            if o <= 0 or h <= 0 or l <= 0 or c <= 0:
+                continue
+            ts_ms = int(float(ts)) * 1000
+            if ts_ms in seen_ts:
+                continue
+            seen_ts.add(ts_ms)
+            bars.append({"time": ts_ms, "open": o, "high": h, "low": l, "close": c, "volume": v})
+        bars.sort(key=lambda x: x["time"])
+        return bars
+    except Exception:
+        return []
+
+
 def fetch_gateio_klines(symbol: str, timeframe: str = "1h", limit: int = 120, coin_id: str = "") -> List[Dict[str, float]]:
     """
     Fetch Gate.io spot OHLCV with CoinGecko OHLC fallback.
@@ -547,6 +592,23 @@ def fetch_multi_tf_klines(
         b_1m = aggregate_ohlcv_bars(b_1d, "1M") if b_1d else []
         return {"1h": b_1h, "4h": b_4h, "1d": b_1d, "1w": b_1w, "1M": b_1m}
 
+    if not address and symbol.upper().strip() in {"BTC", "XAUUSD"}:
+        sym = symbol.upper().strip()
+        yahoo_sym = "BTC-USD" if sym == "BTC" else "GC=F"
+        y_1h = fetch_yahoo_klines(yahoo_sym, interval="1h", rng="1mo")
+        b_1h = y_1h[-320:] if y_1h else fetch_gateio_klines(sym, timeframe="1h", limit=240, coin_id=coin_id)
+        b_4h = aggregate_ohlcv_bars(y_1h, "4h")[-240:] if y_1h else fetch_gateio_klines(sym, timeframe="4h", limit=240, coin_id=coin_id)
+        if not b_4h and b_1h:
+            b_4h = aggregate_ohlcv_bars(b_1h, "4h")
+        y_1d = fetch_yahoo_klines(yahoo_sym, interval="1d", rng="5y")
+        if not y_1d:
+            y_1d = fetch_gateio_klines(sym, timeframe="1d", limit=1000, coin_id=coin_id)
+        b_1d = y_1d[-650:] if y_1d else (aggregate_ohlcv_bars(b_4h, "1d") if b_4h else [])
+        src_long = y_1d if y_1d else b_1d
+        b_1w = aggregate_ohlcv_bars(src_long, "1w")[-220:] if src_long else []
+        b_1m = aggregate_ohlcv_bars(src_long, "1M")[-72:] if src_long else []
+        return {"1h": b_1h, "4h": b_4h, "1d": b_1d, "1w": b_1w, "1M": b_1m}
+
     b_1h = fetch_gateio_klines(symbol, timeframe="1h", limit=180, coin_id=coin_id)
     b_4h = fetch_gateio_klines(symbol, timeframe="4h", limit=240, coin_id=coin_id)
     if not b_4h and b_1h:
@@ -557,6 +619,80 @@ def fetch_multi_tf_klines(
     b_1w = aggregate_ohlcv_bars(b_1d, "1w") if b_1d else []
     b_1m = aggregate_ohlcv_bars(b_1d, "1M") if b_1d else []
     return {"1h": b_1h, "4h": b_4h, "1d": b_1d, "1w": b_1w, "1M": b_1m}
+
+
+def build_macro_asset_record(
+    symbol: str,
+    tfs: Dict[str, List[Dict[str, float]]],
+    usdt_idr: float,
+    reku_map: Optional[Dict[str, Dict[str, float]]] = None,
+) -> Dict[str, Any]:
+    """Build structured snapshot + rule-of-thumb levels for dedicated BTC & XAUUSD terminal."""
+    sym = symbol.upper().strip()
+    b_1h = tfs.get("1h") or []
+    b_1d = tfs.get("1d") or []
+    ref_bars = b_1h if b_1h else b_1d
+    price_usd = safe_float(ref_bars[-1]["close"], 0.0) if ref_bars else 0.0
+
+    chg_1h = 0.0
+    if len(b_1h) >= 2 and b_1h[-2]["close"] > 0:
+        chg_1h = ((b_1h[-1]["close"] - b_1h[-2]["close"]) / b_1h[-2]["close"]) * 100.0
+
+    chg_24h = 0.0
+    if len(b_1h) >= 25 and b_1h[-25]["close"] > 0:
+        chg_24h = ((b_1h[-1]["close"] - b_1h[-25]["close"]) / b_1h[-25]["close"]) * 100.0
+    elif len(b_1d) >= 2 and b_1d[-2]["close"] > 0:
+        chg_24h = ((b_1d[-1]["close"] - b_1d[-2]["close"]) / b_1d[-2]["close"]) * 100.0
+
+    chg_7d = 0.0
+    if len(b_1d) >= 8 and b_1d[-8]["close"] > 0:
+        chg_7d = ((b_1d[-1]["close"] - b_1d[-8]["close"]) / b_1d[-8]["close"]) * 100.0
+
+    rk = (reku_map or {}).get(sym) if sym == "BTC" else None
+    reku_mid = rk["mid"] if (rk and rk.get("mid", 0) > 0) else None
+    levels = analyze_structure(
+        b_1d or b_1h,
+        price_usd,
+        usdt_idr,
+        reku_mid_idr=reku_mid,
+        is_onchain=False,
+    )
+
+    if sym == "XAUUSD":
+        price_idr_gram = (price_usd * usdt_idr) / 31.1034768 if (price_usd > 0 and usdt_idr > 0) else 0.0
+        return {
+            "symbol": "XAUUSD",
+            "name": "Gold Spot / COMEX (XAU/USD)",
+            "track": "macro",
+            "coin_type": "Safe-Haven Commodity",
+            "tv_symbol": "OANDA:XAUUSD",
+            "source_label": "COMEX GC=F / XAUT Fallback",
+            "price_usd": round(price_usd, 2),
+            "price_idr": round(price_idr_gram, 0),
+            "idr_unit": "gram",
+            "chg_1h": round(chg_1h, 2),
+            "chg_24h": round(chg_24h, 2),
+            "chg_7d": round(chg_7d, 2),
+            "levels": levels,
+        }
+
+    price_idr_btc = reku_mid if reku_mid else price_usd * usdt_idr
+    return {
+        "symbol": "BTC",
+        "name": "Bitcoin (BTC/USD)",
+        "track": "macro",
+        "coin_type": "Crypto Benchmark",
+        "tv_symbol": "BINANCE:BTCUSDT",
+        "source_label": "Yahoo BTC-USD / Gate.io",
+        "price_usd": round(price_usd, 2),
+        "price_idr": round(price_idr_btc, 0),
+        "idr_unit": "BTC",
+        "reku": rk,
+        "chg_1h": round(chg_1h, 2),
+        "chg_24h": round(chg_24h, 2),
+        "chg_7d": round(chg_7d, 2),
+        "levels": levels,
+    }
 
 
 def fetch_rugcheck_summary(address: str) -> Dict[str, Any]:

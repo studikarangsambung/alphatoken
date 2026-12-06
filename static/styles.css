@@ -553,5 +553,59 @@ a:hover { text-decoration: underline; }
   width: 100%; height: 170px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
 }
 .bt-table-wrap { max-height: 220px; overflow-y: auto; }
+.bt-trade-row { cursor: pointer; }
+.bt-trade-row:hover td { background: rgba(56, 189, 248, 0.08); }
+
+/* MACRO BTC & XAUUSD DEDICATED WORKSPACE */
+.macro-asset-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px;
+}
+@media (max-width: 780px) { .macro-asset-grid { grid-template-columns: 1fr; } }
+.macro-asset-card {
+  text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px; cursor: pointer; color: var(--text);
+  transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.macro-asset-card:hover { border-color: var(--cyan); background: var(--surface2); }
+.macro-asset-card.active {
+  border-color: var(--gold); background: var(--surface2);
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35);
+}
+.ma-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ma-sym { font-size: 14px; font-weight: 800; color: var(--text-strong); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ma-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.ma-price { text-align: right; }
+.ma-usd { font-size: 15px; font-weight: 800; color: var(--text-strong); }
+.ma-idr { font-size: 11px; color: var(--muted); }
+.ma-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--border); font-size: 11px; flex-wrap: wrap;
+}
+.ma-pat { color: var(--cyan); font-weight: 600; }
+
+.macro-mode-btn, .macro-tf-btn, .macro-ind-btn {
+  background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.macro-mode-btn.active, .macro-tf-btn.active {
+  background: var(--gold); color: #11161f; border-color: var(--gold); font-weight: 800;
+}
+.macro-ind-btn.active {
+  background: rgba(56, 189, 248, 0.16); color: var(--cyan); border-color: rgba(56, 189, 248, 0.5);
+}
+
+.macro-mtf-row { cursor: pointer; }
+.macro-mtf-row:hover td { background: rgba(56, 189, 248, 0.08); }
+.macro-mtf-row.active-tf td { background: rgba(234, 179, 8, 0.10); }
+
+.macro-struct-grid { display: flex; flex-direction: column; gap: 8px; }
+.ms-box {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 11.5px;
+}
+.ms-box h4 { margin: 0 0 5px 0; font-size: 12px; color: var(--text-strong); }
+.ms-kv { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dashed rgba(148,163,184,0.16); }
+.ms-kv:last-child { border-bottom: none; }
+.ms-k { color: var(--muted); }
+.ms-v { color: var(--text-strong); font-weight: 600; text-align: right; }
 
 .cg-footer { text-align: center; font-size: 11.5px; color: var(--muted); padding: 14px 8px 4px; }

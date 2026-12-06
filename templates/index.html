@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AlphaToken · Terminal Kripto, REKU Pribadi &amp; Tracker Multibagger</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2311161f'/%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23eab308'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' font-weight='900' font-family='Arial,sans-serif' fill='%2311161f'%3E%CE%B1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/styles.css?v=6">
+  <link rel="stylesheet" href="/static/styles.css?v=7">
   <script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -23,6 +23,7 @@
       </div>
       <nav class="cg-nav-links" role="tablist">
         <button type="button" class="nav-pill active" data-view="terminal" role="tab">📊 Terminal &amp; Chart</button>
+        <button type="button" class="nav-pill" data-view="macro" role="tab">🪙 BTC &amp; XAUUSD</button>
         <button type="button" class="nav-pill" data-view="reku" role="tab">🇮🇩 REKU Pribadi <span class="nav-cnt" id="cntRekuTab">0</span></button>
         <button type="button" class="nav-pill" data-view="multibagger" role="tab">🚀 Tracker Multibagger <span class="nav-cnt" id="cntMbTab">0</span></button>
         <button type="button" class="nav-pill" data-view="dossier" role="tab">📋 Dossier A/B/C</button>
@@ -280,6 +281,188 @@
           </div>
           <div class="mini-metrics num" id="metricsGrid"></div>
           <div class="gates-stack" id="gatesList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 1B: MENU KHUSUS ANALISIS BTC & XAUUSD
+       ========================================================= -->
+  <section id="view-macro" class="workspace-pane hidden">
+    <div class="macro-asset-grid">
+      <button type="button" id="macroCardBTC" class="macro-asset-card active" data-macro-sym="BTC">
+        <div class="ma-top">
+          <div>
+            <div class="ma-sym">₿ BTC / USD <span class="cg-badge badge-gold">Crypto Benchmark</span></div>
+            <div class="ma-sub">Bitcoin • Yahoo BTC-USD / Gate.io + Spot REKU</div>
+          </div>
+          <div class="ma-price num">
+            <div id="mcBtcUsd" class="ma-usd">$--</div>
+            <div id="mcBtcIdr" class="ma-idr">Rp --</div>
+          </div>
+        </div>
+        <div class="ma-foot num">
+          <span id="mcBtcChg" class="chg-tag">24H: --</span>
+          <span id="mcBtcPat" class="ma-pat">Harmonic / Elliott: Memuat...</span>
+        </div>
+      </button>
+
+      <button type="button" id="macroCardXAU" class="macro-asset-card" data-macro-sym="XAUUSD">
+        <div class="ma-top">
+          <div>
+            <div class="ma-sym">🥇 XAUUSD <span class="cg-badge badge-amber">Gold Spot / COMEX</span></div>
+            <div class="ma-sub">Emas Dunia • COMEX GC=F / XAUT Fallback (Rp/gram)</div>
+          </div>
+          <div class="ma-price num">
+            <div id="mcXauUsd" class="ma-usd">$--</div>
+            <div id="mcXauIdr" class="ma-idr">Rp -- /gr</div>
+          </div>
+        </div>
+        <div class="ma-foot num">
+          <span id="mcXauChg" class="chg-tag">24H: --</span>
+          <span id="mcXauPat" class="ma-pat">Harmonic / Elliott: Memuat...</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="cg-terminal-grid">
+      <div class="cg-card chart-card" id="macroChartCardEl">
+        <div class="chart-top-bar">
+          <div class="sel-head">
+            <div>
+              <div class="sel-title-line">
+                <h2 id="macroSymbol">BTC — Bitcoin (BTC/USD)</h2>
+                <span id="macroSourceBadge" class="cg-badge badge-gold">MACRO</span>
+                <span id="macroPatternBadge" class="cg-badge badge-cyan">--</span>
+                <span id="macroHarmonicBadge" class="cg-badge badge-green hidden">--</span>
+                <span id="macroElliottBadge" class="cg-badge badge-cyan hidden">--</span>
+                <span id="macroConfluenceBadge" class="cg-badge badge-gold hidden">--</span>
+              </div>
+              <div class="sel-price-line num">
+                <span class="price-idr" id="macroPriceUsd">$--</span>
+                <span class="price-usd" id="macroPriceIdr">(Rp --)</span>
+                <span class="chg-tag" id="macroChg1h">1H: --</span>
+                <span class="chg-tag" id="macroChg24h">24H: --</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-controls">
+            <div class="mode-switch">
+              <button type="button" class="macro-mode-btn active" data-mode="lw">⚡ TV + Sinyal</button>
+              <button type="button" class="macro-mode-btn" data-mode="embed">📺 TradingView</button>
+            </div>
+            <div class="tf-group">
+              <button type="button" class="macro-tf-btn" data-tf="1h">1H</button>
+              <button type="button" class="macro-tf-btn" data-tf="4h">4H</button>
+              <button type="button" class="macro-tf-btn active" data-tf="1d">1D</button>
+              <button type="button" class="macro-tf-btn" data-tf="1w">1W</button>
+              <button type="button" class="macro-tf-btn" data-tf="1M">1M</button>
+            </div>
+            <div class="chart-tools">
+              <button type="button" id="btnMacroBacktest" class="cg-btn cg-btn-xs cg-btn-cyan" title="Backtest Strategi BTC/XAUUSD">🧪 Backtest</button>
+              <button type="button" id="btnMacroReplay" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bar Replay">▶ Replay</button>
+              <button type="button" id="btnMacroScreenshot" class="cg-btn cg-btn-xs cg-btn-ghost" title="Salin Screenshot Chart">📸</button>
+              <button type="button" id="btnMacroFullscreen" class="cg-btn cg-btn-xs cg-btn-ghost" title="Layar Penuh (Esc keluar)">⛶</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ind-bar" id="macroIndBar">
+          <span class="ind-lbl">Overlay:</span>
+          <button type="button" class="macro-ind-btn active" data-ind="ema20">EMA 20</button>
+          <button type="button" class="macro-ind-btn active" data-ind="ema50">EMA 50</button>
+          <button type="button" class="macro-ind-btn active" data-ind="vwap">VWAP</button>
+          <button type="button" class="macro-ind-btn active" data-ind="supertrend">SuperTrend</button>
+          <button type="button" class="macro-ind-btn active" data-ind="harmonic">Harmonic PRZ</button>
+          <button type="button" class="macro-ind-btn active" data-ind="elliott">Elliott Wave</button>
+          <button type="button" class="macro-ind-btn active" data-ind="rsi">RSI + Stoch</button>
+          <button type="button" class="macro-ind-btn active" data-ind="levels">Entry/SL/TP</button>
+          <button type="button" class="macro-ind-btn active" data-ind="markers">SMC (OB/FVG)</button>
+          <div class="hud-quick num">
+            <span class="q-entry">Entry: <strong id="macroHudEntry">--</strong></span>
+            <span class="q-sl">SL: <strong id="macroHudSl">--</strong></span>
+            <span class="q-tp">TP2: <strong id="macroHudTp2">--</strong></span>
+          </div>
+        </div>
+
+        <div class="replay-bar hidden" id="macroReplayBar">
+          <span class="rp-tag">⏪ BAR REPLAY</span>
+          <button type="button" id="macroRpResetBtn" class="cg-btn cg-btn-xs cg-btn-ghost">⏮ Awal</button>
+          <button type="button" id="macroRpPlayBtn" class="cg-btn cg-btn-xs cg-btn-gold">▶ Play</button>
+          <button type="button" id="macroRpStepBtn" class="cg-btn cg-btn-xs cg-btn-ghost">⏭ +1 Bar</button>
+          <select id="macroRpSpeedSelect" class="cg-select cg-select-xs">
+            <option value="800">1x</option>
+            <option value="400" selected>2x</option>
+            <option value="180">5x</option>
+          </select>
+          <span class="rp-info num" id="macroRpBarInfo">Bar 0 / 0</span>
+          <button type="button" id="macroRpExitBtn" class="cg-btn cg-btn-xs cg-btn-red">✕ Keluar</button>
+        </div>
+
+        <div class="chart-stage">
+          <div class="lw-canvas-wrap" id="macroLwWrap">
+            <div id="macroLwBox" class="tv-lw-box"></div>
+            <svg id="macroOverlaySvg" class="chart-overlay-svg"></svg>
+          </div>
+          <div id="macroRsiWrap" class="tv-rsi-wrap">
+            <div class="rsi-hud num" id="macroRsiHud">RSI(14): -- | SMA(14): -- | StochRSI K/D: -- / --</div>
+            <div id="macroRsiBox" class="tv-rsi-box"></div>
+          </div>
+          <div id="macroEmbedBox" class="tv-embed-box hidden"></div>
+          <div id="macroChartLoading" class="chart-loading hidden">Memuat candlestick BTC / XAUUSD...</div>
+        </div>
+
+        <div class="chart-bottom-bar">
+          <div id="macroWaveHarmonicStrip" class="wh-strip hidden"></div>
+          <div class="ext-links">
+            <a id="macroTvExternalLink" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener" class="ext-chip">📺 TradingView Live ↗</a>
+          </div>
+          <div class="beginner-box" id="macroBeginnerGuide">
+            💡 <strong>Panduan Analisis BTC &amp; XAUUSD:</strong> Pilih timeframe 1H–1M untuk melihat pemetaan Harmonic XABCD + Dual PRZ dan Elliott Wave otomatis beserta zona Confluence.
+          </div>
+        </div>
+      </div>
+
+      <div class="right-stack">
+        <div class="cg-card">
+          <div class="cg-card-head">
+            <h3>🗓️ Matriks Pola Multi-Timeframe (1H–1M)</h3>
+          </div>
+          <div class="cg-table-wrap">
+            <table class="cg-table" id="macroMtfTable">
+              <thead>
+                <tr>
+                  <th>TF</th>
+                  <th>Harmonic PRZ</th>
+                  <th>Elliott Wave</th>
+                  <th>Confluence</th>
+                </tr>
+              </thead>
+              <tbody id="macroMtfBody">
+                <tr><td colspan="4" class="loading-cell">Memuat matriks 1H–1M...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="cg-card">
+          <div class="cg-card-head">
+            <h3>📐 Detail Struktur Harmonic &amp; Elliott Aktif</h3>
+          </div>
+          <div id="macroStructureDetail" class="macro-struct-grid num">
+            <div class="loading-cell">Pilih BTC atau XAUUSD untuk melihat detail rasio PRZ &amp; Elliott Wave.</div>
+          </div>
+        </div>
+
+        <div class="cg-card">
+          <div class="cg-card-head">
+            <h3>🎯 Setup Rule-of-Thumb (USD &amp; IDR)</h3>
+          </div>
+          <div id="macroSetupBox" class="setup-rows num">
+            <div class="loading-cell">Memuat level Entry, SL, dan TP1–TP3...</div>
+          </div>
         </div>
       </div>
     </div>
@@ -655,7 +838,7 @@
 <!-- NON-BLOCKING TOAST STACK -->
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-<script src="/static/chart_analytics.js?v=6"></script>
-<script src="/static/app.js?v=6"></script>
+<script src="/static/chart_analytics.js?v=7"></script>
+<script src="/static/app.js?v=7"></script>
 </body>
 </html>

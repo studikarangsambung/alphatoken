@@ -74,6 +74,33 @@
   let replayIndex = 0;
   let replayTimer = null;
 
+  // Dedicated Macro (BTC & XAUUSD) Workspace State
+  let activeMacroSym = 'BTC';
+  let activeMacroTf = '1d';
+  let activeMacroMode = 'lw';
+  const macroOverlays = new Set(['ema20', 'ema50', 'vwap', 'supertrend', 'harmonic', 'elliott', 'rsi', 'levels', 'markers']);
+  let macroLwChart = null;
+  let macroCandleSeries = null;
+  let macroVolumeSeries = null;
+  let macroEma20Series = null;
+  let macroEma50Series = null;
+  let macroVwapSeries = null;
+  let macroStSeries = null;
+  let macroPriceLines = [];
+  let macroRsiChart = null;
+  let macroRsiSeries = null;
+  let macroRsiSmaSeries = null;
+  let macroStochKSeries = null;
+  let macroStochDSeries = null;
+  let isSyncingMacroRange = false;
+  let macroLastBarsMs = [];
+  let macroPendingSvgRaf = null;
+  let macroChartData = null;
+  let macroBtTradeMarkers = [];
+  let macroReplayActive = false;
+  let macroReplayIndex = 0;
+  let macroReplayTimer = null;
+
   // ---- TOASTS (replaces all alert/prompt) ----
   function showToast(message, tone = 'info', durationMs = 3400) {
     const stack = document.getElementById('toastStack');
@@ -126,7 +153,27 @@
         timeScale: { borderColor: c.border },
       });
     }
+    if (macroLwChart) {
+      macroLwChart.applyOptions({
+        layout: { background: { color: c.bg }, textColor: c.text },
+        grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+        rightPriceScale: { borderColor: c.border },
+        timeScale: { borderColor: c.border },
+      });
+    }
+    if (macroCandleSeries) {
+      macroCandleSeries.applyOptions({ upColor: c.up, downColor: c.dn, borderUpColor: c.up, borderDownColor: c.dn, wickUpColor: c.up, wickDownColor: c.dn });
+    }
+    if (macroRsiChart) {
+      macroRsiChart.applyOptions({
+        layout: { background: { color: c.bg }, textColor: c.text },
+        grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+        rightPriceScale: { borderColor: c.border },
+        timeScale: { borderColor: c.border },
+      });
+    }
     scheduleSvgOverlay();
+    scheduleMacroSvgOverlay();
   }
 
   function initTheme() {
@@ -450,6 +497,13 @@
     document.querySelectorAll('.workspace-pane').forEach(p => p.classList.toggle('hidden', p.id !== `view-${viewName}`));
     if (viewName === 'terminal') {
       setTimeout(resizeCharts, 40);
+    } else if (viewName === 'macro') {
+      renderMacroAssetCards();
+      if (!macroChartData || macroChartData.symbol !== activeMacroSym) {
+        loadMacroWorkspace(activeMacroSym, activeMacroTf);
+      } else {
+        setTimeout(() => { resizeCharts(); scheduleMacroSvgOverlay(); }, 40);
+      }
     } else if (viewName === 'reku') {
       renderRekuWorkspace();
     } else if (viewName === 'multibagger') {
@@ -471,11 +525,20 @@
     if (rsiChart && rbox && rbox.clientWidth > 0) {
       rsiChart.applyOptions({ width: rbox.clientWidth, height: rbox.clientHeight });
     }
+    const mbox = document.getElementById('macroLwBox');
+    if (macroLwChart && mbox && mbox.clientWidth > 0) {
+      macroLwChart.applyOptions({ width: mbox.clientWidth, height: mbox.clientHeight });
+    }
+    const mrbox = document.getElementById('macroRsiBox');
+    if (macroRsiChart && mrbox && mrbox.clientWidth > 0) {
+      macroRsiChart.applyOptions({ width: mrbox.clientWidth, height: mrbox.clientHeight });
+    }
     const btBox = document.getElementById('btEquityChart');
     if (btChart && btBox && btBox.clientWidth > 0) {
       btChart.applyOptions({ width: btBox.clientWidth, height: btBox.clientHeight });
     }
     scheduleSvgOverlay();
+    scheduleMacroSvgOverlay();
   }
 
   // ---- DATA LOADERS ----
@@ -501,6 +564,10 @@
 
       document.getElementById('cntRekuTab').textContent = (screenData.reku_overnight || []).length;
       renderPulse(screenData);
+      renderMacroAssetCards();
+      if (activeWorkspace === 'macro') {
+        loadMacroWorkspace(activeMacroSym, activeMacroTf);
+      }
       renderScreenerTable();
       renderRekuWorkspace();
       renderDossierSection();
@@ -1275,14 +1342,14 @@
     });
   }
 
-  function updateWaveHarmonicUi(suite) {
-    const hBadge = document.getElementById('selHarmonicBadge');
-    const eBadge = document.getElementById('selElliottBadge');
-    const cBadge = document.getElementById('selConfluenceBadge');
-    const strip = document.getElementById('waveHarmonicStrip');
+  function applyWaveHarmonicBadgesAndStrip(suite, overlaySet, ids) {
+    const hBadge = document.getElementById(ids.hBadge);
+    const eBadge = document.getElementById(ids.eBadge);
+    const cBadge = document.getElementById(ids.cBadge);
+    const strip = document.getElementById(ids.strip);
 
-    const hm = activeOverlays.has('harmonic') ? (suite?.harmonics?.[0] || null) : null;
-    const ew = activeOverlays.has('elliott') ? (suite?.elliott || null) : null;
+    const hm = overlaySet.has('harmonic') ? (suite?.harmonics?.[0] || null) : null;
+    const ew = overlaySet.has('elliott') ? (suite?.elliott || null) : null;
     const conf = (hm && ew) ? (suite?.confluence || null) : null;
 
     if (hBadge) {
@@ -1354,6 +1421,15 @@
     }
   }
 
+  function updateWaveHarmonicUi(suite) {
+    applyWaveHarmonicBadgesAndStrip(suite, activeOverlays, {
+      hBadge: 'selHarmonicBadge',
+      eBadge: 'selElliottBadge',
+      cBadge: 'selConfluenceBadge',
+      strip: 'waveHarmonicStrip',
+    });
+  }
+
   function redrawSvgOverlay(barsMs = lastCleanBars) {
     const svg = document.getElementById('chartOverlaySvg');
     if (!svg || !window.AlphaChartAnalytics || !lwChart || !candleSeries || !barsMs?.length) {
@@ -1370,32 +1446,543 @@
     updateWaveHarmonicUi(suite);
   }
 
-  // ---- BACKTEST STUDIO ----
-  function populateBacktestCoinSelect() {
-    const sel = document.getElementById('btCoinSelect');
-    if (!sel || !screenData) return;
-    const seen = new Set();
-    const list = [];
-    ['onchain_alpha', 'multibagger_blueprint', 'reku_overnight'].forEach(tr => {
-      (screenData[tr] || []).forEach(c => {
-        const sym = String(c.symbol || '').toUpperCase();
-        if (sym && !seen.has(sym)) {
-          seen.add(sym);
-          list.push(c);
-        }
+  // ---- DEDICATED WORKSPACE 1B: BTC & XAUUSD ----
+  function getMacroAssets() {
+    const list = screenData?.macro_assets;
+    if (Array.isArray(list) && list.length) return list;
+    return [
+      { symbol: 'BTC', name: 'Bitcoin (BTC/USD)', track: 'macro', coin_type: 'Crypto Benchmark', tv_symbol: 'BINANCE:BTCUSDT', source_label: 'Yahoo BTC-USD / Gate.io', price_usd: 0, price_idr: 0, idr_unit: 'BTC', chg_1h: 0, chg_24h: 0, levels: {} },
+      { symbol: 'XAUUSD', name: 'Gold Spot / COMEX (XAU/USD)', track: 'macro', coin_type: 'Safe-Haven Commodity', tv_symbol: 'OANDA:XAUUSD', source_label: 'COMEX GC=F / XAUT Fallback', price_usd: 0, price_idr: 0, idr_unit: 'gram', chg_1h: 0, chg_24h: 0, levels: {} },
+    ];
+  }
+
+  function getMacroAsset(sym) {
+    const up = String(sym || 'BTC').toUpperCase();
+    return getMacroAssets().find(a => String(a.symbol || '').toUpperCase() === up) || getMacroAssets()[0];
+  }
+
+  function summarizeQuickPattern(sym) {
+    const cached = coinMultiTfCache[safeSymSlug(sym)];
+    const bars = cached?.tfs?.[activeMacroTf] || cached?.tfs?.['1d'];
+    if (!bars || bars.length < 24 || !window.AlphaChartAnalytics) return 'Klik untuk analisis struktur 1H–1M';
+    const suite = window.AlphaChartAnalytics.analyzeStructureSuite(bars, { swingStrength: 3, minScore: 70 });
+    const parts = [];
+    if (suite.harmonics?.[0]) parts.push(suite.harmonics[0].name);
+    if (suite.elliott) {
+      const ewShort = suite.elliott.kind === 'IMPULSE_5' ? 'EW5' : (suite.elliott.kind === 'FORMING_W5' ? 'W5 Proj' : 'ABC');
+      parts.push(`${ewShort} ${suite.elliott.direction}`);
+    }
+    return parts.length ? parts.join(' + ') : 'Konsolidasi Struktur';
+  }
+
+  function renderMacroAssetCards() {
+    const assets = getMacroAssets();
+    const btc = assets.find(a => a.symbol === 'BTC') || {};
+    const xau = assets.find(a => a.symbol === 'XAUUSD') || {};
+
+    const cBtc = document.getElementById('macroCardBTC');
+    const cXau = document.getElementById('macroCardXAU');
+    cBtc?.classList.toggle('active', activeMacroSym === 'BTC');
+    cXau?.classList.toggle('active', activeMacroSym === 'XAUUSD');
+
+    if (document.getElementById('mcBtcUsd')) {
+      document.getElementById('mcBtcUsd').textContent = btc.price_usd ? fmtUsd(btc.price_usd) : '$--';
+      document.getElementById('mcBtcIdr').textContent = btc.price_idr ? `${fmtIdr(btc.price_idr)} / BTC` : 'Rp --';
+      const el = document.getElementById('mcBtcChg');
+      el.textContent = `24H: ${fmtChg(btc.chg_24h)}`;
+      el.className = `chg-tag ${Number(btc.chg_24h) >= 0 ? 'up' : 'dn'}`;
+      document.getElementById('mcBtcPat').textContent = summarizeQuickPattern('BTC');
+    }
+
+    if (document.getElementById('mcXauUsd')) {
+      document.getElementById('mcXauUsd').textContent = xau.price_usd ? `$${Number(xau.price_usd).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/oz` : '$--';
+      document.getElementById('mcXauIdr').textContent = xau.price_idr ? `${fmtIdr(xau.price_idr)} / gr` : 'Rp -- / gr';
+      const el = document.getElementById('mcXauChg');
+      el.textContent = `24H: ${fmtChg(xau.chg_24h)}`;
+      el.className = `chg-tag ${Number(xau.chg_24h) >= 0 ? 'up' : 'dn'}`;
+      document.getElementById('mcXauPat').textContent = summarizeQuickPattern('XAUUSD');
+    }
+  }
+
+  function renderMacroHeaderAndLevels(asset) {
+    if (!asset) return;
+    document.getElementById('macroSymbol').textContent = `${asset.symbol} — ${asset.name || asset.symbol}`;
+    document.getElementById('macroSourceBadge').textContent = asset.source_label || asset.coin_type || 'MACRO';
+    const lv = asset.levels || {};
+    document.getElementById('macroPatternBadge').textContent = lv.pattern || 'ANALISA STRUKTUR';
+    document.getElementById('macroPriceUsd').textContent = asset.symbol === 'XAUUSD'
+      ? `$${Number(asset.price_usd || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/oz`
+      : fmtUsd(asset.price_usd);
+    document.getElementById('macroPriceIdr').textContent = `(${fmtIdr(asset.price_idr)} / ${asset.idr_unit || 'unit'})`;
+
+    const c1 = document.getElementById('macroChg1h');
+    c1.textContent = `1H: ${fmtChg(asset.chg_1h)}`;
+    c1.className = `chg-tag ${Number(asset.chg_1h) >= 0 ? 'up' : 'dn'}`;
+    const c24 = document.getElementById('macroChg24h');
+    c24.textContent = `24H: ${fmtChg(asset.chg_24h)}`;
+    c24.className = `chg-tag ${Number(asset.chg_24h) >= 0 ? 'up' : 'dn'}`;
+
+    const tvLink = document.getElementById('macroTvExternalLink');
+    if (tvLink) {
+      tvLink.href = `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(asset.tv_symbol || 'BINANCE:BTCUSDT')}`;
+    }
+
+    const fmt = window.AlphaChartAnalytics?.fmtPx || (v => String(v));
+    document.getElementById('macroHudEntry').textContent = lv.entry_low ? `${fmt(lv.entry_low)}–${fmt(lv.entry_high)}` : '--';
+    document.getElementById('macroHudSl').textContent = lv.sl ? `${fmt(lv.sl)} (-${lv.risk_pct}%)` : '--';
+    document.getElementById('macroHudTp2').textContent = lv.tp2 ? `${fmt(lv.tp2)} (1:${lv.rr2})` : '--';
+
+    const guide = document.getElementById('macroBeginnerGuide');
+    if (guide && lv.cara_baca_singkat) {
+      guide.innerHTML = `💡 <strong>Panduan ${escapeHtml(asset.symbol)}:</strong> ${escapeHtml(lv.cara_baca_singkat)}`;
+    }
+
+    const setupBox = document.getElementById('macroSetupBox');
+    if (setupBox) {
+      if (!lv.entry_low) {
+        setupBox.innerHTML = '<div class="loading-cell">Setup level belum tersedia.</div>';
+      } else {
+        const usdtIdr = Number(screenData?.usdt_idr || 16800);
+        const toIdrUnit = usd => asset.symbol === 'XAUUSD' ? fmtIdr((Number(usd) * usdtIdr) / 31.1034768) + '/gr' : fmtIdr(Number(usd) * usdtIdr);
+        setupBox.innerHTML = `
+          <div class="sr-row sr-entry">
+            <div><div class="sr-k">Zona Entry Ideal</div><div class="sr-sub">${escapeHtml(lv.waktu_entry_wib || 'Area demand')}</div></div>
+            <div class="sr-v"><div>$${fmt(lv.entry_low)} – $${fmt(lv.entry_high)}</div><div class="sr-usd">${toIdrUnit(lv.entry_low)} – ${toIdrUnit(lv.entry_high)}</div></div>
+          </div>
+          <div class="sr-row sr-sl">
+            <div><div class="sr-k">Stop Loss (Wajib)</div><div class="sr-sub">Risiko: -${lv.risk_pct || '--'}%</div></div>
+            <div class="sr-v dn"><div>$${fmt(lv.sl)}</div><div class="sr-usd">${toIdrUnit(lv.sl)}</div></div>
+          </div>
+          <div class="sr-row sr-tp">
+            <div><div class="sr-k">TP1 (40% + BEP)</div><div class="sr-sub">R:R 1 : ${lv.rr1 || '--'}</div></div>
+            <div class="sr-v up"><div>$${fmt(lv.tp1)}</div><div class="sr-usd">${toIdrUnit(lv.tp1)}</div></div>
+          </div>
+          <div class="sr-row sr-tp">
+            <div><div class="sr-k">TP2 (40% — Fib 1.618)</div><div class="sr-sub">R:R 1 : ${lv.rr2 || '--'}</div></div>
+            <div class="sr-v up"><div>$${fmt(lv.tp2)}</div><div class="sr-usd">${toIdrUnit(lv.tp2)}</div></div>
+          </div>
+          <div class="sr-row sr-tp">
+            <div><div class="sr-k">TP3 (20% Moonbag)</div><div class="sr-sub">R:R 1 : ${lv.rr3 || '--'}</div></div>
+            <div class="sr-v up"><div>$${fmt(lv.tp3)}</div><div class="sr-usd">${toIdrUnit(lv.tp3)}</div></div>
+          </div>
+        `;
+      }
+    }
+  }
+
+  function renderMacroMtfMatrix(sym, tfsObj) {
+    const tbody = document.getElementById('macroMtfBody');
+    if (!tbody || !window.AlphaChartAnalytics) return;
+    const tfs = ['1h', '4h', '1d', '1w', '1M'];
+    tbody.innerHTML = tfs.map(tf => {
+      const bars = tfsObj?.[tf] || [];
+      const suite = bars.length >= 24
+        ? window.AlphaChartAnalytics.analyzeStructureSuite(bars, { swingStrength: 3, minScore: 70 })
+        : null;
+      const hm = suite?.harmonics?.[0];
+      const ew = suite?.elliott;
+      const conf = suite?.confluence;
+
+      const hmTxt = hm
+        ? `<span class="cg-badge ${hm.direction === 'BULLISH' ? 'badge-green' : 'badge-amber'}">${escapeHtml(hm.name)} (${hm.score})</span>`
+        : '<span class="t-name">—</span>';
+      const ewTxt = ew
+        ? `<span class="cg-badge ${ew.direction === 'BULLISH' ? 'badge-cyan' : 'badge-purple'}">${escapeHtml(ew.kind === 'IMPULSE_5' ? 'EW5' : (ew.kind === 'FORMING_W5' ? 'W5' : 'ABC'))} ${escapeHtml(ew.direction)}</span>`
+        : '<span class="t-name">—</span>';
+      const confTxt = conf?.aligned
+        ? '<span class="cg-badge badge-gold">KUAT</span>'
+        : (conf ? `<span class="cg-badge badge-amber">${conf.dist_pct}%</span>` : '<span class="t-name">—</span>');
+
+      return `
+        <tr class="macro-mtf-row ${tf === activeMacroTf ? 'active-tf' : ''}" data-tf="${tf}">
+          <td><strong>${tf.toUpperCase()}</strong> <span class="t-name">(${bars.length})</span></td>
+          <td>${hmTxt}</td>
+          <td>${ewTxt}</td>
+          <td>${confTxt}</td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('.macro-mtf-row').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const nextTf = tr.dataset.tf;
+        activeMacroTf = nextTf;
+        document.querySelectorAll('.macro-tf-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === nextTf));
+        loadMacroWorkspace(sym, nextTf);
       });
     });
+  }
+
+  function renderMacroStructureDetail(suite) {
+    const box = document.getElementById('macroStructureDetail');
+    if (!box) return;
+    const hm = macroOverlays.has('harmonic') ? (suite?.harmonics?.[0] || null) : null;
+    const ew = macroOverlays.has('elliott') ? (suite?.elliott || null) : null;
+    const fmt = window.AlphaChartAnalytics?.fmtPx || (v => String(v));
+    const blocks = [];
+
+    if (hm) {
+      const lv = hm.levels || {};
+      blocks.push(`
+        <div class="ms-box">
+          <h4>📐 ${escapeHtml(hm.name)} <span class="cg-badge ${hm.direction === 'BULLISH' ? 'badge-green' : 'badge-amber'}">${escapeHtml(hm.state)} · ${hm.score}/100</span></h4>
+          <div class="ms-kv"><span class="ms-k">Zona PRZ</span><span class="ms-v">$${fmt(hm.prz?.low)} – $${fmt(hm.prz?.high)}</span></div>
+          <div class="ms-kv"><span class="ms-k">Rasio XB / BC</span><span class="ms-v">${hm.xb_ratio} / ${hm.bc_ratio}</span></div>
+          <div class="ms-kv"><span class="ms-k">Leg C TP25 / TP50</span><span class="ms-v up">$${fmt(lv.tp1)} / $${fmt(lv.tp2)}</span></div>
+          <div class="ms-kv"><span class="ms-k">Leg C TP75 / 100%</span><span class="ms-v up">$${fmt(lv.tp3)} / $${fmt(lv.tp4)}</span></div>
+          <div class="ms-kv"><span class="ms-k">Batas Invalidation (SL)</span><span class="ms-v dn">$${fmt(lv.sl)}</span></div>
+        </div>
+      `);
+    }
+    if (ew) {
+      const r = ew.ratios || {};
+      const ratStr = ew.kind === 'ABC_CORRECTION'
+        ? `Wave B Retrace: ${r.b_retrace_pct || '--'}%`
+        : `W2: ${r.w2_retrace_pct || '--'}% • W3: ${r.w3_ext_pct || '--'}% • W4: ${r.w4_retrace_pct || '--'}%`;
+      blocks.push(`
+        <div class="ms-box">
+          <h4>🌊 ${escapeHtml(ew.label)}</h4>
+          <div class="ms-kv"><span class="ms-k">Fase Aktif</span><span class="ms-v">${escapeHtml(ew.current_phase || '--')}</span></div>
+          <div class="ms-kv"><span class="ms-k">Rasio Fibonacci</span><span class="ms-v">${escapeHtml(ratStr)}</span></div>
+          ${ew.projection?.price ? `<div class="ms-kv"><span class="ms-k">${escapeHtml(ew.projection.label)}</span><span class="ms-v up">$${fmt(ew.projection.price)}</span></div>` : ''}
+          ${ew.waves?.[0]?.price ? `<div class="ms-kv"><span class="ms-k">Ref Wave (0)</span><span class="ms-v">$${fmt(ew.waves[0].price)}</span></div>` : ''}
+        </div>
+      `);
+    }
+    if (!blocks.length) {
+      box.innerHTML = `<div class="loading-cell">Belum ada pola Harmonic/Elliott terdeteksi pada timeframe ${escapeHtml(activeMacroTf.toUpperCase())}. Coba klik timeframe lain di Matriks Multi-Timeframe.</div>`;
+      return;
+    }
+    box.innerHTML = blocks.join('');
+  }
+
+  async function loadMacroWorkspace(sym = activeMacroSym, tf = activeMacroTf) {
+    activeMacroSym = String(sym || 'BTC').toUpperCase();
+    activeMacroTf = tf || '1d';
+    const overlay = document.getElementById('macroChartLoading');
+    overlay?.classList.remove('hidden');
+    macroBtTradeMarkers = [];
+
+    const asset = getMacroAsset(activeMacroSym);
+    renderMacroAssetCards();
+    renderMacroHeaderAndLevels(asset);
+
+    try {
+      macroChartData = await fetchMultiTfBars(asset, activeMacroTf);
+      if (macroChartData.levels?.entry_low && !asset.levels?.entry_low) {
+        asset.levels = macroChartData.levels;
+        renderMacroHeaderAndLevels(asset);
+      }
+      const cachedTfs = coinMultiTfCache[safeSymSlug(activeMacroSym)]?.tfs || { [activeMacroTf]: macroChartData.bars || [] };
+      renderMacroMtfMatrix(activeMacroSym, cachedTfs);
+      renderMacroAssetCards();
+      renderMacroChartView();
+    } catch (err) {
+      showToast(`Macro chart error (${activeMacroSym}): ${err.message}`, 'warn');
+    } finally {
+      overlay?.classList.add('hidden');
+    }
+  }
+
+  function renderMacroChartView() {
+    const lwWrap = document.getElementById('macroLwWrap');
+    const lwBox = document.getElementById('macroLwBox');
+    const rsiWrap = document.getElementById('macroRsiWrap');
+    const emBox = document.getElementById('macroEmbedBox');
+    const indBar = document.getElementById('macroIndBar');
+    const whStrip = document.getElementById('macroWaveHarmonicStrip');
+
+    if (activeMacroMode === 'embed' || !(macroChartData?.bars || []).length) {
+      lwWrap?.classList.add('hidden');
+      lwBox?.classList.add('hidden');
+      rsiWrap?.classList.add('hidden');
+      indBar?.classList.add('hidden');
+      whStrip?.classList.add('hidden');
+      emBox?.classList.remove('hidden');
+      const asset = getMacroAsset(activeMacroSym);
+      const tfMap = { '15m': '15', '1h': '60', '4h': '240', '1d': 'D', '1w': 'W', '1M': 'M' };
+      const theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      const tvSym = asset.tv_symbol || (activeMacroSym === 'XAUUSD' ? 'OANDA:XAUUSD' : 'BINANCE:BTCUSDT');
+      if (emBox) {
+        emBox.innerHTML = `<iframe src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSym)}&interval=${tfMap[activeMacroTf] || 'D'}&theme=${theme}&style=1&timezone=Asia%2FJakarta&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=0"></iframe>`;
+      }
+      return;
+    }
+
+    emBox?.classList.add('hidden');
+    lwWrap?.classList.remove('hidden');
+    lwBox?.classList.remove('hidden');
+    indBar?.classList.remove('hidden');
+    rsiWrap?.classList.toggle('hidden', !macroOverlays.has('rsi'));
+    renderMacroLightweightChart();
+  }
+
+  function redrawMacroSvgOverlay(barsMs = macroLastBarsMs) {
+    const svg = document.getElementById('macroOverlaySvg');
+    if (!svg || !window.AlphaChartAnalytics || !macroLwChart || !macroCandleSeries || !barsMs?.length) {
+      if (svg) svg.innerHTML = '';
+      applyWaveHarmonicBadgesAndStrip(null, macroOverlays, {
+        hBadge: 'macroHarmonicBadge', eBadge: 'macroElliottBadge', cBadge: 'macroConfluenceBadge', strip: 'macroWaveHarmonicStrip',
+      });
+      renderMacroStructureDetail(null);
+      return;
+    }
+    const suite = window.AlphaChartAnalytics.renderSvgOverlays(svg, macroLwChart, macroCandleSeries, barsMs, {
+      showHarmonic: macroOverlays.has('harmonic'),
+      showElliott: macroOverlays.has('elliott'),
+      swingStrength: 3,
+      minScore: 70,
+    });
+    applyWaveHarmonicBadgesAndStrip(suite, macroOverlays, {
+      hBadge: 'macroHarmonicBadge', eBadge: 'macroElliottBadge', cBadge: 'macroConfluenceBadge', strip: 'macroWaveHarmonicStrip',
+    });
+    renderMacroStructureDetail(suite);
+  }
+
+  function scheduleMacroSvgOverlay() {
+    if (macroPendingSvgRaf || !macroLastBarsMs.length) return;
+    macroPendingSvgRaf = requestAnimationFrame(() => {
+      macroPendingSvgRaf = null;
+      redrawMacroSvgOverlay(macroLastBarsMs);
+    });
+  }
+
+  function renderMacroLightweightChart() {
+    const box = document.getElementById('macroLwBox');
+    const rbox = document.getElementById('macroRsiBox');
+    const barsRaw = macroChartData?.bars || [];
+    const asset = getMacroAsset(activeMacroSym);
+    const lv = macroChartData?.levels || asset?.levels || {};
+    if (!window.LightweightCharts || !box || !barsRaw.length) return;
+
+    const cleanFull = [];
+    const seenAll = new Set();
+    barsRaw
+      .map(b => ({
+        time: Math.floor(Number(b.time) / 1000),
+        open: Number(b.open), high: Number(b.high), low: Number(b.low), close: Number(b.close),
+        volume: Number(b.volume || 0),
+      }))
+      .sort((a, b) => a.time - b.time)
+      .forEach(b => { if (b.time > 0 && !seenAll.has(b.time)) { seenAll.add(b.time); cleanFull.push(b); } });
+
+    if (!cleanFull.length) return;
+    const cleanBars = macroReplayActive ? cleanFull.slice(0, Math.max(10, macroReplayIndex)) : cleanFull;
+    const seen = new Set(cleanBars.map(b => b.time));
+    if (macroReplayActive) {
+      const infoEl = document.getElementById('macroRpBarInfo');
+      if (infoEl) infoEl.textContent = `Bar ${cleanBars.length} / ${cleanFull.length}`;
+    }
+
+    const pf = priceFormatFor(cleanBars[cleanBars.length - 1].close);
+    const tc = getThemeColors();
+
+    if (!macroLwChart) {
+      const { createChart, CrosshairMode, LineStyle } = window.LightweightCharts;
+      macroLwChart = createChart(box, {
+        width: box.clientWidth || 760, height: box.clientHeight || 420,
+        layout: { background: { color: tc.bg }, textColor: tc.text },
+        grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
+        crosshair: { mode: CrosshairMode.Normal },
+        rightPriceScale: { borderColor: tc.border, scaleMargins: { top: 0.1, bottom: 0.2 } },
+        timeScale: { borderColor: tc.border, timeVisible: true, secondsVisible: false },
+        localization: {
+          timeFormatter: (ts) => new Date(ts * 1000).toLocaleString('id-ID', {
+            timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+          }),
+        },
+      });
+
+      macroCandleSeries = macroLwChart.addCandlestickSeries({
+        upColor: tc.up, downColor: tc.dn, borderUpColor: tc.up, borderDownColor: tc.dn, wickUpColor: tc.up, wickDownColor: tc.dn, priceFormat: pf,
+      });
+      macroVolumeSeries = macroLwChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
+      macroLwChart.priceScale('').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
+      macroEma20Series = macroLwChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      macroEma50Series = macroLwChart.addLineSeries({ color: '#eab308', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      macroVwapSeries = macroLwChart.addLineSeries({ color: '#b794f4', lineWidth: 1.5, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      macroStSeries = macroLwChart.addLineSeries({ color: tc.up, lineWidth: 2, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+
+      macroRsiChart = createChart(rbox, {
+        width: rbox.clientWidth || 760, height: rbox.clientHeight || 120,
+        layout: { background: { color: tc.bg }, textColor: tc.text },
+        grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
+        crosshair: { mode: CrosshairMode.Normal },
+        rightPriceScale: { borderColor: tc.border, scaleMargins: { top: 0.08, bottom: 0.08 } },
+        timeScale: { borderColor: tc.border, visible: false },
+      });
+      macroRsiSeries = macroRsiChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.6, priceLineVisible: false, lastValueVisible: true });
+      macroRsiSmaSeries = macroRsiChart.addLineSeries({ color: '#eab308', lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false });
+      macroStochKSeries = macroRsiChart.addLineSeries({ color: '#22c58b', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false });
+      macroStochDSeries = macroRsiChart.addLineSeries({ color: '#ef6475', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false });
+      macroRsiSeries.createPriceLine({ price: 70, color: 'rgba(239,100,117,0.45)', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: 'OB 70' });
+      macroRsiSeries.createPriceLine({ price: 30, color: 'rgba(34,197,139,0.45)', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: 'OS 30' });
+
+      macroLwChart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+        scheduleMacroSvgOverlay();
+        if (isSyncingMacroRange || !range || !macroRsiChart) return;
+        isSyncingMacroRange = true;
+        try { macroRsiChart.timeScale().setVisibleLogicalRange(range); } catch (_) {}
+        isSyncingMacroRange = false;
+      });
+      macroRsiChart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+        if (isSyncingMacroRange || !range || !macroLwChart) return;
+        isSyncingMacroRange = true;
+        try { macroLwChart.timeScale().setVisibleLogicalRange(range); } catch (_) {}
+        isSyncingMacroRange = false;
+      });
+    } else {
+      macroCandleSeries.applyOptions({ priceFormat: pf });
+      macroEma20Series.applyOptions({ priceFormat: pf });
+      macroEma50Series.applyOptions({ priceFormat: pf });
+      macroVwapSeries.applyOptions({ priceFormat: pf });
+      macroStSeries.applyOptions({ priceFormat: pf });
+    }
+
+    macroCandleSeries.setData(cleanBars);
+    macroVolumeSeries.setData(macroOverlays.has('volume') ? cleanBars.map(b => ({
+      time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(34,197,139,0.28)' : 'rgba(239,100,117,0.28)',
+    })) : []);
+
+    macroEma20Series.setData(macroOverlays.has('ema20') ? computeEmaArray(cleanBars, 20) : []);
+    macroEma50Series.setData(macroOverlays.has('ema50') ? computeEmaArray(cleanBars, 50) : []);
+    macroVwapSeries.setData(macroOverlays.has('vwap') ? computeVWAPArray(cleanBars) : []);
+    macroStSeries.setData(macroOverlays.has('supertrend') ? computeSuperTrendArray(cleanBars, 10, 3) : []);
+
+    const rsiWrap = document.getElementById('macroRsiWrap');
+    rsiWrap?.classList.toggle('hidden', !macroOverlays.has('rsi'));
+    if (macroOverlays.has('rsi')) {
+      const ind = computeRsiAndStoch(cleanBars, 14);
+      macroRsiSeries.setData(ind.rsi);
+      macroRsiSmaSeries.setData(ind.rsiSma);
+      macroStochKSeries.setData(ind.stochK);
+      macroStochDSeries.setData(ind.stochD);
+      const lastRsi = ind.rsi[ind.rsi.length - 1]?.value ?? '--';
+      const lastSma = ind.rsiSma[ind.rsiSma.length - 1]?.value ?? '--';
+      const lastK = ind.stochK[ind.stochK.length - 1]?.value ?? '--';
+      const lastD = ind.stochD[ind.stochD.length - 1]?.value ?? '--';
+      document.getElementById('macroRsiHud').innerHTML =
+        `RSI(14): <strong class="${lastRsi >= 70 ? 'dn' : lastRsi <= 30 ? 'up' : ''}">${lastRsi}</strong> | SMA(14): <strong>${lastSma}</strong> | StochRSI K/D: <strong>${lastK}</strong> / <strong>${lastD}</strong>`;
+    }
+
+    macroPriceLines.forEach(pl => { try { macroCandleSeries.removePriceLine(pl); } catch (_) {} });
+    macroPriceLines = [];
+
+    const { LineStyle } = window.LightweightCharts;
+    if (macroOverlays.has('levels') && lv.entry_low) {
+      [
+        { price: lv.tp3, color: '#eab308', lineWidth: 1, lineStyle: LineStyle.Dotted, title: `TP3 (1:${lv.rr3})` },
+        { price: lv.tp2, color: '#22c58b', lineWidth: 2, lineStyle: LineStyle.Dashed, title: `TP2 (1:${lv.rr2})` },
+        { price: lv.tp1, color: '#22c58b', lineWidth: 1, lineStyle: LineStyle.Dashed, title: `TP1 (1:${lv.rr1})` },
+        { price: lv.entry_high, color: '#38bdf8', lineWidth: 1, lineStyle: LineStyle.Dashed, title: 'ENTRY ATAS' },
+        { price: lv.entry_low, color: '#38bdf8', lineWidth: 1, lineStyle: LineStyle.Dashed, title: 'ENTRY BAWAH' },
+        { price: lv.sl, color: '#ef6475', lineWidth: 2, lineStyle: LineStyle.Solid, title: `SL (-${lv.risk_pct}%)` },
+      ].forEach(s => { if (s.price > 0) macroPriceLines.push(macroCandleSeries.createPriceLine({ ...s, axisLabelVisible: true })); });
+    }
+
+    const markers = [];
+    if (macroOverlays.has('markers') && lv.smc) {
+      (lv.smc.ob || []).forEach(ob => {
+        const t = Math.floor(Number(ob.start_time) / 1000);
+        if (seen.has(t)) markers.push({ time: t, position: 'belowBar', color: '#b794f4', shape: 'arrowUp', text: 'OB' });
+      });
+      (lv.smc.fvg || []).forEach(fvg => {
+        const t = Math.floor(Number(fvg.start_time) / 1000);
+        if (seen.has(t)) markers.push({ time: t, position: 'belowBar', color: '#eab308', shape: 'circle', text: 'FVG' });
+      });
+    }
+    if (macroBtTradeMarkers.length) {
+      macroBtTradeMarkers.forEach(bm => { if (seen.has(bm.time)) markers.push(bm); });
+    }
+    markers.sort((a, b) => a.time - b.time);
+    macroCandleSeries.setMarkers(markers);
+
+    macroLastBarsMs = cleanBars.map(b => ({ ...b, time: b.time * 1000 }));
+    if (!macroReplayActive) {
+      macroLwChart.timeScale().fitContent();
+      if (macroRsiChart && macroOverlays.has('rsi')) macroRsiChart.timeScale().fitContent();
+    }
+    setTimeout(() => {
+      resizeCharts();
+      redrawMacroSvgOverlay(macroLastBarsMs);
+    }, 25);
+  }
+
+  function stopMacroReplay(hideBar = false) {
+    if (macroReplayTimer) { clearInterval(macroReplayTimer); macroReplayTimer = null; }
+    const playBtn = document.getElementById('macroRpPlayBtn');
+    if (playBtn) playBtn.textContent = '▶ Play';
+    if (hideBar) {
+      macroReplayActive = false;
+      document.getElementById('macroReplayBar')?.classList.add('hidden');
+    }
+  }
+
+  function toggleMacroReplayMode() {
+    const bars = macroChartData?.bars || [];
+    if (bars.length < 20) { showToast('Butuh minimal 20 candle untuk Bar Replay.', 'warn'); return; }
+    if (macroReplayActive) {
+      stopMacroReplay(true);
+      renderMacroLightweightChart();
+      return;
+    }
+    macroReplayActive = true;
+    macroReplayIndex = Math.max(15, Math.floor(bars.length * 0.55));
+    document.getElementById('macroReplayBar')?.classList.remove('hidden');
+    renderMacroLightweightChart();
+  }
+
+  function stepMacroReplay() {
+    const total = (macroChartData?.bars || []).length;
+    if (!macroReplayActive) return;
+    if (macroReplayIndex < total) {
+      macroReplayIndex++;
+      renderMacroLightweightChart();
+    } else {
+      stopMacroReplay(false);
+      showToast('Bar Replay selesai di candle terakhir.', 'ok', 2200);
+    }
+  }
+
+  // ---- BACKTEST STUDIO ----
+  function populateBacktestCoinSelect(preferredSym = null) {
+    const sel = document.getElementById('btCoinSelect');
+    if (!sel) return;
+    const seen = new Set();
+    const list = [];
+    getMacroAssets().forEach(a => {
+      const sym = String(a.symbol || '').toUpperCase();
+      if (sym && !seen.has(sym)) {
+        seen.add(sym);
+        list.push(a);
+      }
+    });
+    if (screenData) {
+      ['onchain_alpha', 'multibagger_blueprint', 'reku_overnight'].forEach(tr => {
+        (screenData[tr] || []).forEach(c => {
+          const sym = String(c.symbol || '').toUpperCase();
+          if (sym && !seen.has(sym)) {
+            seen.add(sym);
+            list.push(c);
+          }
+        });
+      });
+    }
     sel.innerHTML = list.map(c =>
       `<option value="${escapeHtml(c.symbol)}">${escapeHtml(c.symbol)} — ${escapeHtml(c.name || c.coin_type || '')}</option>`
     ).join('');
-    if (activeCoin && seen.has(String(activeCoin.symbol || '').toUpperCase())) {
-      sel.value = activeCoin.symbol;
+    const target = preferredSym || (activeWorkspace === 'macro' ? activeMacroSym : activeCoin?.symbol);
+    if (target && seen.has(String(target).toUpperCase())) {
+      sel.value = String(target).toUpperCase();
     }
   }
 
   function findCoinBySymbol(sym) {
-    if (!screenData) return activeCoin;
     const up = String(sym || '').toUpperCase();
+    const macroHit = getMacroAssets().find(a => String(a.symbol || '').toUpperCase() === up);
+    if (macroHit) return macroHit;
+    if (!screenData) return activeCoin;
     for (const tr of ['onchain_alpha', 'multibagger_blueprint', 'reku_overnight']) {
       const hit = (screenData[tr] || []).find(c => String(c.symbol || '').toUpperCase() === up);
       if (hit) return hit;
@@ -1518,16 +2105,25 @@
               { time: Math.floor(tr.exitTime / 1000), position: 'aboveBar', color: tr.pnlIdr >= 0 ? '#22c58b' : '#ef6475', shape: 'arrowDown', text: `EXIT ${tr.pnlPct >= 0 ? '+' : ''}${tr.pnlPct}%` },
             ];
             document.getElementById('backtestModal').classList.add('hidden');
-            if (!activeCoin || String(activeCoin.symbol).toUpperCase() !== String(coin.symbol).toUpperCase()) {
-              await selectCoin(coin);
+            if (coin.track === 'macro' || activeWorkspace === 'macro' && (coin.symbol === 'BTC' || coin.symbol === 'XAUUSD')) {
+              if (activeWorkspace !== 'macro') switchWorkspace('macro');
+              const tfApply = ['1h', '4h', '1d', '1w', '1M'].includes(usedTf) ? usedTf : activeMacroTf;
+              document.querySelectorAll('.macro-tf-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === tfApply));
+              await loadMacroWorkspace(coin.symbol, tfApply);
+              macroBtTradeMarkers = newMarkers;
+              renderMacroLightweightChart();
+            } else {
+              if (!activeCoin || String(activeCoin.symbol).toUpperCase() !== String(coin.symbol).toUpperCase()) {
+                await selectCoin(coin);
+              }
+              if (activeTf !== usedTf && ['1h', '4h', '1d', '1w', '1M'].includes(usedTf)) {
+                activeTf = usedTf;
+                document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === activeTf));
+                await loadChartForCoin(coin, activeTf);
+              }
+              btTradeMarkers = newMarkers;
+              renderLightweightChart();
             }
-            if (activeTf !== usedTf && ['1h', '4h', '1d', '1w', '1M'].includes(usedTf)) {
-              activeTf = usedTf;
-              document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === activeTf));
-              await loadChartForCoin(coin, activeTf);
-            }
-            btTradeMarkers = newMarkers;
-            renderLightweightChart();
             showToast(`Sorot Trade #${tr.id} (${tr.note}) di chart`, 'ok', 2400);
           });
         });
@@ -1539,11 +2135,12 @@
     }
   }
 
-  function openBacktestStudio() {
-    populateBacktestCoinSelect();
+  function openBacktestStudio(overrideSym = null, overrideTf = null) {
+    populateBacktestCoinSelect(overrideSym);
     const tfSel = document.getElementById('btTfSelect');
-    if (tfSel && ['1h', '4h', '1d', '1w', '1M'].includes(activeTf)) {
-      tfSel.value = activeTf;
+    const chosenTf = overrideTf || (activeWorkspace === 'macro' ? activeMacroTf : activeTf);
+    if (tfSel && ['1h', '4h', '1d', '1w', '1M'].includes(chosenTf)) {
+      tfSel.value = chosenTf;
     }
     document.getElementById('backtestModal')?.classList.remove('hidden');
     setTimeout(() => runBacktestUI(), 40);
@@ -2307,6 +2904,11 @@
         card.classList.remove('chart-fullscreen');
         setTimeout(resizeCharts, 40);
       }
+      const mCard = document.getElementById('macroChartCardEl');
+      if (mCard?.classList.contains('chart-fullscreen')) {
+        mCard.classList.remove('chart-fullscreen');
+        setTimeout(resizeCharts, 40);
+      }
     }
   });
 
@@ -2384,10 +2986,76 @@
   }));
 
   // Replay, Backtest & Chart Tools
-  document.getElementById('btnOpenBacktest')?.addEventListener('click', openBacktestStudio);
+  document.getElementById('btnOpenBacktest')?.addEventListener('click', () => openBacktestStudio());
   document.getElementById('closeBacktestModalBtn')?.addEventListener('click', () => document.getElementById('backtestModal')?.classList.add('hidden'));
   document.getElementById('btRunBtn')?.addEventListener('click', runBacktestUI);
   document.getElementById('btExportCsvBtn')?.addEventListener('click', exportBacktestCsv);
+
+  // Macro BTC & XAUUSD Event Bindings
+  document.querySelectorAll('.macro-asset-card[data-macro-sym]').forEach(btn => btn.addEventListener('click', () => {
+    stopMacroReplay(true);
+    loadMacroWorkspace(btn.dataset.macroSym, activeMacroTf);
+  }));
+  document.querySelectorAll('.macro-mode-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.macro-mode-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeMacroMode = b.dataset.mode;
+    renderMacroChartView();
+  }));
+  document.querySelectorAll('.macro-tf-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.macro-tf-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    activeMacroTf = b.dataset.tf;
+    loadMacroWorkspace(activeMacroSym, activeMacroTf);
+  }));
+  document.querySelectorAll('.macro-ind-btn[data-ind]').forEach(b => b.addEventListener('click', () => {
+    const ind = b.dataset.ind;
+    if (macroOverlays.has(ind)) { macroOverlays.delete(ind); b.classList.remove('active'); }
+    else { macroOverlays.add(ind); b.classList.add('active'); }
+    renderMacroLightweightChart();
+  }));
+  document.getElementById('btnMacroBacktest')?.addEventListener('click', () => openBacktestStudio(activeMacroSym, activeMacroTf));
+  document.getElementById('btnMacroReplay')?.addEventListener('click', toggleMacroReplayMode);
+  document.getElementById('macroRpExitBtn')?.addEventListener('click', () => { stopMacroReplay(true); renderMacroLightweightChart(); });
+  document.getElementById('macroRpResetBtn')?.addEventListener('click', () => {
+    stopMacroReplay(false);
+    const total = (macroChartData?.bars || []).length;
+    macroReplayIndex = Math.max(15, Math.floor(total * 0.55));
+    renderMacroLightweightChart();
+  });
+  document.getElementById('macroRpStepBtn')?.addEventListener('click', () => { stopMacroReplay(false); stepMacroReplay(); });
+  document.getElementById('macroRpPlayBtn')?.addEventListener('click', ev => {
+    if (macroReplayTimer) { stopMacroReplay(false); return; }
+    ev.target.textContent = '⏸ Pause';
+    const ms = Number(document.getElementById('macroRpSpeedSelect')?.value || 400);
+    macroReplayTimer = setInterval(stepMacroReplay, ms);
+  });
+  document.getElementById('btnMacroFullscreen')?.addEventListener('click', () => {
+    document.getElementById('macroChartCardEl')?.classList.toggle('chart-fullscreen');
+    setTimeout(resizeCharts, 40);
+  });
+  document.getElementById('btnMacroScreenshot')?.addEventListener('click', async () => {
+    if (!macroLwChart || typeof macroLwChart.takeScreenshot !== 'function') {
+      showToast('Screenshot hanya tersedia di mode TV + Sinyal.', 'warn');
+      return;
+    }
+    try {
+      const canvas = macroLwChart.takeScreenshot();
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('📸 Screenshot chart disalin ke Clipboard!', 'ok');
+      } else {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `alphatoken-${activeMacroSym}.png`;
+        a.click();
+        showToast('📸 Screenshot chart diunduh sebagai PNG.', 'ok');
+      }
+    } catch (_) {
+      showToast('Gagal mengambil screenshot chart.', 'warn');
+    }
+  });
   document.getElementById('btnReplayToggle').addEventListener('click', toggleReplayMode);
   document.getElementById('rpExitBtn').addEventListener('click', () => { stopReplay(true); renderLightweightChart(); });
   document.getElementById('rpResetBtn').addEventListener('click', () => {

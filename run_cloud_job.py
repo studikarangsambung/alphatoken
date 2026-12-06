@@ -95,7 +95,12 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: d
     # Collect unique coins from screening tracks + majors (BTC/ETH/SOL) + tracked multibaggers + 09:00 ledger
     targets: list[dict] = []
     seen = set()
-    for major_sym, major_name, major_id in [("BTC", "Bitcoin", "bitcoin"), ("ETH", "Ethereum", "ethereum"), ("SOL", "Solana", "solana")]:
+    for major_sym, major_name, major_id in [
+        ("BTC", "Bitcoin (BTC/USD)", "bitcoin"),
+        ("XAUUSD", "Gold Spot / COMEX (XAU/USD)", ""),
+        ("ETH", "Ethereum", "ethereum"),
+        ("SOL", "Solana", "solana"),
+    ]:
         seen.add(major_sym)
         targets.append({"symbol": major_sym, "name": major_name, "address": "", "chain": "cex", "cg_id": major_id, "levels": {}})
 
@@ -152,17 +157,40 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: d
             })
 
     charts_bundle = {}
+    chart_multi_by_sym = {}
     social_bundle = {}
     charts_dir = os.path.join(DOCS_DATA_DIR, "charts")
     os.makedirs(charts_dir, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         for sym, chart_1h_entry, chart_multi_entry, social_entry in pool.map(_fetch_coin_bundle, targets):
             charts_bundle[sym] = chart_1h_entry
-            slug = _safe_sym_slug(sym)
-            with open(os.path.join(charts_dir, f"{slug}.json"), "w", encoding="utf-8") as cf:
-                json.dump(chart_multi_entry, cf, ensure_ascii=False)
+            chart_multi_by_sym[sym] = chart_multi_entry
             if social_entry is not None:
                 social_bundle[sym] = social_entry
+
+    # Build dedicated BTC & XAUUSD macro snapshots + attach structured levels to chart JSONs
+    reku_map, live_usdt_idr = se.fetch_reku_prices()
+    usdt_idr = float(screen_payload.get("usdt_idr") or live_usdt_idr or 16800.0)
+    macro_assets = []
+    for macro_sym in ("BTC", "XAUUSD"):
+        m_entry = chart_multi_by_sym.get(macro_sym) or {"symbol": macro_sym, "levels": {}, "tfs": {}}
+        rec = se.build_macro_asset_record(macro_sym, m_entry.get("tfs") or {}, usdt_idr, reku_map)
+        macro_assets.append(rec)
+        if not m_entry.get("levels"):
+            m_entry["levels"] = rec.get("levels") or {}
+        if macro_sym in charts_bundle and not charts_bundle[macro_sym].get("levels"):
+            charts_bundle[macro_sym]["levels"] = rec.get("levels") or {}
+    screen_payload["macro_assets"] = macro_assets
+
+    for sym, chart_multi_entry in chart_multi_by_sym.items():
+        slug = _safe_sym_slug(sym)
+        with open(os.path.join(charts_dir, f"{slug}.json"), "w", encoding="utf-8") as cf:
+            json.dump(chart_multi_entry, cf, ensure_ascii=False)
+
+    with open(os.path.join(DOCS_DATA_DIR, "screen.json"), "w", encoding="utf-8") as f:
+        json.dump(screen_payload, f, indent=2, ensure_ascii=False)
+    with open(SCREEN_PATH, "w", encoding="utf-8") as f:
+        json.dump(screen_payload, f, indent=2, ensure_ascii=False)
 
     with open(os.path.join(DOCS_DATA_DIR, "charts_1h.json"), "w", encoding="utf-8") as f:
         json.dump(charts_bundle, f, ensure_ascii=False)
