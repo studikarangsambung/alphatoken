@@ -40,6 +40,7 @@
   let staticChartsBundle = null;
   let staticSocialBundle = null;
   const socialCacheBySym = {};
+  const coinMultiTfCache = {};
 
   // Chart & Sub-Pane Instances
   let lwChart = null;
@@ -50,6 +51,14 @@
   let vwapSeries = null;
   let stSeries = null;
   let priceLines = [];
+  let lastCleanBars = [];
+  let pendingSvgRaf = null;
+
+  // Backtest Studio State
+  let btChart = null;
+  let btEquitySeries = null;
+  let btLastResult = null;
+  let btTradeMarkers = [];
 
   let rsiChart = null;
   let rsiSeries = null;
@@ -58,7 +67,7 @@
   let stochDSeries = null;
   let isSyncingRange = false;
 
-  const activeOverlays = new Set(['ema20', 'ema50', 'vwap', 'supertrend', 'harmonic', 'rsi', 'levels', 'markers']);
+  const activeOverlays = new Set(['ema20', 'ema50', 'vwap', 'supertrend', 'harmonic', 'elliott', 'rsi', 'levels', 'markers']);
 
   // Bar Replay State
   let replayActive = false;
@@ -109,6 +118,15 @@
         timeScale: { borderColor: c.border },
       });
     }
+    if (btChart) {
+      btChart.applyOptions({
+        layout: { background: { color: c.bg }, textColor: c.text },
+        grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+        rightPriceScale: { borderColor: c.border },
+        timeScale: { borderColor: c.border },
+      });
+    }
+    scheduleSvgOverlay();
   }
 
   function initTheme() {
@@ -453,6 +471,11 @@
     if (rsiChart && rbox && rbox.clientWidth > 0) {
       rsiChart.applyOptions({ width: rbox.clientWidth, height: rbox.clientHeight });
     }
+    const btBox = document.getElementById('btEquityChart');
+    if (btChart && btBox && btBox.clientWidth > 0) {
+      btChart.applyOptions({ width: btBox.clientWidth, height: btBox.clientHeight });
+    }
+    scheduleSvgOverlay();
   }
 
   // ---- DATA LOADERS ----
@@ -464,6 +487,7 @@
       if (IS_STATIC_CLOUD && force) {
         staticChartsBundle = null;
         staticSocialBundle = null;
+        Object.keys(coinMultiTfCache).forEach(k => delete coinMultiTfCache[k]);
       }
       if (IS_STATIC_CLOUD) {
         screenData = await fetchStaticJson('screen.json');
@@ -899,65 +923,40 @@
     return { rsi: rsiArr, rsiSma, stochK, stochD };
   }
 
-  function detectHarmonicPRZ(bars) {
-    if (bars.length < 30) return null;
-    const pivots = [];
-    const look = 3;
-    for (let i = look; i < bars.length - look; i++) {
-      let isHigh = true, isLow = true;
-      for (let j = i - look; j <= i + look; j++) {
-        if (j === i) continue;
-        if (bars[j].high >= bars[i].high) isHigh = false;
-        if (bars[j].low <= bars[i].low) isLow = false;
-      }
-      if (isHigh) pivots.push({ idx: i, time: bars[i].time, price: bars[i].high, kind: 'H' });
-      else if (isLow) pivots.push({ idx: i, time: bars[i].time, price: bars[i].low, kind: 'L' });
-    }
-    // Compress consecutive same-kind pivots
-    const zig = [];
-    for (const pv of pivots) {
-      if (!zig.length || zig[zig.length - 1].kind !== pv.kind) {
-        zig.push(pv);
-      } else if ((pv.kind === 'H' && pv.price > zig[zig.length - 1].price) || (pv.kind === 'L' && pv.price < zig[zig.length - 1].price)) {
-        zig[zig.length - 1] = pv;
-      }
-    }
-    if (zig.length < 4) return null;
-    const [X, A, B, C] = zig.slice(-4);
-    const xa = Math.abs(A.price - X.price);
-    if (xa <= 0) return null;
-    const isBull = X.kind === 'L' && A.kind === 'H' && B.kind === 'L' && C.kind === 'H';
-    const isBear = X.kind === 'H' && A.kind === 'L' && B.kind === 'H' && C.kind === 'L';
-    if (!isBull && !isBear) return null;
-
-    const abRetrace = Math.abs(A.price - B.price) / xa;
-    let name = 'Bat PRZ (0.886)', ratio = 0.886;
-    if (abRetrace >= 0.58 && abRetrace <= 0.72) { name = 'Gartley PRZ (0.786)'; ratio = 0.786; }
-    else if (abRetrace > 0.72 && abRetrace <= 0.86) { name = 'Butterfly PRZ (1.272)'; ratio = 1.272; }
-    else if (abRetrace < 0.45) { name = 'Crab PRZ (1.618)'; ratio = 1.618; }
-
-    const prz = isBull ? A.price - xa * ratio : A.price + xa * ratio;
-    if (prz <= 0) return null;
-    return {
-      name: `${isBull ? 'Bullish' : 'Bearish'} ${name}`,
-      bias: isBull ? 'BULL' : 'BEAR',
-      prz,
-      points: [
-        { ...X, label: 'X' }, { ...A, label: 'A' }, { ...B, label: 'B' }, { ...C, label: 'C' }
-      ],
-    };
+  function safeSymSlug(symbol) {
+    return String(symbol || 'TOKEN').toUpperCase().replace(/[^A-Za-z0-9_-]/g, '_') || 'TOKEN';
   }
 
   function aggregateBars(barsRaw, tf) {
-    if (!barsRaw.length || tf === '1h' || tf === '15m') return barsRaw;
-    const bucketSec = tf === '4h' ? 14400 : 86400;
+    if (!Array.isArray(barsRaw) || !barsRaw.length || tf === '1h' || tf === '15m') return barsRaw || [];
     const map = new Map();
     for (const b of barsRaw) {
-      const tSec = Math.floor(Number(b.time) / 1000);
-      const bucketMs = Math.floor(tSec / bucketSec) * bucketSec * 1000;
+      const ms = Number(b.time);
+      if (!Number.isFinite(ms)) continue;
+      let bucketMs;
+      if (tf === '4h') {
+        bucketMs = Math.floor(ms / 14400000) * 14400000;
+      } else if (tf === '1d') {
+        bucketMs = Math.floor(ms / 86400000) * 86400000;
+      } else if (tf === '1w') {
+        const d = new Date(ms);
+        const day = d.getUTCDay(); // 0=Sun..6=Sat
+        const diffToMon = (day + 6) % 7;
+        const mon = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - diffToMon);
+        bucketMs = mon;
+      } else if (tf === '1M') {
+        const d = new Date(ms);
+        bucketMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+      } else {
+        bucketMs = ms;
+      }
       const cur = map.get(bucketMs);
       if (!cur) {
-        map.set(bucketMs, { time: bucketMs, open: Number(b.open), high: Number(b.high), low: Number(b.low), close: Number(b.close), volume: Number(b.volume || 0) });
+        map.set(bucketMs, {
+          time: bucketMs,
+          open: Number(b.open), high: Number(b.high), low: Number(b.low), close: Number(b.close),
+          volume: Number(b.volume || 0),
+        });
       } else {
         cur.high = Math.max(cur.high, Number(b.high));
         cur.low = Math.min(cur.low, Number(b.low));
@@ -968,41 +967,82 @@
     return [...map.values()].sort((a, b) => a.time - b.time);
   }
 
+  async function fetchMultiTfBars(coin, tf) {
+    const slug = safeSymSlug(coin.symbol);
+    if (!IS_STATIC_CLOUD) {
+      const qs = new URLSearchParams({
+        tf, address: coin.address || '', chain: coin.chain || 'sol',
+        id: coin.id || '', reku_mid: coin.reku?.mid ? String(coin.reku.mid) : '',
+      });
+      const resp = await fetch(`/api/chart/${encodeURIComponent(coin.track)}/${encodeURIComponent(coin.symbol)}?${qs}`);
+      const json = await resp.json();
+      if (!json.ok) throw new Error(json.error);
+      return json.data;
+    }
+
+    // 1. Check per-coin Multi-TF static JSON cache (`data/charts/{SLUG}.json`)
+    if (!coinMultiTfCache[slug]) {
+      try {
+        coinMultiTfCache[slug] = await fetchStaticJson(`charts/${slug}.json`);
+      } catch (_) {
+        coinMultiTfCache[slug] = { symbol: coin.symbol, levels: coin.levels || {}, tfs: {} };
+      }
+    }
+    const cached = coinMultiTfCache[slug];
+    if (cached?.tfs && Array.isArray(cached.tfs[tf]) && cached.tfs[tf].length) {
+      return { symbol: coin.symbol, timeframe: tf, bars: cached.tfs[tf], levels: cached.levels || coin.levels || {} };
+    }
+
+    // 2. Live GeckoTerminal client-side fallback for dynamically searched DEX coins
+    if (coin.pool_address && coin.chain) {
+      try {
+        const gtNet = coin.chain === 'base' ? 'base' : (coin.chain === 'sol' ? 'solana' : coin.chain);
+        const wantDay = (tf === '1d' || tf === '1w' || tf === '1M');
+        const gtGran = wantDay ? 'day' : 'hour';
+        const gtLimit = wantDay ? 365 : 240;
+        const gtR = await fetch(`https://api.geckoterminal.com/api/v2/networks/${gtNet}/pools/${encodeURIComponent(coin.pool_address)}/ohlcv/${gtGran}?limit=${gtLimit}`);
+        if (gtR.ok) {
+          const gtJ = await gtR.json();
+          const list = gtJ?.data?.attributes?.ohlcv_list || [];
+          const liveBars = list.map(x => ({
+            time: Number(x[0]) * 1000, open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]), volume: Number(x[5] || 0),
+          })).sort((a, b) => a.time - b.time);
+          if (liveBars.length) {
+            cached.tfs = cached.tfs || {};
+            if (wantDay) {
+              cached.tfs['1d'] = liveBars;
+              cached.tfs['1w'] = aggregateBars(liveBars, '1w');
+              cached.tfs['1M'] = aggregateBars(liveBars, '1M');
+            } else {
+              cached.tfs['1h'] = liveBars;
+              cached.tfs['4h'] = aggregateBars(liveBars, '4h');
+            }
+            const outBars = cached.tfs[tf] || aggregateBars(liveBars, tf);
+            if (outBars.length) {
+              return { symbol: coin.symbol, timeframe: tf, bars: outBars, levels: cached.levels || coin.levels || {} };
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 3. Fallback to compact `charts_1h.json` bundle + client-side aggregation
+    if (!staticChartsBundle) {
+      try { staticChartsBundle = await fetchStaticJson('charts_1h.json'); } catch (_) { staticChartsBundle = {}; }
+    }
+    const base = staticChartsBundle[coin.symbol] || { bars: [], levels: coin.levels || {} };
+    const srcBars = (base.bars && base.bars.length) ? base.bars : (cached?.tfs?.['1d'] || cached?.tfs?.['1h'] || []);
+    const aggBars = aggregateBars(srcBars, tf);
+    return { ...base, timeframe: tf, bars: aggBars };
+  }
+
   // ---- CHART LOADER & RENDERER ----
   async function loadChartForCoin(coin, tf) {
     const overlay = document.getElementById('chartLoadingOverlay');
     overlay.classList.remove('hidden');
+    btTradeMarkers = [];
     try {
-      if (IS_STATIC_CLOUD) {
-        if (!staticChartsBundle) staticChartsBundle = await fetchStaticJson('charts_1h.json');
-        let base = staticChartsBundle[coin.symbol] || { bars: [], levels: coin.levels || {} };
-        if ((!base.bars || !base.bars.length) && coin.pool_address && coin.chain) {
-          try {
-            const gtNet = coin.chain === 'sol' ? 'solana' : coin.chain;
-            const gtR = await fetch(`https://api.geckoterminal.com/api/v2/networks/${gtNet}/pools/${encodeURIComponent(coin.pool_address)}/ohlcv/hour?limit=72`);
-            if (gtR.ok) {
-              const gtJ = await gtR.json();
-              const list = gtJ?.data?.attributes?.ohlcv_list || [];
-              const liveBars = list.map(x => ({
-                time: Number(x[0]) * 1000, open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]), volume: Number(x[5] || 0),
-              })).sort((a, b) => a.time - b.time);
-              if (liveBars.length) base = { bars: liveBars, levels: coin.levels || {} };
-            }
-          } catch (_) {}
-        }
-        const aggBars = (tf === '4h' || tf === '1d') ? aggregateBars(base.bars || [], tf) : (base.bars || []);
-        activeChartData = { ...base, timeframe: tf, bars: aggBars };
-      } else {
-        const qs = new URLSearchParams({
-          tf, address: coin.address || '', chain: coin.chain || 'sol',
-          id: coin.id || '', reku_mid: coin.reku?.mid ? String(coin.reku.mid) : '',
-        });
-        const resp = await fetch(`/api/chart/${encodeURIComponent(coin.track)}/${encodeURIComponent(coin.symbol)}?${qs}`);
-        const json = await resp.json();
-        if (!json.ok) throw new Error(json.error);
-        activeChartData = json.data;
-      }
-
+      activeChartData = await fetchMultiTfBars(coin, tf);
       if (activeChartData.levels?.entry_low) {
         coin.levels = activeChartData.levels;
         renderLevelsAndCalc(coin, activeChartData.levels);
@@ -1016,21 +1056,26 @@
   }
 
   function renderActiveChartView() {
+    const lwWrap = document.querySelector('.lw-canvas-wrap');
     const lwBox = document.getElementById('tvLightweightBox');
     const rsiWrap = document.getElementById('tvRsiWrap');
     const emBox = document.getElementById('tvEmbedBox');
     const indBar = document.getElementById('indBar');
+    const whStrip = document.getElementById('waveHarmonicStrip');
 
     if (activeChartMode === 'embed' || !(activeChartData?.bars || []).length) {
+      lwWrap?.classList.add('hidden');
       lwBox.classList.add('hidden');
       rsiWrap.classList.add('hidden');
       indBar.classList.add('hidden');
+      whStrip?.classList.add('hidden');
       emBox.classList.remove('hidden');
       renderEmbedWidget();
       return;
     }
 
     emBox.classList.add('hidden');
+    lwWrap?.classList.remove('hidden');
     lwBox.classList.remove('hidden');
     indBar.classList.remove('hidden');
     rsiWrap.classList.toggle('hidden', !activeOverlays.has('rsi'));
@@ -1046,7 +1091,7 @@
       emBox.innerHTML = `<iframe src="https://dexscreener.com/${chainSlug}/${encodeURIComponent(activeCoin.address)}?embed=1&theme=${theme}&trades=0&info=0"></iframe>`;
       return;
     }
-    const tfMap = { '15m': '15', '1h': '60', '4h': '240', '1d': 'D' };
+    const tfMap = { '15m': '15', '1h': '60', '4h': '240', '1d': 'D', '1w': 'W', '1M': 'M' };
     const tvSym = `BINANCE:${activeCoin.symbol}USDT`;
     const tvUrl = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSym)}&interval=${tfMap[activeTf] || '60'}&theme=${theme}&style=1&timezone=Asia%2FJakarta&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1`;
     emBox.innerHTML = `<iframe src="${tvUrl}"></iframe>`;
@@ -1125,6 +1170,7 @@
       rsiSeries.createPriceLine({ price: 30, color: 'rgba(34,197,139,0.45)', lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: 'OS 30' });
 
       lwChart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+        scheduleSvgOverlay();
         if (isSyncingRange || !range || !rsiChart) return;
         isSyncingRange = true;
         try { rsiChart.timeScale().setVisibleLogicalRange(range); } catch (_) {}
@@ -1190,7 +1236,7 @@
       specs.forEach(s => { if (s.price > 0) priceLines.push(candleSeries.createPriceLine({ ...s, axisLabelVisible: true })); });
     }
 
-    // Markers (SMC OB/FVG + Harmonic XABCD)
+    // Markers (SMC OB/FVG + Backtest Trade Markers)
     const markers = [];
     if (activeOverlays.has('markers') && lv.smc) {
       (lv.smc.ob || []).forEach(ob => {
@@ -1202,38 +1248,332 @@
         if (seen.has(t)) markers.push({ time: t, position: 'belowBar', color: '#eab308', shape: 'circle', text: 'FVG' });
       });
     }
-
-    const hBadge = document.getElementById('selHarmonicBadge');
-    const harmonic = activeOverlays.has('harmonic') ? detectHarmonicPRZ(cleanBars) : null;
-    if (harmonic) {
-      hBadge.textContent = harmonic.name;
-      hBadge.className = `cg-badge ${harmonic.bias === 'BULL' ? 'badge-green' : 'badge-amber'}`;
-      priceLines.push(candleSeries.createPriceLine({
-        price: harmonic.prz, color: '#b794f4', lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: harmonic.name,
-      }));
-      harmonic.points.forEach(pt => {
-        if (seen.has(pt.time)) {
-          markers.push({
-            time: pt.time,
-            position: pt.kind === 'H' ? 'aboveBar' : 'belowBar',
-            color: '#b794f4',
-            shape: 'circle',
-            text: pt.label,
-          });
-        }
-      });
-    } else {
-      hBadge.classList.add('hidden');
+    if (btTradeMarkers.length) {
+      btTradeMarkers.forEach(bm => { if (seen.has(bm.time)) markers.push(bm); });
     }
 
     markers.sort((a, b) => a.time - b.time);
     candleSeries.setMarkers(markers);
 
+    lastCleanBars = cleanBars.map(b => ({ ...b, time: b.time * 1000 }));
+
     if (!replayActive) {
       lwChart.timeScale().fitContent();
       if (rsiChart && activeOverlays.has('rsi')) rsiChart.timeScale().fitContent();
     }
-    setTimeout(resizeCharts, 20);
+    setTimeout(() => {
+      resizeCharts();
+      redrawSvgOverlay(lastCleanBars);
+    }, 25);
+  }
+
+  function scheduleSvgOverlay() {
+    if (pendingSvgRaf || !lastCleanBars.length) return;
+    pendingSvgRaf = requestAnimationFrame(() => {
+      pendingSvgRaf = null;
+      redrawSvgOverlay(lastCleanBars);
+    });
+  }
+
+  function updateWaveHarmonicUi(suite) {
+    const hBadge = document.getElementById('selHarmonicBadge');
+    const eBadge = document.getElementById('selElliottBadge');
+    const cBadge = document.getElementById('selConfluenceBadge');
+    const strip = document.getElementById('waveHarmonicStrip');
+
+    const hm = activeOverlays.has('harmonic') ? (suite?.harmonics?.[0] || null) : null;
+    const ew = activeOverlays.has('elliott') ? (suite?.elliott || null) : null;
+    const conf = (hm && ew) ? (suite?.confluence || null) : null;
+
+    if (hBadge) {
+      if (hm) {
+        hBadge.textContent = `${hm.direction === 'BULLISH' ? '▲' : '▼'} ${hm.name} [${hm.state}] · ${hm.score}`;
+        hBadge.className = `cg-badge ${hm.direction === 'BULLISH' ? 'badge-green' : 'badge-amber'}`;
+      } else {
+        hBadge.classList.add('hidden');
+      }
+    }
+
+    if (eBadge) {
+      if (ew) {
+        eBadge.textContent = `${ew.code} ${ew.direction}`;
+        eBadge.className = `cg-badge ${ew.direction === 'BULLISH' ? 'badge-cyan' : 'badge-purple'}`;
+      } else {
+        eBadge.classList.add('hidden');
+      }
+    }
+
+    if (cBadge) {
+      if (conf?.aligned) {
+        cBadge.textContent = conf.label;
+        cBadge.className = 'cg-badge badge-gold';
+      } else {
+        cBadge.classList.add('hidden');
+      }
+    }
+
+    if (!strip) return;
+    const pills = [];
+    const fmt = window.AlphaChartAnalytics?.fmtPx || (v => String(v));
+    if (hm) {
+      const lv = hm.levels || {};
+      pills.push(`
+        <div class="wh-pill">
+          <strong>📐 Harmonic ${escapeHtml(hm.name)}</strong>
+          <span>• ${escapeHtml(hm.state)} (${hm.score}/100)</span>
+          ${hm.prz_low ? `<span>• PRZ: <b>${fmt(hm.prz_low)}–${fmt(hm.prz_high)}</b></span>` : ''}
+          ${lv.tp2 ? `<span>• TP 50%: <b class="up">${fmt(lv.tp2)}</b></span>` : ''}
+          ${lv.sl ? `<span>• SL: <b class="dn">${fmt(lv.sl)}</b></span>` : ''}
+        </div>
+      `);
+    }
+    if (ew) {
+      pills.push(`
+        <div class="wh-pill">
+          <strong>🌊 ${escapeHtml(ew.label)}</strong>
+          <span>• ${escapeHtml(ew.rule_note || '')}</span>
+          ${ew.target?.price ? `<span>• ${escapeHtml(ew.target.label)}: <b>${fmt(ew.target.price)}</b></span>` : ''}
+          ${ew.invalidation ? `<span>• Invalidasi: <b class="dn">${fmt(ew.invalidation)}</b></span>` : ''}
+        </div>
+      `);
+    }
+    if (conf?.aligned) {
+      pills.push(`<div class="wh-pill"><strong>🎯 Confluence Aktif</strong> <span>${escapeHtml(conf.label)}</span></div>`);
+    }
+
+    if (pills.length) {
+      strip.innerHTML = pills.join('');
+      strip.classList.remove('hidden');
+    } else {
+      strip.innerHTML = '';
+      strip.classList.add('hidden');
+    }
+  }
+
+  function redrawSvgOverlay(barsMs = lastCleanBars) {
+    const svg = document.getElementById('chartOverlaySvg');
+    if (!svg || !window.AlphaChartAnalytics || !lwChart || !candleSeries || !barsMs?.length) {
+      if (svg) svg.innerHTML = '';
+      updateWaveHarmonicUi(null);
+      return;
+    }
+    const suite = window.AlphaChartAnalytics.renderSvgOverlays(svg, lwChart, candleSeries, barsMs, {
+      showHarmonic: activeOverlays.has('harmonic'),
+      showElliott: activeOverlays.has('elliott'),
+      swingStrength: 3,
+      minScore: 70,
+    });
+    updateWaveHarmonicUi(suite);
+  }
+
+  // ---- BACKTEST STUDIO ----
+  function populateBacktestCoinSelect() {
+    const sel = document.getElementById('btCoinSelect');
+    if (!sel || !screenData) return;
+    const seen = new Set();
+    const list = [];
+    ['onchain_alpha', 'multibagger_blueprint', 'reku_overnight'].forEach(tr => {
+      (screenData[tr] || []).forEach(c => {
+        const sym = String(c.symbol || '').toUpperCase();
+        if (sym && !seen.has(sym)) {
+          seen.add(sym);
+          list.push(c);
+        }
+      });
+    });
+    sel.innerHTML = list.map(c =>
+      `<option value="${escapeHtml(c.symbol)}">${escapeHtml(c.symbol)} — ${escapeHtml(c.name || c.coin_type || '')}</option>`
+    ).join('');
+    if (activeCoin && seen.has(String(activeCoin.symbol || '').toUpperCase())) {
+      sel.value = activeCoin.symbol;
+    }
+  }
+
+  function findCoinBySymbol(sym) {
+    if (!screenData) return activeCoin;
+    const up = String(sym || '').toUpperCase();
+    for (const tr of ['onchain_alpha', 'multibagger_blueprint', 'reku_overnight']) {
+      const hit = (screenData[tr] || []).find(c => String(c.symbol || '').toUpperCase() === up);
+      if (hit) return hit;
+    }
+    return activeCoin;
+  }
+
+  function renderBacktestEquityChart(equityCurve) {
+    const box = document.getElementById('btEquityChart');
+    if (!box || !window.LightweightCharts) return;
+    const tc = getThemeColors();
+    if (!btChart) {
+      btChart = window.LightweightCharts.createChart(box, {
+        width: box.clientWidth || 720,
+        height: box.clientHeight || 200,
+        layout: { background: { color: tc.bg }, textColor: tc.text },
+        grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
+        rightPriceScale: { borderColor: tc.border },
+        timeScale: { borderColor: tc.border, timeVisible: true },
+        localization: {
+          priceFormatter: v => fmtIdr(v),
+        },
+      });
+      btEquitySeries = btChart.addAreaSeries({
+        lineColor: '#38bdf8',
+        topColor: 'rgba(56, 189, 248, 0.35)',
+        bottomColor: 'rgba(56, 189, 248, 0.02)',
+        lineWidth: 2,
+      });
+    } else {
+      btChart.applyOptions({ width: box.clientWidth || 720, height: box.clientHeight || 200 });
+    }
+    const dedup = new Map();
+    (equityCurve || []).forEach(p => dedup.set(Number(p.time), Number(p.value)));
+    const cleanEq = [...dedup.entries()].sort((a, b) => a[0] - b[0]).map(([time, value]) => ({ time, value }));
+    btEquitySeries.setData(cleanEq);
+    btChart.timeScale().fitContent();
+  }
+
+  async function runBacktestUI() {
+    const runBtn = document.getElementById('btRunBtn');
+    const tbody = document.getElementById('btTradesBody');
+    if (!window.AlphaChartAnalytics) return;
+
+    const sym = document.getElementById('btCoinSelect')?.value || activeCoin?.symbol;
+    const coin = findCoinBySymbol(sym);
+    if (!coin) { showToast('Pilih koin untuk backtest terlebih dahulu.', 'warn'); return; }
+
+    const tf = document.getElementById('btTfSelect')?.value || '1d';
+    const strategy = document.getElementById('btStrategySelect')?.value || 'harmonic_prz';
+    const capital = Number(document.getElementById('btCapital')?.value || 10000000);
+    const riskPct = Number(document.getElementById('btRisk')?.value || 1.5);
+    const feePct = Number(document.getElementById('btFee')?.value || 0.1);
+    const rrTarget = Number(document.getElementById('btRR')?.value || 2.5);
+
+    if (runBtn) { runBtn.disabled = true; runBtn.textContent = '⏳ Simulasi...'; }
+    try {
+      let data = await fetchMultiTfBars(coin, tf);
+      let bars = data?.bars || [];
+      let usedTf = tf;
+      if (bars.length < 30 && tf !== '1h') {
+        const fb1h = await fetchMultiTfBars(coin, '1h');
+        if ((fb1h?.bars || []).length >= 30) {
+          bars = fb1h.bars;
+          usedTf = '1h (fallback)';
+          showToast(`Data ${tf} untuk ${coin.symbol} < 30 bar, otomatis memakai 1H (${bars.length} bar).`, 'info', 2800);
+        }
+      }
+      if (bars.length < 30) {
+        tbody.innerHTML = `<tr><td colspan="9" class="loading-cell">Riwayat ${escapeHtml(coin.symbol)} (${escapeHtml(tf)}) baru ${bars.length} candle (minimal 30 bar untuk backtest). Coba timeframe 1H / 4H / 1D atau koin utama (BTC, ETH, SOL, RUNE, ORDI).</td></tr>`;
+        btLastResult = null;
+        return;
+      }
+
+      const res = window.AlphaChartAnalytics.runBacktest(bars, { strategy, capital, riskPct, feePct, rrTarget });
+      btLastResult = { ...res, symbol: coin.symbol, tf: usedTf };
+
+      const m = res.metrics;
+      const retEl = document.getElementById('btKpiReturn');
+      const profEl = document.getElementById('btKpiProfit');
+      retEl.textContent = `${m.netReturnPct >= 0 ? '+' : ''}${m.netReturnPct}%`;
+      retEl.className = `lk-v ${m.netReturnPct >= 0 ? 'up' : 'dn'}`;
+      profEl.textContent = `${m.netProfitIdr >= 0 ? '+' : ''}${fmtIdr(m.netProfitIdr)}`;
+      profEl.className = `lk-v ${m.netProfitIdr >= 0 ? 'up' : 'dn'}`;
+      document.getElementById('btKpiWinRate').textContent = `${m.winRatePct}% (${m.wins}W/${m.losses}L)`;
+      document.getElementById('btKpiPf').textContent = m.profitFactor;
+      document.getElementById('btKpiDd').textContent = `-${m.maxDrawdownPct}%`;
+      document.getElementById('btKpiTrades').textContent = `${m.totalTrades} (${usedTf})`;
+
+      renderBacktestEquityChart(res.equityCurve);
+
+      const fmt = window.AlphaChartAnalytics.fmtPx;
+      const fmtT = ms => new Date(ms).toLocaleString('id-ID', {
+        timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+      });
+
+      if (!res.trades.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="loading-cell">Tidak ada sinyal entry terpicu untuk strategi ini pada ${bars.length} candle (${escapeHtml(usedTf)}). Coba strategi lain atau timeframe berbeda.</td></tr>`;
+      } else {
+        tbody.innerHTML = res.trades.map((tr, i) => `
+          <tr class="bt-trade-row" data-tidx="${i}" title="Klik untuk sorot trade di chart utama">
+            <td>${tr.id}</td>
+            <td>${escapeHtml(fmtT(tr.entryTime))}</td>
+            <td>${escapeHtml(fmtT(tr.exitTime))}</td>
+            <td>${fmt(tr.entryPrice)}</td>
+            <td>${fmt(tr.exitPrice)}</td>
+            <td class="${tr.pnlPct >= 0 ? 'up' : 'dn'}">${tr.pnlPct >= 0 ? '+' : ''}${tr.pnlPct}%</td>
+            <td class="${tr.pnlIdr >= 0 ? 'up' : 'dn'}">${tr.pnlIdr >= 0 ? '+' : ''}${fmtIdr(tr.pnlIdr)}</td>
+            <td><span class="cg-badge ${tr.reason === 'TAKE PROFIT' ? 'badge-green' : (tr.reason === 'STOP LOSS' ? 'badge-red' : 'badge-gold')}">${escapeHtml(tr.reason)}</span></td>
+            <td>${escapeHtml(tr.note)}</td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.bt-trade-row').forEach(trEl => {
+          trEl.addEventListener('click', async () => {
+            const tr = res.trades[Number(trEl.dataset.tidx)];
+            if (!tr) return;
+            const newMarkers = [
+              { time: Math.floor(tr.entryTime / 1000), position: 'belowBar', color: '#38bdf8', shape: 'arrowUp', text: `BT #${tr.id} BUY` },
+              { time: Math.floor(tr.exitTime / 1000), position: 'aboveBar', color: tr.pnlIdr >= 0 ? '#22c58b' : '#ef6475', shape: 'arrowDown', text: `EXIT ${tr.pnlPct >= 0 ? '+' : ''}${tr.pnlPct}%` },
+            ];
+            document.getElementById('backtestModal').classList.add('hidden');
+            if (!activeCoin || String(activeCoin.symbol).toUpperCase() !== String(coin.symbol).toUpperCase()) {
+              await selectCoin(coin);
+            }
+            if (activeTf !== usedTf && ['1h', '4h', '1d', '1w', '1M'].includes(usedTf)) {
+              activeTf = usedTf;
+              document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === activeTf));
+              await loadChartForCoin(coin, activeTf);
+            }
+            btTradeMarkers = newMarkers;
+            renderLightweightChart();
+            showToast(`Sorot Trade #${tr.id} (${tr.note}) di chart`, 'ok', 2400);
+          });
+        });
+      }
+    } catch (err) {
+      showToast(`Backtest gagal: ${err.message}`, 'warn');
+    } finally {
+      if (runBtn) { runBtn.disabled = false; runBtn.textContent = '▶ Jalankan Backtest'; }
+    }
+  }
+
+  function openBacktestStudio() {
+    populateBacktestCoinSelect();
+    const tfSel = document.getElementById('btTfSelect');
+    if (tfSel && ['1h', '4h', '1d', '1w', '1M'].includes(activeTf)) {
+      tfSel.value = activeTf;
+    }
+    document.getElementById('backtestModal')?.classList.remove('hidden');
+    setTimeout(() => runBacktestUI(), 40);
+  }
+
+  function exportBacktestCsv() {
+    if (!btLastResult?.trades?.length) {
+      showToast('Belum ada hasil trade untuk diekspor.', 'warn');
+      return;
+    }
+    const headers = ['id', 'entry_time_iso', 'exit_time_iso', 'entry_price', 'exit_price', 'sl', 'tp', 'pnl_pct', 'pnl_idr', 'reason', 'signal_note'];
+    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      headers.join(','),
+      ...btLastResult.trades.map(t => [
+        t.id,
+        new Date(t.entryTime).toISOString(),
+        new Date(t.exitTime).toISOString(),
+        t.entryPrice,
+        t.exitPrice,
+        t.sl,
+        t.tp,
+        t.pnlPct,
+        t.pnlIdr,
+        t.reason,
+        t.note,
+      ].map(esc).join(',')),
+    ];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `alphatoken-backtest-${btLastResult.symbol}-${btLastResult.tf}.csv`;
+    a.click();
+    showToast('📥 CSV Backtest berhasil diunduh.', 'ok', 2200);
   }
 
   // ---- BAR REPLAY CONTROLLER ----
@@ -1957,6 +2297,7 @@
     } else if (ev.key === 'Escape') {
       document.getElementById('quickSearchModal').classList.add('hidden');
       document.getElementById('cloudInfoModal').classList.add('hidden');
+      document.getElementById('backtestModal')?.classList.add('hidden');
       const card = document.getElementById('chartCardEl');
       if (card?.classList.contains('chart-fullscreen')) {
         card.classList.remove('chart-fullscreen');
@@ -2038,7 +2379,11 @@
     renderLightweightChart();
   }));
 
-  // Replay & Chart Tools
+  // Replay, Backtest & Chart Tools
+  document.getElementById('btnOpenBacktest')?.addEventListener('click', openBacktestStudio);
+  document.getElementById('closeBacktestModalBtn')?.addEventListener('click', () => document.getElementById('backtestModal')?.classList.add('hidden'));
+  document.getElementById('btRunBtn')?.addEventListener('click', runBacktestUI);
+  document.getElementById('btExportCsvBtn')?.addEventListener('click', exportBacktestCsv);
   document.getElementById('btnReplayToggle').addEventListener('click', toggleReplayMode);
   document.getElementById('rpExitBtn').addEventListener('click', () => { stopReplay(true); renderLightweightChart(); });
   document.getElementById('rpResetBtn').addEventListener('click', () => {

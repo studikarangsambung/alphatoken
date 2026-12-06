@@ -14,6 +14,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import re
 import shutil
 
 import performance_tracker as pt
@@ -31,26 +32,38 @@ SCREEN_PATH = os.path.join(DATA_DIR, "screening_web_latest.json")
 LEGACY_SCREEN_PATH = os.path.join(os.path.dirname(BASE_DIR), "reports", "screening_web_latest.json")
 
 
-def _fetch_coin_bundle(item: dict) -> tuple[str, dict, dict | None]:
+def _safe_sym_slug(symbol: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "_", str(symbol or "UNK").upper().strip()) or "UNK"
+
+
+def _fetch_coin_bundle(item: dict) -> tuple[str, dict, dict, dict | None]:
     sym = item["symbol"]
     addr = item.get("address", "")
     chain = item.get("chain", "sol")
-    if addr:
-        bars = se.fetch_gmgn_klines(chain, addr, resolution="1h", limit=120)
-    else:
-        bars = se.fetch_gateio_klines(sym, timeframe="1h", limit=120, coin_id=item.get("cg_id") or item.get("id", ""))
-    chart_entry = {
+    tfs = se.fetch_multi_tf_klines(
+        sym,
+        address=addr,
+        chain=chain,
+        coin_id=item.get("cg_id") or item.get("id", ""),
+    )
+    bars_1h = tfs.get("1h") or []
+    chart_1h_entry = {
         "symbol": sym,
         "timeframe": "1h",
-        "bars": bars,
+        "bars": bars_1h[-120:],
         "levels": item.get("levels", {}),
+    }
+    chart_multi_entry = {
+        "symbol": sym,
+        "levels": item.get("levels", {}),
+        "tfs": tfs,
     }
     social_entry = None
     try:
         social_entry = soc.get_coin_social(sym, item.get("name", sym), item.get("twitter", ""))
     except Exception:
         pass
-    return sym, chart_entry, social_entry
+    return sym, chart_1h_entry, chart_multi_entry, social_entry
 
 
 def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: dict | None = None) -> tuple[dict, dict]:
@@ -79,9 +92,13 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: d
         with open(os.path.join(DOCS_DATA_DIR, "multibagger_tracker.json"), "w", encoding="utf-8") as f:
             json.dump(mb_tracker, f, indent=2, ensure_ascii=False)
 
-    # Collect unique coins from screening tracks + tracked multibaggers + recent 09:00 WIB ledger rows
+    # Collect unique coins from screening tracks + majors (BTC/ETH/SOL) + tracked multibaggers + 09:00 ledger
     targets: list[dict] = []
     seen = set()
+    for major_sym, major_name, major_id in [("BTC", "Bitcoin", "bitcoin"), ("ETH", "Ethereum", "ethereum"), ("SOL", "Solana", "solana")]:
+        seen.add(major_sym)
+        targets.append({"symbol": major_sym, "name": major_name, "address": "", "chain": "cex", "cg_id": major_id, "levels": {}})
+
     for track in ["reku_overnight", "multibagger_blueprint", "onchain_alpha"]:
         for coin in screen_payload.get(track, [])[:8]:
             sym = coin["symbol"]
@@ -136,9 +153,14 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: d
 
     charts_bundle = {}
     social_bundle = {}
+    charts_dir = os.path.join(DOCS_DATA_DIR, "charts")
+    os.makedirs(charts_dir, exist_ok=True)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        for sym, chart_entry, social_entry in pool.map(_fetch_coin_bundle, targets):
-            charts_bundle[sym] = chart_entry
+        for sym, chart_1h_entry, chart_multi_entry, social_entry in pool.map(_fetch_coin_bundle, targets):
+            charts_bundle[sym] = chart_1h_entry
+            slug = _safe_sym_slug(sym)
+            with open(os.path.join(charts_dir, f"{slug}.json"), "w", encoding="utf-8") as cf:
+                json.dump(chart_multi_entry, cf, ensure_ascii=False)
             if social_entry is not None:
                 social_bundle[sym] = social_entry
 

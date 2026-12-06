@@ -321,12 +321,57 @@ def fetch_coingecko_ohlc_fallback(coin_id: str, days: int = 7) -> List[Dict[str,
         return []
 
 
+def aggregate_ohlcv_bars(bars: List[Dict[str, float]], target_tf: str) -> List[Dict[str, float]]:
+    """Aggregate lower-timeframe OHLCV bars into 4h, 1w (Monday-start), or 1M (calendar month)."""
+    if not bars:
+        return []
+    tf = target_tf.strip()
+    if tf == "1W":
+        tf = "1w"
+    buckets: Dict[int, Dict[str, float]] = {}
+    for b in bars:
+        ts_ms = int(b["time"])
+        dt = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc)
+        if tf == "4h":
+            b_dt = dt.replace(hour=(dt.hour // 4) * 4, minute=0, second=0, microsecond=0)
+        elif tf == "1w":
+            wk_start = dt - timedelta(days=dt.weekday())
+            b_dt = wk_start.replace(hour=0, minute=0, second=0, microsecond=0)
+        elif tf == "1M":
+            b_dt = dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        else:
+            b_dt = dt
+        b_ms = int(b_dt.timestamp() * 1000)
+        cur = buckets.get(b_ms)
+        if cur is None:
+            buckets[b_ms] = {
+                "time": b_ms,
+                "open": safe_float(b["open"]),
+                "high": safe_float(b["high"]),
+                "low": safe_float(b["low"]),
+                "close": safe_float(b["close"]),
+                "volume": safe_float(b.get("volume"), 0.0),
+            }
+        else:
+            cur["high"] = max(cur["high"], safe_float(b["high"]))
+            cur["low"] = min(cur["low"], safe_float(b["low"]))
+            cur["close"] = safe_float(b["close"])
+            cur["volume"] += safe_float(b.get("volume"), 0.0)
+    out = list(buckets.values())
+    out.sort(key=lambda x: x["time"])
+    return out
+
+
 def fetch_gateio_klines(symbol: str, timeframe: str = "1h", limit: int = 120, coin_id: str = "") -> List[Dict[str, float]]:
     """
     Fetch Gate.io spot OHLCV with CoinGecko OHLC fallback.
     Gate.io row schema: [ts_sec, quote_vol, close, high, low, open, base_vol, is_closed]
-    Returns list sorted ascending with `time` in epoch milliseconds for @luxalgo/vela.
+    Supports 15m, 1h, 4h, 1d, 1w, 1M (derives 1w & 1M cleanly from 1d candles).
     """
+    if timeframe in {"1w", "1W", "1M"}:
+        daily = fetch_gateio_klines(symbol, timeframe="1d", limit=max(600, limit), coin_id=coin_id)
+        return aggregate_ohlcv_bars(daily, timeframe)[-limit:]
+
     sym = symbol.upper().strip()
     pair = GATEIO_SYMBOL_OVERRIDES.get(sym, f"{sym}_USDT")
     tf_map = {"15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d", "1D": "1d"}
@@ -356,7 +401,7 @@ def fetch_gateio_klines(symbol: str, timeframe: str = "1h", limit: int = 120, co
                 return bars
     except Exception:
         pass
-    return fetch_coingecko_ohlc_fallback(coin_id, days=14 if timeframe in {"4h", "1d", "1D"} else 7)
+    return fetch_coingecko_ohlc_fallback(coin_id, days=365 if timeframe in {"1d", "1D"} else (14 if timeframe == "4h" else 7))
 
 
 def has_gmgn_cli() -> bool:
@@ -406,10 +451,13 @@ def fetch_dexscreener_token(address: str) -> Dict[str, Any]:
 def fetch_geckoterminal_klines(chain: str, pool_address: str, timeframe: str = "1h", limit: int = 120) -> List[Dict[str, float]]:
     """
     Fetch GeckoTerminal pool OHLCV (cloud-safe fallback when gmgn-cli is unavailable).
-    GeckoTerminal returns rows [ts_sec, open, high, low, close, volume] in DESCENDING order.
+    Supports 15m, 1h, 4h, 1d, 1w, 1M (derives 1w/1M cleanly from daily candles).
     """
     if not pool_address:
         return []
+    if timeframe in {"1w", "1W", "1M"}:
+        daily = fetch_geckoterminal_klines(chain, pool_address, timeframe="1d", limit=200)
+        return aggregate_ohlcv_bars(daily, timeframe)[-limit:]
     net_map = {"sol": "solana", "solana": "solana", "base": "base", "eth": "eth"}
     net = net_map.get(chain.lower(), "solana")
     tf_map = {
@@ -474,6 +522,41 @@ def fetch_gmgn_klines(chain: str, address: str, resolution: str = "1h", limit: i
         if pool_addr:
             bars = fetch_geckoterminal_klines(chain_id, pool_addr, timeframe=res, limit=limit)
     return bars[-limit:]
+
+
+def fetch_multi_tf_klines(
+    symbol: str,
+    address: str = "",
+    chain: str = "sol",
+    coin_id: str = "",
+) -> Dict[str, List[Dict[str, float]]]:
+    """
+    Fetch multi-timeframe OHLCV bundle (`1h`, `4h`, `1d`, `1w`, `1M`) for deep Harmonic,
+    Elliott Wave, and Backtesting analysis across CEX and On-Chain tokens.
+    """
+    if address:
+        b_1h = fetch_gmgn_klines(chain, address, resolution="1h", limit=160)
+        pair = fetch_dexscreener_token(address)
+        pool_addr = pair.get("pairAddress", "")
+        chain_id = pair.get("chainId") or chain
+        b_1d = fetch_geckoterminal_klines(chain_id, pool_addr, timeframe="1d", limit=200) if pool_addr else []
+        if not b_1d and b_1h:
+            b_1d = aggregate_ohlcv_bars(b_1h, "1d")
+        b_4h = aggregate_ohlcv_bars(b_1h, "4h") if b_1h else []
+        b_1w = aggregate_ohlcv_bars(b_1d, "1w") if b_1d else []
+        b_1m = aggregate_ohlcv_bars(b_1d, "1M") if b_1d else []
+        return {"1h": b_1h, "4h": b_4h, "1d": b_1d, "1w": b_1w, "1M": b_1m}
+
+    b_1h = fetch_gateio_klines(symbol, timeframe="1h", limit=180, coin_id=coin_id)
+    b_4h = fetch_gateio_klines(symbol, timeframe="4h", limit=240, coin_id=coin_id)
+    if not b_4h and b_1h:
+        b_4h = aggregate_ohlcv_bars(b_1h, "4h")
+    b_1d = fetch_gateio_klines(symbol, timeframe="1d", limit=600, coin_id=coin_id)
+    if not b_1d and b_4h:
+        b_1d = aggregate_ohlcv_bars(b_4h, "1d")
+    b_1w = aggregate_ohlcv_bars(b_1d, "1w") if b_1d else []
+    b_1m = aggregate_ohlcv_bars(b_1d, "1M") if b_1d else []
+    return {"1h": b_1h, "4h": b_4h, "1d": b_1d, "1w": b_1w, "1M": b_1m}
 
 
 def fetch_rugcheck_summary(address: str) -> Dict[str, Any]:

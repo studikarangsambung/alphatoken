@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AlphaToken · Terminal Kripto, REKU Pribadi &amp; Tracker Multibagger</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2311161f'/%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23eab308'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' font-weight='900' font-family='Arial,sans-serif' fill='%2311161f'%3E%CE%B1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <link rel="stylesheet" href="/static/styles.css?v=5">
   <script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -133,6 +133,8 @@
                 <span id="selTypeBadge" class="cg-badge badge-purple">--</span>
                 <span id="selPatternBadge" class="cg-badge badge-cyan">--</span>
                 <span id="selHarmonicBadge" class="cg-badge badge-green hidden">--</span>
+                <span id="selElliottBadge" class="cg-badge badge-cyan hidden">--</span>
+                <span id="selConfluenceBadge" class="cg-badge badge-gold hidden">--</span>
               </div>
               <div class="sel-price-line num">
                 <span class="price-idr" id="selPriceIdr">Rp --</span>
@@ -149,12 +151,14 @@
               <button type="button" class="mode-btn" data-mode="embed">📺 Embed</button>
             </div>
             <div class="tf-group">
-              <button type="button" class="tf-btn" data-tf="15m">15m</button>
               <button type="button" class="tf-btn active" data-tf="1h">1H</button>
               <button type="button" class="tf-btn" data-tf="4h">4H</button>
               <button type="button" class="tf-btn" data-tf="1d">1D</button>
+              <button type="button" class="tf-btn" data-tf="1w">1W</button>
+              <button type="button" class="tf-btn" data-tf="1M">1M</button>
             </div>
             <div class="chart-tools">
+              <button type="button" id="btnOpenBacktest" class="cg-btn cg-btn-xs cg-btn-cyan" title="Buka Backtest Studio">🧪 Backtest</button>
               <button type="button" id="btnReplayToggle" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bar Replay">▶ Replay</button>
               <button type="button" id="btnChartScreenshot" class="cg-btn cg-btn-xs cg-btn-ghost" title="Salin Screenshot Chart">📸</button>
               <button type="button" id="btnChartFullscreen" class="cg-btn cg-btn-xs cg-btn-ghost" title="Layar Penuh (Esc keluar)">⛶</button>
@@ -169,6 +173,7 @@
           <button type="button" class="ind-btn active" data-ind="vwap">VWAP</button>
           <button type="button" class="ind-btn active" data-ind="supertrend">SuperTrend</button>
           <button type="button" class="ind-btn active" data-ind="harmonic">Harmonic PRZ</button>
+          <button type="button" class="ind-btn active" data-ind="elliott">Elliott Wave</button>
           <button type="button" class="ind-btn active" data-ind="rsi">RSI + Stoch</button>
           <button type="button" class="ind-btn active" data-ind="levels">Entry/SL/TP</button>
           <button type="button" class="ind-btn active" data-ind="markers">SMC (OB/FVG)</button>
@@ -195,7 +200,10 @@
         </div>
 
         <div class="chart-stage">
-          <div id="tvLightweightBox" class="tv-lw-box"></div>
+          <div class="lw-canvas-wrap">
+            <div id="tvLightweightBox" class="tv-lw-box"></div>
+            <svg id="chartOverlaySvg" class="chart-overlay-svg"></svg>
+          </div>
           <div id="tvRsiWrap" class="tv-rsi-wrap">
             <div class="rsi-hud num" id="rsiHud">RSI(14): -- | SMA(14): -- | StochRSI K/D: -- / --</div>
             <div id="tvRsiBox" class="tv-rsi-box"></div>
@@ -205,6 +213,7 @@
         </div>
 
         <div class="chart-bottom-bar">
+          <div id="waveHarmonicStrip" class="wh-strip hidden"></div>
           <div class="ext-links">
             <a id="tvExternalLink" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener" class="ext-chip">📺 TradingView ↗</a>
             <a id="dexExternalLink" href="#" target="_blank" rel="noopener" class="ext-chip hidden">🦅 DexScreener ↗</a>
@@ -571,9 +580,82 @@
   </div>
 </div>
 
+<!-- BACKTEST STUDIO MODAL (SAFE DETERMINISTIC ENGINE) -->
+<div id="backtestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-box modal-box-lg">
+    <div class="modal-head">
+      <strong>🧪 Backtest Studio — Simulasi Strategi Harmonic PRZ, Elliott Wave &amp; Momentum</strong>
+      <button type="button" id="closeBacktestModalBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Esc</button>
+    </div>
+
+    <div class="bt-controls">
+      <label class="bt-field">Koin<select id="btCoinSelect" class="cg-select"></select></label>
+      <label class="bt-field">Timeframe
+        <select id="btTfSelect" class="cg-select">
+          <option value="1h">1H</option>
+          <option value="4h">4H</option>
+          <option value="1d" selected>1D</option>
+          <option value="1w">1W</option>
+          <option value="1M">1M</option>
+        </select>
+      </label>
+      <label class="bt-field">Strategi
+        <select id="btStrategySelect" class="cg-select">
+          <option value="harmonic_prz">Harmonic PRZ Reversal (Bat/Gartley/Crab)</option>
+          <option value="elliott_wave">Elliott Wave 2/4 Pullback (EMA-50)</option>
+          <option value="ema_stoch">EMA 9/21 + StochRSI Cross (&lt;38)</option>
+          <option value="golden_pocket">Golden Pocket Fib 0.618–0.65</option>
+          <option value="breakout_rvol">Breakout 20-Bar High + RVOL 1.45x</option>
+        </select>
+      </label>
+      <label class="bt-field">Modal (Rp)<input type="number" id="btCapital" value="10000000" step="1000000"></label>
+      <label class="bt-field">Risiko (%)<input type="number" id="btRisk" value="1.5" step="0.5"></label>
+      <label class="bt-field">Fee (%)<input type="number" id="btFee" value="0.1" step="0.05"></label>
+      <label class="bt-field">Target R:R<input type="number" id="btRR" value="2.5" step="0.5"></label>
+      <div class="bt-actions-row">
+        <button type="button" id="btRunBtn" class="cg-btn cg-btn-gold">▶ Jalankan Backtest</button>
+        <button type="button" id="btExportCsvBtn" class="cg-btn cg-btn-ghost">📥 CSV</button>
+      </div>
+    </div>
+
+    <div class="bt-kpi-grid num">
+      <div class="lk-box"><div class="lk-k">Net Return</div><div class="lk-v" id="btKpiReturn">--%</div></div>
+      <div class="lk-box"><div class="lk-k">Profit Bersih</div><div class="lk-v" id="btKpiProfit">Rp --</div></div>
+      <div class="lk-box"><div class="lk-k">Win Rate</div><div class="lk-v" id="btKpiWinRate">--%</div></div>
+      <div class="lk-box"><div class="lk-k">Profit Factor</div><div class="lk-v" id="btKpiPf">--</div></div>
+      <div class="lk-box"><div class="lk-k">Max Drawdown</div><div class="lk-v dn" id="btKpiDd">--%</div></div>
+      <div class="lk-box"><div class="lk-k">Total Trade</div><div class="lk-v" id="btKpiTrades">--</div></div>
+    </div>
+
+    <div class="bt-equity-box" id="btEquityChart"></div>
+
+    <div class="cg-table-wrap bt-table-wrap">
+      <table class="cg-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Waktu Entry</th>
+            <th>Waktu Exit</th>
+            <th>Harga Entry</th>
+            <th>Harga Exit</th>
+            <th>PnL %</th>
+            <th>PnL (Rp)</th>
+            <th>Status</th>
+            <th>Sinyal Pemicu</th>
+          </tr>
+        </thead>
+        <tbody id="btTradesBody">
+          <tr><td colspan="9" class="loading-cell">Pilih parameter lalu klik "▶ Jalankan Backtest".</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <!-- NON-BLOCKING TOAST STACK -->
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-<script src="/static/app.js?v=4"></script>
+<script src="/static/chart_analytics.js?v=5"></script>
+<script src="/static/app.js?v=5"></script>
 </body>
 </html>
