@@ -541,12 +541,12 @@
           const dy = isBull
             ? (p.label === 'A' || p.label === 'C' ? -10 : 16)
             : (p.label === 'A' || p.label === 'C' ? 16 : -10);
-          grp.appendChild(pillLabel(p.x - 10, p.y + dy, p.label, mainCol, mainCol));
+          grp.appendChild(pillLabel(p.x - 10, p.y + dy, p.label, mainCol, mainCol, plotRight));
         });
 
-        const xStart = pts[0].x;
-        const xC = pts[Math.max(0, pts.length - 2)].x;
-        const xLast = pts[pts.length - 1].x;
+        const xStart = Math.min(plotRight - 40, pts[0].x);
+        const xC = Math.min(plotRight - 40, pts[Math.max(0, pts.length - 2)].x);
+        const xLast = Math.min(plotRight - 10, pts[pts.length - 1].x);
 
         // Fibo horizontal guide lines (left-aligned labels)
         (hm.fibo_guides || []).forEach(fg => {
@@ -554,10 +554,10 @@
           if (yF === null || Number.isNaN(yF)) return;
           const col = fg.style === 'thin_crab' ? '#eab308' : '#94a3b8';
           grp.appendChild(svgEl('line', {
-            x1: xStart, y1: yF, x2: xLast + 12, y2: yF,
+            x1: xStart, y1: yF, x2: Math.min(plotRight, xLast + 12), y2: yF,
             stroke: col, 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: 0.72,
           }));
-          grp.appendChild(pillLabel(xStart, yF - 3, `${fg.ratio}: ${fmtPx(fg.price)}`, col, 'transparent'));
+          grp.appendChild(pillLabel(xStart, yF - 3, `${fg.ratio}: ${fmtPx(fg.price)}`, col, 'transparent', plotRight));
         });
 
         // Dual PRZ Zones
@@ -618,7 +618,7 @@
           grp.appendChild(svgEl('circle', { cx: w.x, cy: w.y, r: 4, fill: ewCol, stroke: '#11161f', 'stroke-width': 1.1 }));
           const lbl = w.fib ? `${w.label} ${w.fib}` : w.label;
           const dy = w.kind === 'H' ? -13 : 19;
-          grp.appendChild(pillLabel(w.x - 14, w.y + dy, lbl, ewCol, ewCol));
+          grp.appendChild(pillLabel(w.x - 14, w.y + dy, lbl, ewCol, ewCol, plotRight));
         });
 
         if (ew.projection) {
