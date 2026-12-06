@@ -1296,7 +1296,8 @@
 
     if (eBadge) {
       if (ew) {
-        eBadge.textContent = `${ew.code} ${ew.direction}`;
+        const ewCode = ew.kind === 'IMPULSE_5' ? 'EW5 IMPULSE' : (ew.kind === 'FORMING_W5' ? 'EW5 PROYEKSI' : 'EW ABC');
+        eBadge.textContent = `${ewCode} ${ew.direction || ''}`.trim();
         eBadge.className = `cg-badge ${ew.direction === 'BULLISH' ? 'badge-cyan' : 'badge-purple'}`;
       } else {
         eBadge.classList.add('hidden');
@@ -1317,23 +1318,26 @@
     const fmt = window.AlphaChartAnalytics?.fmtPx || (v => String(v));
     if (hm) {
       const lv = hm.levels || {};
+      const przLow = hm.prz?.low;
+      const przHigh = hm.prz?.high;
       pills.push(`
         <div class="wh-pill">
           <strong>📐 Harmonic ${escapeHtml(hm.name)}</strong>
           <span>• ${escapeHtml(hm.state)} (${hm.score}/100)</span>
-          ${hm.prz_low ? `<span>• PRZ: <b>${fmt(hm.prz_low)}–${fmt(hm.prz_high)}</b></span>` : ''}
+          ${przLow && przHigh ? `<span>• PRZ: <b>${fmt(przLow)}–${fmt(przHigh)}</b></span>` : ''}
           ${lv.tp2 ? `<span>• TP 50%: <b class="up">${fmt(lv.tp2)}</b></span>` : ''}
           ${lv.sl ? `<span>• SL: <b class="dn">${fmt(lv.sl)}</b></span>` : ''}
         </div>
       `);
     }
     if (ew) {
+      const w0 = ew.waves?.[0]?.price;
       pills.push(`
         <div class="wh-pill">
           <strong>🌊 ${escapeHtml(ew.label)}</strong>
-          <span>• ${escapeHtml(ew.rule_note || '')}</span>
-          ${ew.target?.price ? `<span>• ${escapeHtml(ew.target.label)}: <b>${fmt(ew.target.price)}</b></span>` : ''}
-          ${ew.invalidation ? `<span>• Invalidasi: <b class="dn">${fmt(ew.invalidation)}</b></span>` : ''}
+          ${ew.current_phase ? `<span>• ${escapeHtml(ew.current_phase)}</span>` : ''}
+          ${ew.projection?.price ? `<span>• ${escapeHtml(ew.projection.label)}: <b class="up">${fmt(ew.projection.price)}</b></span>` : ''}
+          ${w0 ? `<span>• Ref Wave (0): <b>${fmt(w0)}</b></span>` : ''}
         </div>
       `);
     }

@@ -453,15 +453,16 @@
     return el;
   }
 
-  function pillLabel(x, y, text, color, borderColor = 'rgba(255,255,255,0.16)') {
+  function pillLabel(x, y, text, color, borderColor = 'rgba(255,255,255,0.16)', maxRight = 0) {
     const g = svgEl('g');
     const w = Math.max(24, text.length * 6.05 + 10);
+    const px = maxRight > 0 ? Math.max(6, Math.min(x, maxRight - w)) : Math.max(6, x);
     g.appendChild(svgEl('rect', {
-      x: x, y: y - 11, width: w, height: 15, rx: 3,
-      fill: 'rgba(13, 18, 27, 0.90)', stroke: borderColor, 'stroke-width': 0.8,
+      x: px, y: y - 11, width: w, height: 15, rx: 3,
+      fill: 'rgba(13, 18, 27, 0.92)', stroke: borderColor, 'stroke-width': 0.8,
     }));
     const t = svgEl('text', {
-      x: x + 5, y: y, fill: color, 'font-family': 'monospace', 'font-size': 10, 'font-weight': 'bold',
+      x: px + 5, y: y, fill: color, 'font-family': 'monospace', 'font-size': 10, 'font-weight': 'bold',
     });
     t.textContent = text;
     g.appendChild(t);
@@ -486,6 +487,7 @@
     const suite = analyzeStructureSuite(bars, opts);
     const W = svg.clientWidth || 760;
     const H = svg.clientHeight || 420;
+    const plotRight = Math.max(220, W - 84);
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
     const n = bars.length;
@@ -571,12 +573,12 @@
             fill: idx === 0 ? 'rgba(251, 146, 60, 0.16)' : 'rgba(234, 179, 8, 0.11)',
             stroke: przCol, 'stroke-width': 1.1, 'stroke-dasharray': hm.b_broken ? 'none' : '4 3',
           }));
-          grp.appendChild(pillLabel(xC + 4, topY - 3, `${z.label}: ${fmtPx(z.center)} [${hm.state}]`, przCol, 'rgba(251,146,60,0.45)'));
+          grp.appendChild(pillLabel(xC + 4, topY - 3, `${z.label}: ${fmtPx(z.center)} [${hm.state}]`, przCol, 'rgba(251,146,60,0.45)', plotRight));
         });
 
         // Leg C TP Ladder (25%, 50%, 75%, 100%)
         if (hm.levels) {
-          const xEnd = Math.min(W - 125, xLast + 40);
+          const xEnd = Math.min(plotRight - 118, xLast + 32);
           [['tp1', '25%'], ['tp2', '50%'], ['tp3', '75%'], ['tp4', '100%(C)']].forEach(([k, pct]) => {
             const val = hm.levels[k];
             if (!val) return;
@@ -586,7 +588,7 @@
               x1: xLast, y1: yT, x2: xEnd, y2: yT,
               stroke: mainCol, 'stroke-width': 1, 'stroke-dasharray': '2 3', opacity: 0.85,
             }));
-            grp.appendChild(pillLabel(xEnd + 4, yT + 4, `TP ${pct}: ${fmtPx(val)}`, mainCol, 'rgba(255,255,255,0.12)'));
+            grp.appendChild(pillLabel(xEnd + 4, yT + 4, `TP ${pct}: ${fmtPx(val)}`, mainCol, 'rgba(255,255,255,0.12)', plotRight));
           });
         }
         svg.appendChild(grp);
@@ -620,16 +622,17 @@
         });
 
         if (ew.projection) {
-          const px = coordX(lwChart, bars[n - 1].time, ew.projection.offsetBars || 6, n);
+          const pxRaw = coordX(lwChart, bars[n - 1].time, ew.projection.offsetBars || 6, n);
           const py = candleSeries.priceToCoordinate(ew.projection.price);
           const lastW = wPts[wPts.length - 1];
-          if (px !== null && py !== null && !Number.isNaN(px) && !Number.isNaN(py)) {
+          if (pxRaw !== null && py !== null && !Number.isNaN(pxRaw) && !Number.isNaN(py)) {
+            const px = Math.min(pxRaw, plotRight - 6);
             grp.appendChild(svgEl('line', {
               x1: lastW.x, y1: lastW.y, x2: px, y2: py,
               stroke: '#eab308', 'stroke-width': 1.6, 'stroke-dasharray': '5 4',
             }));
             grp.appendChild(svgEl('circle', { cx: px, cy: py, r: 4, fill: '#eab308' }));
-            grp.appendChild(pillLabel(Math.max(8, px - 60), py - 8, `${ew.projection.label}: ${fmtPx(ew.projection.price)}`, '#eab308', '#eab308'));
+            grp.appendChild(pillLabel(px - 70, py - 10, `${ew.projection.label}: ${fmtPx(ew.projection.price)}`, '#eab308', '#eab308', plotRight));
           }
         }
         svg.appendChild(grp);
