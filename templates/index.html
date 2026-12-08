@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AlphaToken · Terminal Kripto, REKU Pribadi &amp; Tracker Multibagger</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2311161f'/%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23eab308'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='38' font-weight='900' font-family='Arial,sans-serif' fill='%2311161f'%3E%CE%B1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/styles.css?v=7">
+  <link rel="stylesheet" href="/static/styles.css?v=8">
   <script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -492,6 +492,32 @@
         <div class="reku-summary-pill num" id="rekuSummaryPill">Memuat ringkasan koin REKU...</div>
       </div>
 
+      <div style="margin-bottom:14px;">
+        <div class="cg-card-head" style="margin-bottom:6px;">
+          <h4 style="margin:0;font-size:13px;color:var(--text-strong);">🔥 Top Gainers REKU 24J (Full 432 Koin — Orderbook Pro + ⚡ Lightning)</h4>
+          <span class="t-name">Urutan kenaikan 24 jam live seluruh pasar REKU</span>
+        </div>
+        <div class="cg-table-wrap">
+          <table class="cg-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Koin REKU</th>
+                <th>Mode</th>
+                <th>Harga REKU (Est. IDR)</th>
+                <th>Harga Global (USD)</th>
+                <th>Kenaikan 24J</th>
+                <th>Volume Global 24J</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rekuGainersBody">
+              <tr><td colspan="8" class="loading-cell">Memuat Top Gainers REKU...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="cg-table-wrap">
         <table class="cg-table">
           <thead>
@@ -838,7 +864,7 @@
 <!-- NON-BLOCKING TOAST STACK -->
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-<script src="/static/chart_analytics.js?v=7"></script>
-<script src="/static/app.js?v=7"></script>
+<script src="/static/chart_analytics.js?v=8"></script>
+<script src="/static/app.js?v=8"></script>
 </body>
 </html>

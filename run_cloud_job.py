@@ -105,16 +105,29 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: d
         targets.append({"symbol": major_sym, "name": major_name, "address": "", "chain": "cex", "cg_id": major_id, "levels": {}})
 
     for track in ["reku_overnight", "multibagger_blueprint", "onchain_alpha"]:
-        for coin in screen_payload.get(track, [])[:8]:
+        for coin in screen_payload.get(track, [])[:10]:
             sym = coin["symbol"]
             if sym not in seen:
                 seen.add(sym)
                 targets.append(coin)
 
+    for gainer in screen_payload.get("reku_top_gainers", [])[:8]:
+        sym = gainer.get("symbol", "")
+        if sym and sym not in seen:
+            seen.add(sym)
+            targets.append({
+                "symbol": sym,
+                "name": gainer.get("name", sym),
+                "address": "",
+                "chain": "cex",
+                "cg_id": sym.lower(),
+                "levels": {},
+            })
+
     if mb_tracker:
         for tr_coin in mb_tracker.get("tracked", [])[:16]:
             sym = tr_coin.get("symbol", "")
-            if sym and sym not in seen and len(targets) < 34:
+            if sym and sym not in seen and len(targets) < 42:
                 seen.add(sym)
                 targets.append({
                     "symbol": sym,
@@ -136,7 +149,7 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: d
 
     for sig in ledger_payload.get("signals", [])[:24]:
         sym = sig["symbol"]
-        if sym not in seen and len(targets) < 34:
+        if sym not in seen and len(targets) < 42:
             seen.add(sym)
             targets.append({
                 "symbol": sym,
@@ -219,7 +232,7 @@ def main() -> None:
     pt.seed_from_historical_reports()
 
     if args.mode in {"all", "screen"} or not os.path.exists(SCREEN_PATH):
-        screen_payload = se.run_full_screening(max_reku=8, max_multi=8, max_onchain=8)
+        screen_payload = se.run_full_screening(max_reku=10, max_multi=8, max_onchain=8)
         with open(SCREEN_PATH, "w", encoding="utf-8") as f:
             json.dump(screen_payload, f, indent=2, ensure_ascii=False)
         pt.record_screening_cohort(screen_payload)

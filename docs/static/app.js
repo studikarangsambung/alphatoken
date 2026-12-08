@@ -2218,13 +2218,75 @@
   function renderRekuWorkspace() {
     if (!screenData) return;
     const rekuList = screenData.reku_overnight || [];
+    const gainers = screenData.reku_top_gainers || [];
+    const univ = screenData.reku_universe || {};
     const pins = getPinnedSet();
     const cap = Math.max(0, Number(document.getElementById('rekuCapInput')?.value || 10000000));
     const maxRisk = Math.max(0.1, Number(document.getElementById('rekuRiskInput')?.value || 1.5));
 
     const pill = document.getElementById('rekuSummaryPill');
     if (pill) {
-      pill.textContent = `${rekuList.length} Koin REKU lolos screening • Kurs USDT: ${fmtIdr(screenData.usdt_idr)} • Alokasi disarankan: 60–70% modal`;
+      const uTxt = univ.total ? ` (dari ${univ.total} koin: ${univ.orderbook || 44} Orderbook + ${univ.lightning || 0} Lightning)` : '';
+      pill.textContent = `${rekuList.length} Setup REKU lolos screening${uTxt} • Kurs USDT: ${fmtIdr(screenData.usdt_idr)}`;
+    }
+
+    const gBody = document.getElementById('rekuGainersBody');
+    if (gBody) {
+      if (!gainers.length) {
+        gBody.innerHTML = '<tr><td colspan="8" class="loading-cell">Data Top Gainers REKU belum tersedia.</td></tr>';
+      } else {
+        gBody.innerHTML = gainers.map((g, idx) => {
+          const isOb = g.reku_mode === 'Orderbook';
+          const badgeCls = isOb ? 'badge-gold' : 'badge-cyan';
+          const modeLbl = isOb ? 'Orderbook Pro' : '⚡ Lightning';
+          return `
+            <tr class="macro-mtf-row" data-gidx="${idx}">
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(g.symbol)}</strong><div class="t-name">${escapeHtml(g.name || '')} • ${escapeHtml(g.coin_type || 'Altcoin')}</div></td>
+              <td><span class="cg-badge ${badgeCls}">${modeLbl}</span></td>
+              <td class="num"><strong>${fmtIdr(g.price_idr)}</strong></td>
+              <td class="num">${fmtUsd(g.price_usd)}</td>
+              <td class="num"><strong class="${Number(g.chg_24h) >= 0 ? 'up' : 'dn'}">${fmtChg(g.chg_24h)}</strong></td>
+              <td class="num">${fmtCompactUsd(g.volume_24h)}</td>
+              <td><button type="button" class="cg-btn cg-btn-xs cg-btn-gold btn-reku-gainer-chart" data-gidx="${idx}">📊 Chart</button></td>
+            </tr>
+          `;
+        }).join('');
+
+        gBody.querySelectorAll('.btn-reku-gainer-chart').forEach(b => {
+          b.addEventListener('click', ev => {
+            ev.stopPropagation();
+            const g = gainers[Number(b.dataset.gidx)];
+            if (!g) return;
+            const existing = findCoinBySymbol(g.symbol);
+            const targetCoin = (existing && String(existing.symbol || '').toUpperCase() === String(g.symbol || '').toUpperCase())
+              ? existing
+              : {
+                  id: String(g.symbol || '').toLowerCase(),
+                  track: 'reku_overnight',
+                  chain: 'cex',
+                  coin_type: g.coin_type || 'Altcoin',
+                  network_label: `Spot REKU IDR (${g.reku_mode || 'Lightning'})`,
+                  address: '',
+                  symbol: g.symbol,
+                  name: g.name || g.symbol,
+                  image: g.image || '',
+                  price_usd: g.price_usd,
+                  price_idr: g.price_idr,
+                  chg_1h: 0,
+                  chg_24h: g.chg_24h,
+                  volume_24h: g.volume_24h,
+                  in_reku: true,
+                  reku_mode: g.reku_mode || 'Lightning',
+                  narasi: `Top Gainer REKU (${g.reku_mode || 'Lightning'}) +${Number(g.chg_24h || 0).toFixed(2)}% dalam 24J.`,
+                  catalysts: [`Masuk daftar Top Gainers 24J REKU (${g.reku_mode || 'Lightning'}).`],
+                  levels: {},
+                };
+            switchWorkspace('terminal');
+            selectCoin(targetCoin);
+          });
+        });
+      }
     }
 
     const tbody = document.getElementById('rekuTableBody');
@@ -2238,7 +2300,12 @@
       const lv = c.levels || {};
       const idr = lv.idr || {};
       const rk = c.reku || {};
-      const spreadPct = rk.bid > 0 ? (((rk.ask - rk.bid) / rk.bid) * 100).toFixed(2) : '--';
+      const isLt = (rk.mode === 'Lightning' || c.reku_mode === 'Lightning' || !(rk.bid > 0));
+      const modeBadge = isLt ? '<span class="cg-badge badge-cyan">⚡ Lightning</span>' : '<span class="cg-badge badge-gold">Pro</span>';
+      const spreadPct = rk.bid > 0 ? (((rk.ask - rk.bid) / rk.bid) * 100).toFixed(2) : (rk.spread_pct ?? '0.60');
+      const depthCell = isLt
+        ? `⚡ Est. Instant<div class="t-name">Vol 24J: ${fmtCompactUsd(c.volume_24h)}</div>`
+        : `${fmtIdr(rk.bid || c.price_idr)} / ${fmtIdr(rk.ask || c.price_idr)}<div class="t-name">Spread: ${spreadPct}%</div>`;
       const tradeRisk = Math.max(0.01, Number(lv.risk_pct || 5) / 100);
       const posIdr = Math.min(cap, (cap * (maxRisk / 100)) / tradeRisk);
       const isPin = pins.has(String(c.symbol || '').toUpperCase());
@@ -2246,10 +2313,10 @@
       return `
         <tr data-ridx="${idx}">
           <td><button type="button" class="pin-btn ${isPin ? 'pinned' : ''}" data-pin="${escapeHtml(c.symbol)}">${isPin ? '★' : '☆'}</button></td>
-          <td><strong>${escapeHtml(c.symbol)}</strong><div class="t-name">${escapeHtml(c.name)}</div></td>
+          <td><strong>${escapeHtml(c.symbol)}</strong> ${modeBadge}<div class="t-name">${escapeHtml(c.name)}</div></td>
           <td><span class="cg-badge badge-purple">${escapeHtml(c.coin_type || 'Altcoin')}</span></td>
           <td class="num"><strong>${fmtIdr(c.price_idr)}</strong><div class="t-name">${fmtUsd(c.price_usd)}</div></td>
-          <td class="num">${fmtIdr(rk.bid || c.price_idr)} / ${fmtIdr(rk.ask || c.price_idr)}<div class="t-name">Spread: ${spreadPct}%</div></td>
+          <td class="num">${depthCell}</td>
           <td class="num"><span class="${c.chg_1h >= 0 ? 'up' : 'dn'}">${fmtChg(c.chg_1h)}</span><div class="t-name ${c.chg_24h >= 0 ? 'up' : 'dn'}">24H: ${fmtChg(c.chg_24h)}</div></td>
           <td><span class="cg-badge badge-amber">${escapeHtml(lv.pattern_code || 'STRUKTUR')}</span></td>
           <td class="num">${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}</td>

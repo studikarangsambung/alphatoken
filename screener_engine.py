@@ -206,9 +206,43 @@ def now_wib() -> datetime:
 # 1. REKU LIVE IDR FEED
 # ---------------------------------------------------------------------------
 
-def fetch_reku_prices() -> Tuple[Dict[str, Dict[str, float]], float]:
-    """Fetch all REKU bid/ask IDR quotes. Never uses REKU's stale changepct."""
-    reku_map: Dict[str, Dict[str, float]] = {}
+def fetch_gateio_all_tickers() -> Dict[str, Dict[str, float]]:
+    """Fetch bulk Gate.io spot USDT tickers once for fast 24h cross-checking across all 432 REKU coins."""
+    out: Dict[str, Dict[str, float]] = {}
+    rev_overrides = {v[:-5].upper(): k for k, v in GATEIO_SYMBOL_OVERRIDES.items() if v.endswith("_USDT")}
+    try:
+        rows = http_get_json("https://api.gateio.ws/api/v4/spot/tickers", timeout=14)
+        if not isinstance(rows, list):
+            return out
+        for row in rows:
+            pair = str(row.get("currency_pair") or "").upper()
+            if not pair.endswith("_USDT"):
+                continue
+            raw_sym = pair[:-5]
+            last_px = safe_float(row.get("last"), 0.0)
+            if last_px <= 0:
+                continue
+            info = {
+                "last": last_px,
+                "chg24": round(safe_float(row.get("change_percentage"), 0.0), 2),
+                "vol24": safe_float(row.get("quote_volume"), 0.0),
+            }
+            out[raw_sym] = info
+            if raw_sym in rev_overrides:
+                out[rev_overrides[raw_sym]] = info
+    except Exception as exc:
+        print(f"[screener] Gate bulk tickers error: {exc}")
+    return out
+
+
+def fetch_reku_prices() -> Tuple[Dict[str, Dict[str, Any]], float]:
+    """
+    Fetch FULL REKU universe:
+      - 44 Orderbook Pro pairs (`st='1'`) with exact Bid/Ask from `v2/bidask`
+      - 388 Lightning/Instant pairs (`st='6'`) from `v2/coins` priced via Gate.io USDT x REKU USDT/IDR
+    Never uses REKU's stale changepct.
+    """
+    reku_map: Dict[str, Dict[str, Any]] = {}
     usdt_idr = 18450.0
     try:
         data = http_get_json("https://api.reku.id/v2/bidask", timeout=12)
@@ -219,21 +253,68 @@ def fetch_reku_prices() -> Tuple[Dict[str, Dict[str, float]], float]:
                 continue
             bid = safe_float(row.get("bid"), 0.0)
             ask = safe_float(row.get("ask"), 0.0)
-            if bid > 0 and ask > 0:
-                mid = (bid + ask) / 2.0
-            else:
-                mid = bid or ask
+            mid = ((bid + ask) / 2.0) if (bid > 0 and ask > 0) else (bid or ask)
             spread_pct = ((ask - bid) / mid * 100.0) if (bid > 0 and ask > 0 and mid > 0) else 0.0
             reku_map[code] = {
                 "bid": bid,
                 "ask": ask,
                 "mid": mid,
                 "spread_pct": round(spread_pct, 3),
+                "mode": "Orderbook",
+                "name": code,
+                "logo": "",
+                "gate_usd": 0.0,
+                "gate_chg24": None,
+                "gate_vol24": 0.0,
             }
         if "USDT" in reku_map and reku_map["USDT"]["mid"] > 10000:
             usdt_idr = reku_map["USDT"]["mid"]
     except Exception as exc:
-        print(f"[screener] REKU fetch error: {exc}")
+        print(f"[screener] REKU bidask fetch error: {exc}")
+
+    gate_tickers = fetch_gateio_all_tickers()
+    try:
+        coins_resp = http_get_json("https://api.reku.id/v2/coins", timeout=14)
+        coin_items = coins_resp.get("result", []) if isinstance(coins_resp, dict) else []
+        for c in coin_items:
+            st = str(c.get("st") or "").strip()
+            if st not in {"1", "6"}:
+                continue
+            code = str(c.get("accountcode") or "").strip().upper()
+            if not code or code == "IDR":
+                continue
+            mode = "Orderbook" if st == "1" else "Lightning"
+            cname = str(c.get("accountname") or code).strip()
+            clogo = str(c.get("logo") or "").strip()
+            gt = gate_tickers.get(code)
+            g_usd = gt["last"] if gt else 0.0
+            g_chg = gt["chg24"] if gt else None
+            g_vol = gt["vol24"] if gt else 0.0
+
+            if code in reku_map:
+                reku_map[code]["mode"] = mode
+                reku_map[code]["name"] = cname
+                reku_map[code]["logo"] = clogo
+                reku_map[code]["gate_usd"] = g_usd
+                reku_map[code]["gate_chg24"] = g_chg
+                reku_map[code]["gate_vol24"] = g_vol
+            elif code not in STABLECOINS:
+                est_mid = round(g_usd * usdt_idr, 4) if g_usd > 0 else 0.0
+                reku_map[code] = {
+                    "bid": 0.0,
+                    "ask": 0.0,
+                    "mid": est_mid,
+                    "spread_pct": 0.6,
+                    "mode": mode,
+                    "name": cname,
+                    "logo": clogo,
+                    "gate_usd": g_usd,
+                    "gate_chg24": g_chg,
+                    "gate_vol24": g_vol,
+                }
+    except Exception as exc:
+        print(f"[screener] REKU v2/coins fetch error: {exc}")
+
     return reku_map, usdt_idr
 
 
@@ -241,8 +322,8 @@ def fetch_reku_prices() -> Tuple[Dict[str, Dict[str, float]], float]:
 # 2. COINGECKO TOP 250 + EXTRA REKU TOKENS
 # ---------------------------------------------------------------------------
 
-def fetch_coingecko_universe(reku_codes: List[str]) -> List[Dict[str, Any]]:
-    """Fetch CoinGecko Top 250 plus any REKU coins missing from Top 250."""
+def fetch_coingecko_universe(reku_codes: List[str], reku_map: Optional[Dict[str, Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
+    """Fetch CoinGecko Top 250 plus highest-activity REKU coins (Orderbook + Lightning) missing from Top 250."""
     coins: List[Dict[str, Any]] = []
     seen_ids = set()
 
@@ -262,20 +343,28 @@ def fetch_coingecko_universe(reku_codes: List[str]) -> List[Dict[str, Any]]:
     except Exception as exc:
         print(f"[screener] CoinGecko Top 250 error: {exc}")
 
-    # Fill any REKU tokens missing from Top 250 (e.g. LUNC, HOT, BOME, ORDI, WIF)
     present_syms = {str(c.get("symbol", "")).upper() for c in coins}
     missing_reku = [
-        sym.lower()
+        sym
         for sym in reku_codes
-        if sym not in STABLECOINS and sym not in present_syms and sym not in {"DRX", "CST", "RAI"}
+        if sym not in STABLECOINS and sym not in present_syms and sym not in {"DRX", "CST", "RAI", "IDR"}
     ]
+    if reku_map:
+        missing_reku.sort(
+            key=lambda s: (
+                1 if reku_map.get(s, {}).get("mode") == "Orderbook" else 0,
+                safe_float(reku_map.get(s, {}).get("gate_chg24"), -50.0) * 0.4
+                + min(20.0, safe_float(reku_map.get(s, {}).get("gate_vol24"), 0.0) / 100_000.0),
+            ),
+            reverse=True,
+        )
     if missing_reku:
         try:
-            sym_param = urllib.parse.quote(",".join(missing_reku[:35]))
+            sym_param = urllib.parse.quote(",".join(s.lower() for s in missing_reku[:45]))
             url_extra = (
                 f"https://api.coingecko.com/api/v3/coins/markets"
                 f"?vs_currency=usd&symbols={sym_param}&order=market_cap_desc"
-                f"&per_page=50&page=1&sparkline=false&price_change_percentage=1h,24h,7d"
+                f"&per_page=60&page=1&sparkline=false&price_change_percentage=1h,24h,7d"
             )
             extra = http_get_json(url_extra, timeout=15)
             if isinstance(extra, list):
@@ -1079,7 +1168,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
     """Run live 3-track screening and return complete JSON-serializable payload."""
     started = time.time()
     reku_map, usdt_idr = fetch_reku_prices()
-    cg_coins = fetch_coingecko_universe(list(reku_map.keys()))
+    cg_coins = fetch_coingecko_universe(list(reku_map.keys()), reku_map=reku_map)
 
     # Market Pulse (BTC, ETH, SOL from REKU + CG)
     cg_by_sym: Dict[str, Dict[str, Any]] = {}
@@ -1108,6 +1197,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
     # --- TRACK A & TRACK B: REKU & MULTIBAGGER BLUEPRINT ---
     reku_scored: List[Dict[str, Any]] = []
     multi_scored: List[Dict[str, Any]] = []
+    seen_reku_syms = set()
 
     for c in cg_coins:
         sym = str(c.get("symbol", "")).upper()
@@ -1123,7 +1213,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         ch24 = safe_float(c.get("price_change_percentage_24h"))
         ch7d = safe_float(c.get("price_change_percentage_7d_in_currency"))
 
-        if p_usd <= 0 or mc <= 0 or vol24 < 2_000_000:
+        if p_usd <= 0 or mc <= 0 or vol24 < 1_000_000:
             continue
 
         if fdv > 0:
@@ -1136,16 +1226,18 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         vol_mc = vol24 / mc
         in_reku = sym in reku_map and reku_map[sym]["mid"] > 0
 
-        # Track A: REKU Overnight Surge candidate
-        if in_reku and sym not in {"BTC", "ETH"}:
-            # Favor positive or recovering 1H/24H momentum, strong vol/mc, high float, tight spread
+        # Track A: REKU Overnight Surge candidate (covers ALL 432 Orderbook + Lightning coins)
+        if in_reku and sym not in {"BTC", "ETH"} and sym not in seen_reku_syms:
+            seen_reku_syms.add(sym)
             rk = reku_map[sym]
-            momentum_score = (ch1h * 6.0) + (ch24 * 1.4) + (vol_mc * 28.0) + (float_pct * 0.15) - (rk["spread_pct"] * 4.0)
-            # Bonus if not dumped hard in 24h
-            if ch24 > -3.0:
+            eff_ch24 = rk["gate_chg24"] if (rk.get("gate_chg24") is not None and abs(rk["gate_chg24"]) > abs(ch24)) else ch24
+            momentum_score = (ch1h * 6.0) + (eff_ch24 * 1.4) + (min(vol_mc, 2.0) * 28.0) + (float_pct * 0.15) - (rk["spread_pct"] * 4.0)
+            if eff_ch24 > -3.0:
                 momentum_score += 8.0
             if ch1h > 0:
                 momentum_score += 6.0
+            if rk.get("mode") == "Orderbook":
+                momentum_score += 3.0
             reku_scored.append({
                 "cg": c,
                 "sym": sym,
@@ -1156,8 +1248,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             })
 
         # Track B: Multibagger Blueprint ("Next HYPE" 10x-30x Mid-Cap)
-        if 15_000_000 <= mc <= 1_200_000_000 and float_pct >= 68.0 and vol_mc >= 0.06:
-            # Penalize dead dumps (< -12% 24h) or already vertical (> +40% 24h)
+        if vol24 >= 2_000_000 and 15_000_000 <= mc <= 1_200_000_000 and float_pct >= 68.0 and vol_mc >= 0.06:
             mb_score = (
                 (float_pct * 0.35)
                 + min(vol_mc, 1.5) * 32.0
@@ -1175,6 +1266,40 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 "in_reku": in_reku,
             })
 
+    # Include high-momentum REKU Lightning / Orderbook coins missing from CoinGecko Top 250 (e.g. EDEN, TRUST, ZETA, PORTAL)
+    for sym, rk in reku_map.items():
+        if sym in seen_reku_syms or sym in STABLECOINS or sym in {"BTC", "ETH", "IDR"}:
+            continue
+        g_usd = safe_float(rk.get("gate_usd"), 0.0)
+        g_vol = safe_float(rk.get("gate_vol24"), 0.0)
+        g_chg = safe_float(rk.get("gate_chg24"), 0.0)
+        if g_usd <= 0 or g_vol < 250_000 or rk.get("mid", 0) <= 0:
+            continue
+        seen_reku_syms.add(sym)
+        synth_cg = {
+            "id": sym.lower(),
+            "symbol": sym.lower(),
+            "name": rk.get("name") or sym,
+            "image": rk.get("logo") or "",
+            "current_price": g_usd,
+            "market_cap": 0.0,
+            "fully_diluted_valuation": 0.0,
+            "total_volume": g_vol,
+            "price_change_percentage_1h_in_currency": 0.0,
+            "price_change_percentage_24h": g_chg,
+            "price_change_percentage_7d_in_currency": 0.0,
+        }
+        vol_proxy = min(1.0, g_vol / 10_000_000.0)
+        momentum_score = (g_chg * 1.45) + (vol_proxy * 24.0) + 12.0 - (rk["spread_pct"] * 4.0)
+        reku_scored.append({
+            "cg": synth_cg,
+            "sym": sym,
+            "raw_score": momentum_score,
+            "float_pct": 100.0,
+            "vol_mc": round(vol_proxy, 3),
+            "reku": rk,
+        })
+
     reku_scored.sort(key=lambda x: x["raw_score"], reverse=True)
     multi_scored.sort(key=lambda x: x["raw_score"], reverse=True)
 
@@ -1191,16 +1316,19 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             reku_mid = rk["mid"] if rk else None
 
             bars = fetch_gateio_klines(sym, "1h", limit=100, coin_id=c.get("id", ""))
+            ch1h = round(safe_float(c.get("price_change_percentage_1h_in_currency")), 2)
+            ch24 = round(safe_float(c.get("price_change_percentage_24h")), 2)
             if bars:
-                # Recompute actual 1h/24h from Gate.io if CG was flat, keeping CG as primary reference
                 last_c = bars[-1]["close"]
                 if p_usd <= 0:
                     p_usd = last_c
+                if ch1h == 0.0 and len(bars) >= 2 and bars[-2]["close"] > 0:
+                    ch1h = round(((bars[-1]["close"] - bars[-2]["close"]) / bars[-2]["close"]) * 100.0, 2)
+            if rk and rk.get("gate_chg24") is not None and ch24 == 0.0:
+                ch24 = round(safe_float(rk.get("gate_chg24")), 2)
 
             levels = analyze_structure(bars, p_usd, usdt_idr, reku_mid_idr=reku_mid, is_onchain=False)
             norm_score = int(max(52, min(98, 60 + item["raw_score"] * 0.65)))
-            ch1h = round(safe_float(c.get("price_change_percentage_1h_in_currency")), 2)
-            ch24 = round(safe_float(c.get("price_change_percentage_24h")), 2)
             ch7d = round(safe_float(c.get("price_change_percentage_7d_in_currency")), 2)
             mc = safe_float(c.get("market_cap"))
             fdv = safe_float(c.get("fully_diluted_valuation"))
@@ -1208,6 +1336,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             vol1h = round(bars[-1]["volume"] * bars[-1]["close"], 2) if bars and bars[-1].get("volume", 0) > 0 else round(vol24 / 24.0, 2)
             coin_name = c.get("name", sym)
             coin_type = classify_coin_type(sym, coin_name, track, "cex")
+            reku_mode = (rk or {}).get("mode", "Orderbook" if (rk and rk.get("bid", 0) > 0) else "Lightning")
 
             metrics_info = {
                 "vol_mc_ratio": item["vol_mc"],
@@ -1220,11 +1349,11 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 "track": track,
                 "chain": "cex",
                 "coin_type": coin_type,
-                "network_label": "Spot REKU IDR / Gate.io" if (rk and rk.get("mid", 0) > 0) else "Spot CEX Global (Gate.io / CoinGecko)",
+                "network_label": f"Spot REKU IDR ({reku_mode})" if (rk and rk.get("mid", 0) > 0) else "Spot CEX Global (Gate.io / CoinGecko)",
                 "address": "",
                 "symbol": sym,
                 "name": coin_name,
-                "image": c.get("image", ""),
+                "image": c.get("image") or (rk or {}).get("logo", ""),
                 "score": norm_score,
                 "price_usd": p_usd,
                 "price_idr": reku_mid if reku_mid else p_usd * usdt_idr,
@@ -1239,6 +1368,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 "chg_24h": ch24,
                 "chg_7d": ch7d,
                 "in_reku": bool(rk and rk.get("mid", 0) > 0),
+                "reku_mode": reku_mode if (rk and rk.get("mid", 0) > 0) else None,
                 "reku": rk,
                 "narasi": narasi,
                 "catalysts": catalysts,
@@ -1452,6 +1582,40 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "bars_count": len(bars),
         })
 
+    # Build live Top 15 REKU Gainers across all 432 Orderbook + Lightning coins
+    reku_gainers_pool: List[Dict[str, Any]] = []
+    ob_count = 0
+    lt_count = 0
+    for sym, rk in reku_map.items():
+        if sym in STABLECOINS or sym == "IDR":
+            continue
+        if rk.get("mode") == "Orderbook":
+            ob_count += 1
+        else:
+            lt_count += 1
+        cg = cg_by_sym.get(sym, {})
+        g_usd = safe_float(rk.get("gate_usd"), 0.0) or safe_float(cg.get("current_price"), 0.0)
+        g_vol = safe_float(rk.get("gate_vol24"), 0.0) or safe_float(cg.get("total_volume"), 0.0)
+        g_chg = rk.get("gate_chg24")
+        if g_chg is None and cg.get("price_change_percentage_24h") is not None:
+            g_chg = round(safe_float(cg.get("price_change_percentage_24h")), 2)
+        if g_chg is None or rk.get("mid", 0) <= 0 or g_usd <= 0 or g_vol < 50_000:
+            continue
+        cname = str(rk.get("name") or cg.get("name") or sym)
+        reku_gainers_pool.append({
+            "symbol": sym,
+            "name": cname,
+            "coin_type": classify_coin_type(sym, cname, "reku_overnight", "cex"),
+            "reku_mode": rk.get("mode", "Lightning"),
+            "price_idr": rk["mid"],
+            "price_usd": g_usd,
+            "chg_24h": round(float(g_chg), 2),
+            "volume_24h": round(g_vol, 0),
+            "spread_pct": rk.get("spread_pct", 0.6),
+            "image": rk.get("logo") or cg.get("image") or "",
+        })
+    reku_gainers_pool.sort(key=lambda x: x["chg_24h"], reverse=True)
+
     return {
         "generated_at_wib": now_wib().strftime("%Y-%m-%d %H:%M:%S WIB"),
         "generated_epoch": int(time.time()),
@@ -1459,10 +1623,17 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         "usdt_idr": round(usdt_idr, 2),
         "market_pulse": market_pulse,
         "reku_overnight": reku_candidates,
+        "reku_top_gainers": reku_gainers_pool[:15],
+        "reku_universe": {
+            "total": ob_count + lt_count,
+            "orderbook": ob_count,
+            "lightning": lt_count,
+        },
         "multibagger_blueprint": multi_candidates,
         "onchain_alpha": onchain_candidates,
         "counts": {
             "reku": len(reku_candidates),
+            "reku_gainers": len(reku_gainers_pool[:15]),
             "multibagger": len(multi_candidates),
             "onchain": len(onchain_candidates),
         },
