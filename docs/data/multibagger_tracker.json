@@ -1,6 +1,389 @@
 {
   "tracked": [
     {
+      "uid": "2026-12-09_onchain_alpha_PSYOPANIME",
+      "symbol": "PSYOPANIME",
+      "name": "PsyopAnime",
+      "track": "onchain_alpha",
+      "chain": "sol",
+      "address": "2nP9yKQNSGQy851iyawDvBkzkK2R2aqKArQCKc2gpump",
+      "cg_id": "",
+      "coin_type": "Memecoin On-Chain (Solana)",
+      "enrolled_at_wib": "2026-12-09 02:54 WIB",
+      "enrolled_epoch": 1796759694,
+      "enrolled_date": "2026-12-09",
+      "entry_price_usd": 0.0005332,
+      "entry_price_idr": 9.8276758,
+      "current_price_usd": 0.0005332,
+      "current_price_idr": 9.8276758,
+      "peak_high_usd": 0.0005332,
+      "trough_low_usd": 0.0005332,
+      "live_pnl_pct": 0.0,
+      "peak_pnl_pct": 0.0,
+      "trough_pnl_pct": 0.0,
+      "days_held": 0,
+      "usdt_idr": 18431.5,
+      "entry_low": 0.00046921599999999995,
+      "entry_high": 0.0005358659999999999,
+      "entry_mid": 0.0005025409999999999,
+      "sl": 0.0003819311599999999,
+      "tp1": 0.000996065059133734,
+      "tp2": 0.0014307503615921826,
+      "tp3": 0.0021341246374149154,
+      "rr1": 4.09,
+      "rr2": 7.7,
+      "rr3": 13.53,
+      "risk_pct": 24.0,
+      "pattern": "BASING / AKUMULASI DEKAT SUPPORT",
+      "score": 79,
+      "float_pct": 100.0,
+      "vol_mc_ratio": 0.84,
+      "market_cap": 533207.0,
+      "liquidity": 120171.13,
+      "smart_wallets": 15,
+      "renowned_wallets": 2,
+      "top_10_pct": 18.0,
+      "dev_hold_pct": 0.0,
+      "creator_close": true,
+      "buys": 4657,
+      "sells": 3881,
+      "rugcheck_score": 1,
+      "lp_locked_pct": 82.3,
+      "narasi": "On-Chain Solana Alpha — Akumulasi 15 Smart Wallets",
+      "catalysts": [
+        "Komunitas aktif (0 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 18.0%).",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 84.0% dari Market Cap.",
+        "Zero Dev Dump Risk: Dev Hold 0.00% & Honeypot 0.",
+        "Status CTO (Community Takeover) aktif."
+      ],
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": true,
+        "mcap_sweet_spot": false,
+        "reku_available": false
+      },
+      "target_status": "ACTIVE",
+      "closed": false,
+      "hits": {
+        "tp1": null,
+        "tp2": null,
+        "tp3": null,
+        "sl": null
+      },
+      "wallet_accumulation": {
+        "mode": "On-Chain Wallet Audit",
+        "status_label": "AKUMULASI SMART MONEY",
+        "tone": "green",
+        "smart_wallets": 15,
+        "renowned_wallets": 2,
+        "top_10_pct": 18.0,
+        "dev_hold_pct": 0.0,
+        "creator_close": true,
+        "buy_pressure_pct": 54.5,
+        "rugcheck_score": 1,
+        "lp_locked_pct": 82.3,
+        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 54.5% | Top 10: 18.0% | Dev Hold: 0.00%"
+      },
+      "daily_news": [
+        {
+          "title": "PsyopAnime price today, PSYOPANIME to USD live price, marketcap and chart - CoinMarketCap",
+          "source": "CoinMarketCap",
+          "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFB6NmltT09hR1NFaUdlMHh4aVlKODVENncxdGdoTWJZc1YzeU5NZUpueWlwOW5kdDlqdUxrcDIwd0FjUUNKOVJQNHhCWm5vTG12VHljTTVjMUV5MUdW?oc=5",
+          "published_wib": "13 Jan 15:24 WIB",
+          "timestamp": 1768292658,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "PsyopAnime Price: PSYOPANIME/USD Live Price Chart, Market Cap & News Today - Coingecko",
+          "source": "Coingecko",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE5UVTBORGgtN2ZwbzJxX0Zmall3UDNNc2Z0SjF0bTl5NW9RSjROOC1uVllqM2pDZVF3b0JXam5sblZJajhiRGtJS0RTcEFEOVAwb0FGdW9xYnY?oc=5",
+          "published_wib": "03 Feb 19:17 WIB",
+          "timestamp": 1770121059,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "The Elon Musk Effect: Trader Turns $466 Into $180K as PsyopAnime Explodes - TradingView",
+          "source": "TradingView",
+          "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxPZUs1TE9TRTJMNFp0SThmc09kMkNBSVk0VWduQ3lmc29tMVZnc25iU2E1TG9BZWJqUmhWWUg5MUdFaGZwdEFEcGV4VjZ1SnMzRU1sV2dSTHJGcE1lQ3c2LUxQT0xRYVU1MmVkdm5HV1MzX2JIR1MyVHZTd1RSdVVKWTVhTDhEbm1faHA0WXBESU5HRDFCZXFGWUFyaEROcm5DY0JPWVVTU3NibEhrdDhpSl9kV04xLXlFMDlJcW43RWNCWExMM1RWYk1B?oc=5",
+          "published_wib": "13 Jan 15:00 WIB",
+          "timestamp": 1768291200,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "PsyopAnime Price (PSYOPANIME/USD) Today | Live Price, Market Cap & Chart - Binance",
+          "source": "Binance",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE5nNkZlaE9sVzRJNjZMa0RkdGhBTTFWWHdkcHFlN2dlSURyVmo5bm5xcU1pdnJ3VHZOQVdEb2ZMSU9VU2RTSmRHWU5DQWNCU1N2WjJMei1n?oc=5",
+          "published_wib": "22 Jan 22:39 WIB",
+          "timestamp": 1769096365,
+          "sentiment": "NETRAL"
+        }
+      ],
+      "last_news_date": "2026-12-09",
+      "daily_log": [
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0005332,
+          "pnl_pct": 0.0,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI SMART MONEY",
+          "news_count": 4
+        }
+      ]
+    },
+    {
+      "uid": "2026-12-09_onchain_alpha_CATE",
+      "symbol": "CATE",
+      "name": "Catecoin",
+      "track": "onchain_alpha",
+      "chain": "sol",
+      "address": "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+      "cg_id": "",
+      "coin_type": "Memecoin On-Chain (Solana)",
+      "enrolled_at_wib": "2026-12-09 02:54 WIB",
+      "enrolled_epoch": 1796759694,
+      "enrolled_date": "2026-12-09",
+      "entry_price_usd": 0.0199,
+      "entry_price_idr": 366.78685,
+      "current_price_usd": 0.0199,
+      "current_price_idr": 366.78685,
+      "peak_high_usd": 0.0199,
+      "trough_low_usd": 0.0199,
+      "live_pnl_pct": 0.0,
+      "peak_pnl_pct": 0.0,
+      "trough_pnl_pct": 0.0,
+      "days_held": 0,
+      "usdt_idr": 18431.5,
+      "entry_low": 0.019036921984061674,
+      "entry_high": 0.0199796,
+      "entry_mid": 0.01950826099203084,
+      "sl": 0.017167269672987137,
+      "tp1": 0.023253847102500762,
+      "tp2": 0.026999433212970686,
+      "tp3": 0.03168141585105809,
+      "rr1": 1.6,
+      "rr2": 3.2,
+      "rr3": 5.2,
+      "risk_pct": 12.0,
+      "pattern": "BREAKOUT MOMENTUM AKTIF (Retest Pivot)",
+      "score": 81,
+      "float_pct": 100.0,
+      "vol_mc_ratio": 0.02,
+      "market_cap": 19193950.0,
+      "liquidity": 1280957.15,
+      "smart_wallets": 15,
+      "renowned_wallets": 2,
+      "top_10_pct": 18.0,
+      "dev_hold_pct": 0.0,
+      "creator_close": true,
+      "buys": 2114,
+      "sells": 1864,
+      "rugcheck_score": 1,
+      "lp_locked_pct": 80.8,
+      "narasi": "On-Chain Solana Alpha — Akumulasi 15 Smart Wallets",
+      "catalysts": [
+        "Komunitas aktif (0 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 18.0%).",
+        "Zero Dev Dump Risk: Dev Hold 0.00% & Honeypot 0.",
+        "Status CTO (Community Takeover) aktif."
+      ],
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": false,
+        "mcap_sweet_spot": false,
+        "reku_available": false
+      },
+      "target_status": "ACTIVE",
+      "closed": false,
+      "hits": {
+        "tp1": null,
+        "tp2": null,
+        "tp3": null,
+        "sl": null
+      },
+      "wallet_accumulation": {
+        "mode": "On-Chain Wallet Audit",
+        "status_label": "AKUMULASI SMART MONEY",
+        "tone": "green",
+        "smart_wallets": 15,
+        "renowned_wallets": 2,
+        "top_10_pct": 18.0,
+        "dev_hold_pct": 0.0,
+        "creator_close": true,
+        "buy_pressure_pct": 53.1,
+        "rugcheck_score": 1,
+        "lp_locked_pct": 80.8,
+        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 53.1% | Top 10: 18.0% | Dev Hold: 0.00%"
+      },
+      "daily_news": [
+        {
+          "title": "Catecoin (cate.meme) Price (CATE/USD) Today | Live Price, Market Cap & Chart - Binance",
+          "source": "Binance",
+          "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5hMzZPZTVKS0sxenl1WTUzdl80azktV0ppQUtRa1I0bEVaNnJCeGRlWVBmc0FRVHBlUGZ1SmU3RkRORG0xQ2FCdHI3eG5tVXZFSW5LSmVsUW91WGpOZEFPdw?oc=5",
+          "published_wib": "08 Dec 03:49 WIB",
+          "timestamp": 1796676540,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Catecoin (cate.meme) price today, CATE to USD live price, marketcap and chart - CoinMarketCap",
+          "source": "CoinMarketCap",
+          "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1pQWxRZm1VamZ0UVhLTHM2TEJMbG9BbjZpUGlCNmI3TndQSHhZS3czdzRqMHk5LTdqWjE4cS10QmhtVVd2MjRUMmxDM2RuNi1DaTNmWV9WWFJGaTU2ZG5mUlFHQ0pRbnc?oc=5",
+          "published_wib": "19 Aug 10:37 WIB",
+          "timestamp": 1787110647,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Catecoin (cate.meme) price today, CATE to USD chart, marketcap and volume - CryptoSlate",
+          "source": "CryptoSlate",
+          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE9BYVdHVEhOeWdtSi1jS0szdEtYdlo4SnJtX3Q3YldSYnQ3eHVDWmM1QmxLOVV2Smk4UjM1cG4xVUx0STNLcUtIZmdCc0djVEEyNGE3bGhlYWhOOWZMcWc?oc=5",
+          "published_wib": "27 Aug 20:27 WIB",
+          "timestamp": 1787837275,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Solana memecoin CATE surges 230x after Kabosu owner shares kitten video, then cools - Cryptonews.net",
+          "source": "Cryptonews.net",
+          "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBWY0V6OTNPZnFQMWpTaGV0WlU4NnpraVZGQzFPaFBpR1hXZzB2dmdFS0MteHpZVlJ4Yk9WYmlzLVF2b0NTQ2U4UVUzRno1UmJST2p2TVVEXzFpQQ?oc=5",
+          "published_wib": "27 Jul 14:00 WIB",
+          "timestamp": 1785135600,
+          "sentiment": "NETRAL"
+        }
+      ],
+      "last_news_date": "2026-12-09",
+      "daily_log": [
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0199,
+          "pnl_pct": 0.0,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI SMART MONEY",
+          "news_count": 4
+        }
+      ]
+    },
+    {
+      "uid": "2026-12-09_multibagger_blueprint_JELLYJELLY",
+      "symbol": "JELLYJELLY",
+      "name": "Jelly-My-Jelly",
+      "track": "multibagger_blueprint",
+      "chain": "cex",
+      "address": "",
+      "cg_id": "jelly-my-jelly",
+      "coin_type": "Altcoin / Ekosistem",
+      "enrolled_at_wib": "2026-12-09 02:54 WIB",
+      "enrolled_epoch": 1796759694,
+      "enrolled_date": "2026-12-09",
+      "entry_price_usd": 0.04366576,
+      "entry_price_idr": 806.3781,
+      "current_price_usd": 0.04366576,
+      "current_price_idr": 804.8254554399999,
+      "peak_high_usd": 0.04471,
+      "trough_low_usd": 0.04363,
+      "live_pnl_pct": 0.0,
+      "peak_pnl_pct": 2.39,
+      "trough_pnl_pct": -0.08,
+      "days_held": 0,
+      "usdt_idr": 18431.5,
+      "entry_low": 0.04170080079999999,
+      "entry_high": 0.043316433919999994,
+      "entry_mid": 0.042508617359999994,
+      "sl": 0.039320471057999996,
+      "tp1": 0.04760965144319999,
+      "tp2": 0.052710685526399986,
+      "tp3": 0.05908697813039998,
+      "rr1": 1.6,
+      "rr2": 3.2,
+      "rr3": 5.2,
+      "risk_pct": 7.5,
+      "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+      "score": 98,
+      "float_pct": 100.0,
+      "vol_mc_ratio": 0.074,
+      "market_cap": 43665720.0,
+      "liquidity": 0.0,
+      "smart_wallets": 0,
+      "renowned_wallets": 0,
+      "top_10_pct": 0.0,
+      "dev_hold_pct": 0.0,
+      "creator_close": false,
+      "buys": 0,
+      "sells": 0,
+      "rugcheck_score": -1,
+      "lp_locked_pct": 0.0,
+      "narasi": "Kandidat Multibagger Anti-VC (Float 100.0%)",
+      "catalysts": [
+        "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
+        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar."
+      ],
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": false,
+        "mcap_sweet_spot": true,
+        "reku_available": true
+      },
+      "target_status": "ACTIVE",
+      "closed": false,
+      "hits": {
+        "tp1": null,
+        "tp2": null,
+        "tp3": null,
+        "sl": null
+      },
+      "wallet_accumulation": {
+        "mode": "CEX Flow Proxy",
+        "status_label": "AKUMULASI VOLUME",
+        "tone": "green",
+        "green_vol_share_pct": 59.1,
+        "above_ema20": true,
+        "vol_mc_ratio": 0.074,
+        "float_pct": 100.0,
+        "summary_text": "Volume Beli 24J: 59.1% | Vol/MC: 7.4% | Float: 100.0% | EMA-20: Di Atas ✅"
+      },
+      "daily_news": [
+        {
+          "title": "Jelly-My-Jelly Price (JELLYJELLY/USD) Today | Live Price, Market Cap & Chart - Binance",
+          "source": "Binance",
+          "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE50X2plRmRpc0piVzhzNDNjUnFYaFk0cFBCb2ZZR2FJTEdvNmNON2Ftczlva3VJSV91a3kxWDctXzRlUE1qTXFEWFVGUlgydHRFWVFtblJuYjdNZjg?oc=5",
+          "published_wib": "07 Dec 18:57 WIB",
+          "timestamp": 1796644620,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Jelly-My-Jelly (JELLYJELLY) - $0.03746 - Bleap",
+          "source": "Bleap",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1VUzNmRHhTSjNhT01IU3Vac0RnYkV6cm9NNmJoSW1aanFraDZJYS1nOGNEZnNDQmRnWEZFV3dHM3U5VWJYQTk2OVh0a2RDSjRpc0hMT2I1LTBaeE9qOXpwbUQ4aDVxdw?oc=5",
+          "published_wib": "06 Dec 15:01 WIB",
+          "timestamp": 1796544060,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Solo brings human verification to Venmo co-founder's JellyJelly app as AI agents beat CAPTCHA - Crypto Briefing",
+          "source": "Crypto Briefing",
+          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOOFNEMnNDelctUFFlRUh0elUzSm9VQ0lRS1RoamdITUhlaTRPT1piLUhHMmREQ3pLS2lTRzRMd2tNMG5seWxmYWdKbmJuc0hXaUtvNExmVmF5cjZlMDRCOWdDWGVXZ0JneEtRV0Y5dW9MQWlYVElRNjEybEItN1ZkOTV2cmkweDNUREFmNjFxOFpLY1ZMV2N5Q01IVWNCWW5oYU5JYmJsUGlKc2FfYW9NUUd4WERpbWFCQkJoeg?oc=5",
+          "published_wib": "13 Nov 15:00 WIB",
+          "timestamp": 1794556800,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "JELLYJELLY Hits $500 Million Market Cap Amid Crypto Crash, Attracts Manipulation Scrutiny - Yahoo Finance",
+          "source": "Yahoo Finance",
+          "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPTGZ2N2pKWjFnY0tXSU1jWFpabUVFbURjWEY0TEpXQ2J5eUVvcHNsZFhsMkpMZFk5QmpJWnpTUjFpNWd6R2NRMk40dU1ZMXB3Z1NuNXp1X0ZZU2ZXNVR5MlVHV3o1bXIzaEl3RlJoQjktRUpGZ01lbFdaSk83cTFUNWJPVzNuN3M?oc=5",
+          "published_wib": "04 Nov 15:00 WIB",
+          "timestamp": 1762243200,
+          "sentiment": "BEARISH"
+        }
+      ],
+      "last_news_date": "2026-12-09",
+      "daily_log": [
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.04366576,
+          "pnl_pct": 0.0,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI VOLUME",
+          "news_count": 4
+        }
+      ]
+    },
+    {
       "uid": "2026-12-08_onchain_alpha_URANUS",
       "symbol": "URANUS",
       "name": "URANUS",
@@ -14,15 +397,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.000272614,
       "entry_price_idr": 5.028637844,
-      "current_price_usd": 0.000272614,
-      "current_price_idr": 5.027274774,
+      "current_price_usd": 0.0001676,
+      "current_price_idr": 3.0891194,
       "peak_high_usd": 0.0002914092545461797,
-      "trough_low_usd": 0.00025284061118765707,
-      "live_pnl_pct": 0.0,
+      "trough_low_usd": 0.0001676,
+      "live_pnl_pct": -38.52,
       "peak_pnl_pct": 6.89,
-      "trough_pnl_pct": -7.25,
+      "trough_pnl_pct": -38.52,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.00025625716,
       "entry_high": 0.000272614,
       "entry_mid": 0.00026443558,
@@ -61,13 +444,13 @@
         "mcap_sweet_spot": false,
         "reku_available": false
       },
-      "target_status": "ACTIVE",
-      "closed": false,
+      "target_status": "HIT_SL",
+      "closed": true,
       "hits": {
         "tp1": null,
         "tp2": null,
         "tp3": null,
-        "sl": null
+        "sl": "2026-12-09 02:54 WIB"
       },
       "wallet_accumulation": {
         "mode": "On-Chain Wallet Audit",
@@ -83,8 +466,41 @@
         "lp_locked_pct": 99.0,
         "summary_text": "27 Smart Wallets (+2 Elit) | Buy Pressure 50.0% | Top 10: 11.1% | Dev Hold: 1.00%"
       },
-      "daily_news": [],
-      "last_news_date": "2026-12-08",
+      "daily_news": [
+        {
+          "title": "Uranus Price (URANUS/USD) Today | Live Price, Market Cap & Chart - Binance",
+          "source": "Binance",
+          "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFBiaERocURPcmJnaWhsTnhQQTM2UjVlMXJoODNYd2VKNnNLeVlxTUMwaUgzZjNOb0lNOUIzWE80dkxuNnV4cVl1dlpaZnBzMDFkRXp4VkFDQQ?oc=5",
+          "published_wib": "05 Dec 11:10 WIB",
+          "timestamp": 1796443800,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Uranus price today, URANUS to USD live price, marketcap and chart - CoinMarketCap",
+          "source": "CoinMarketCap",
+          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE94Y2kxaEpYdWF6ZS1rZ1JfdkVxNWNnTF8xbHF5SWJGSllvMmxxRUJvcmVXNjYxYk9hai1Hd096RUZvQk5mZ1RuVjgwb0Rib29JcVVjcHBHMFFJUFlsWUE?oc=5",
+          "published_wib": "30 Jul 14:00 WIB",
+          "timestamp": 1753858800,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Uranus (URS) Price Today, News & Live Chart | Forbes Crypto Market Data - Forbes",
+          "source": "Forbes",
+          "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9PNFc0cDU2d0pUUXE5UC03UERQTWNUTzh1WWEwNllHUVprYzNzX0o4LUIxaDdzNndPT256ODZBTUtxTFpCSnZlelhuVDR5SVRROGRTS1Y5ME9GcXQyVTViSWplbkd4cEE?oc=5",
+          "published_wib": "26 Nov 17:50 WIB",
+          "timestamp": 1732618228,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Uranus Price, URANUS Price, Live Charts, and Marketcap - Coinbase",
+          "source": "Coinbase",
+          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE50RDYzeHMxRHo3SUVhSnUtUUcydW1aVXdVemU0OFctQ3ZkRWFkMHY3WGY2N0ZFM3dCWjJDd3lOSDN0ZG5JYTYyQ052STZGUTk5ak5qWE42TFo?oc=5",
+          "published_wib": "20 Sep 16:20 WIB",
+          "timestamp": 1789896040,
+          "sentiment": "NETRAL"
+        }
+      ],
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
@@ -93,6 +509,14 @@
           "status": "ACTIVE",
           "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
           "news_count": 0
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0001676,
+          "pnl_pct": -38.52,
+          "status": "HIT_SL",
+          "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
+          "news_count": 4
         }
       ]
     },
@@ -110,15 +534,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.000270434,
       "entry_price_idr": 4.988425564,
-      "current_price_usd": 0.000270434,
-      "current_price_idr": 4.987073394,
+      "current_price_usd": 0.0002433,
+      "current_price_idr": 4.48438395,
       "peak_high_usd": 0.000270434,
-      "trough_low_usd": 0.000270434,
-      "live_pnl_pct": 0.0,
+      "trough_low_usd": 0.0002433,
+      "live_pnl_pct": -10.03,
       "peak_pnl_pct": 0.0,
-      "trough_pnl_pct": 0.0,
+      "trough_pnl_pct": -10.03,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.00023798192,
       "entry_high": 0.000268270528,
       "entry_mid": 0.000253126224,
@@ -180,12 +604,20 @@
         "summary_text": "14 Smart Wallets (+2 Elit) | Buy Pressure 99.2% | Top 10: 20.3% | Dev Hold: 0.00%"
       },
       "daily_news": [],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
           "price_usd": 0.000270434,
           "pnl_pct": 0.0,
+          "status": "ACTIVE",
+          "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
+          "news_count": 0
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0002433,
+          "pnl_pct": -10.03,
           "status": "ACTIVE",
           "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
           "news_count": 0
@@ -206,15 +638,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.000303131,
       "entry_price_idr": 5.591554426,
-      "current_price_usd": 0.000303131,
-      "current_price_idr": 5.590038771,
+      "current_price_usd": 0.0001161,
+      "current_price_idr": 2.13989715,
       "peak_high_usd": 0.00031289943204417767,
-      "trough_low_usd": 0.00028600561177520844,
-      "live_pnl_pct": 0.0,
+      "trough_low_usd": 0.0001161,
+      "live_pnl_pct": -61.7,
       "peak_pnl_pct": 3.22,
-      "trough_pnl_pct": -5.65,
+      "trough_pnl_pct": -61.7,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.00026675528,
       "entry_high": 0.000304646655,
       "entry_mid": 0.0002857009675,
@@ -229,23 +661,24 @@
       "pattern": "BASING / AKUMULASI DEKAT SUPPORT",
       "score": 81,
       "float_pct": 100.0,
-      "vol_mc_ratio": 0.14,
-      "market_cap": 291667.0,
-      "liquidity": 40419.6,
-      "smart_wallets": 123,
-      "renowned_wallets": 13,
-      "top_10_pct": 23.79,
+      "vol_mc_ratio": 9.88,
+      "market_cap": 111753.0,
+      "liquidity": 25669.49,
+      "smart_wallets": 15,
+      "renowned_wallets": 2,
+      "top_10_pct": 18.0,
       "dev_hold_pct": 0.0,
-      "creator_close": false,
-      "buys": 469,
-      "sells": 480,
+      "creator_close": true,
+      "buys": 15714,
+      "sells": 12959,
       "rugcheck_score": 1,
-      "lp_locked_pct": 77.9,
-      "narasi": "On-Chain Solana Alpha — Akumulasi 123 Smart Wallets",
+      "lp_locked_pct": 78.4,
+      "narasi": "On-Chain Solana Alpha — Akumulasi 15 Smart Wallets",
       "catalysts": [
-        "Komunitas aktif (2,286 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 23.8%).",
+        "Komunitas aktif (0 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 18.0%).",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 988.0% dari Market Cap.",
         "Zero Dev Dump Risk: Dev Hold 0.00% & Honeypot 0.",
-        "Validasi Smart Money: 123 Smart Wallets + 13 Renowned Wallets terdeteksi."
+        "Status CTO (Community Takeover) aktif."
       ],
       "pillars": {
         "float_pass": true,
@@ -253,27 +686,27 @@
         "mcap_sweet_spot": false,
         "reku_available": false
       },
-      "target_status": "ACTIVE",
-      "closed": false,
+      "target_status": "HIT_SL",
+      "closed": true,
       "hits": {
         "tp1": null,
         "tp2": null,
         "tp3": null,
-        "sl": null
+        "sl": "2026-12-09 02:54 WIB"
       },
       "wallet_accumulation": {
         "mode": "On-Chain Wallet Audit",
-        "status_label": "NETRAL / AKUMULASI BERTAHAP",
-        "tone": "amber",
-        "smart_wallets": 123,
-        "renowned_wallets": 13,
-        "top_10_pct": 23.8,
+        "status_label": "AKUMULASI SMART MONEY",
+        "tone": "green",
+        "smart_wallets": 15,
+        "renowned_wallets": 2,
+        "top_10_pct": 18.0,
         "dev_hold_pct": 0.0,
-        "creator_close": false,
-        "buy_pressure_pct": 49.4,
+        "creator_close": true,
+        "buy_pressure_pct": 54.8,
         "rugcheck_score": 1,
-        "lp_locked_pct": 77.9,
-        "summary_text": "123 Smart Wallets (+13 Elit) | Buy Pressure 49.4% | Top 10: 23.8% | Dev Hold: 0.00%"
+        "lp_locked_pct": 78.4,
+        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 54.8% | Top 10: 18.0% | Dev Hold: 0.00%"
       },
       "daily_news": [
         {
@@ -285,19 +718,19 @@
           "sentiment": "NETRAL"
         },
         {
-          "title": "The bitcoin scammer, the fixer and the cop - Los Angeles Times - eNewspaper",
-          "source": "Los Angeles Times - eNewspaper",
-          "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQR1dDbzdRMXFNaFZZbTNwNHFmMDNKcEluOGswRnNTVUJGclo5dFVwWDhRRkZsRlZsOVRFa0tjYk9xaWw3eDNHRXhNczM3OGg5cEdoS3hpLUstN2NBMkpnQWRkMkhvY21QRGlDRXhJaTJCWkthZ0FwR2dpRlhiWXdqRlVFU3lxeGVrQ3p2eHQ3bHh1NUV0bHJ0TTZOOXRpcWpuQWc?oc=5",
-          "published_wib": "11 Apr 12:54 WIB",
-          "timestamp": 1775886890,
+          "title": "Meta and Sierra’s Poppy Lets Customers Set Limits for AI Agents - PYMNTS.com",
+          "source": "PYMNTS.com",
+          "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOc1JvQkVnemRxTFJpeEk1UlgyRTA0YWZvSWlBR0x1V0ViV0V0b3YtOERRLTY5cFhQaHV0d0VVSXhKVFRyWHdsU20teDdJZTRtUEg1ZjBRNW5TS0V1TWZUbkdyN0RRT1VvNmVyaXkyc0lzUDdadUdFeEppLTlGU3NHZXl0MVZCMWFmTDZMSERfbTAtZHpkQlM1M19fTTlObE5QUEdLU1JUMXBRdGZBT0JPNA?oc=5",
+          "published_wib": "12 Oct 14:00 WIB",
+          "timestamp": 1791788400,
           "sentiment": "NETRAL"
         },
         {
           "title": "Poppy-coloured stamp set honours armed forces - Yahoo Finance UK",
           "source": "Yahoo Finance UK",
           "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPVFctVllVSDZiN3k0TkFFd3dDbzhUR2Z4NjJLYkEwc0dHbmNMNjYxVDVCdElaZEdReVFiM3NHRWFqTVpBWjFqWjA1MGhsUkMtQ2lLOGtrd0l1YlJCdEZBMjdZam03a2d5YWRJX0lVR29qbGJlMFdfZXktem5seGdTYkhmQjJEazM0?oc=5",
-          "published_wib": "26 Oct 14:00 WIB",
-          "timestamp": 1792998000,
+          "published_wib": "27 Oct 14:00 WIB",
+          "timestamp": 1793084400,
           "sentiment": "NETRAL"
         },
         {
@@ -309,7 +742,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
@@ -317,6 +750,14 @@
           "pnl_pct": 0.0,
           "status": "ACTIVE",
           "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0001161,
+          "pnl_pct": -61.7,
+          "status": "HIT_SL",
+          "wallet_label": "AKUMULASI SMART MONEY",
           "news_count": 4
         }
       ]
@@ -335,15 +776,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.000153173,
       "entry_price_idr": 2.825429158,
-      "current_price_usd": 0.000153173,
-      "current_price_idr": 2.824663293,
-      "peak_high_usd": 0.00015592199,
+      "current_price_usd": 0.0001675,
+      "current_price_idr": 3.08727625,
+      "peak_high_usd": 0.0001675,
       "trough_low_usd": 0.00014921535,
-      "live_pnl_pct": 0.0,
-      "peak_pnl_pct": 1.79,
+      "live_pnl_pct": 9.35,
+      "peak_pnl_pct": 9.35,
       "trough_pnl_pct": -2.58,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.00013479224,
       "entry_high": 0.000153938865,
       "entry_mid": 0.0001443655525,
@@ -358,25 +799,24 @@
       "pattern": "BASING / AKUMULASI DEKAT SUPPORT",
       "score": 90,
       "float_pct": 100.0,
-      "vol_mc_ratio": 0.21,
-      "market_cap": 151428.0,
-      "liquidity": 29166.8,
-      "smart_wallets": 185,
-      "renowned_wallets": 11,
-      "top_10_pct": 17.55,
+      "vol_mc_ratio": 5.6,
+      "market_cap": 167529.0,
+      "liquidity": 31763.02,
+      "smart_wallets": 15,
+      "renowned_wallets": 2,
+      "top_10_pct": 18.0,
       "dev_hold_pct": 0.0,
       "creator_close": true,
-      "buys": 632,
-      "sells": 490,
+      "buys": 16748,
+      "sells": 14110,
       "rugcheck_score": 1,
-      "lp_locked_pct": 87.3,
-      "narasi": "On-Chain Solana Alpha — Akumulasi 185 Smart Wallets",
+      "lp_locked_pct": 83.1,
+      "narasi": "On-Chain Solana Alpha — Akumulasi 15 Smart Wallets",
       "catalysts": [
-        "Komunitas aktif (3,148 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 17.6%).",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 20.8% dari Market Cap.",
+        "Komunitas aktif (0 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 18.0%).",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 559.8% dari Market Cap.",
         "Zero Dev Dump Risk: Dev Hold 0.00% & Honeypot 0.",
-        "Status CTO (Community Takeover) aktif.",
-        "Validasi Smart Money: 185 Smart Wallets + 11 Renowned Wallets terdeteksi."
+        "Status CTO (Community Takeover) aktif."
       ],
       "pillars": {
         "float_pass": true,
@@ -396,15 +836,15 @@
         "mode": "On-Chain Wallet Audit",
         "status_label": "AKUMULASI SMART MONEY",
         "tone": "green",
-        "smart_wallets": 185,
-        "renowned_wallets": 11,
-        "top_10_pct": 17.6,
+        "smart_wallets": 15,
+        "renowned_wallets": 2,
+        "top_10_pct": 18.0,
         "dev_hold_pct": 0.0,
         "creator_close": true,
-        "buy_pressure_pct": 56.3,
+        "buy_pressure_pct": 54.3,
         "rugcheck_score": 1,
-        "lp_locked_pct": 87.3,
-        "summary_text": "185 Smart Wallets (+11 Elit) | Buy Pressure 56.3% | Top 10: 17.6% | Dev Hold: 0.00%"
+        "lp_locked_pct": 83.1,
+        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 54.3% | Top 10: 18.0% | Dev Hold: 0.00%"
       },
       "daily_news": [
         {
@@ -440,12 +880,20 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
           "price_usd": 0.000153173,
           "pnl_pct": 0.0,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI SMART MONEY",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0001675,
+          "pnl_pct": 9.35,
           "status": "ACTIVE",
           "wallet_label": "AKUMULASI SMART MONEY",
           "news_count": 4
@@ -466,15 +914,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.03782875,
       "entry_price_idr": 693.7541,
-      "current_price_usd": 0.03782875,
-      "current_price_idr": 697.59997875,
-      "peak_high_usd": 0.03782875,
-      "trough_low_usd": 0.03761,
-      "live_pnl_pct": 0.0,
-      "peak_pnl_pct": 0.0,
-      "trough_pnl_pct": -0.58,
+      "current_price_usd": 0.03652743,
+      "current_price_idr": 673.255326045,
+      "peak_high_usd": 0.03808,
+      "trough_low_usd": 0.03636,
+      "live_pnl_pct": -3.44,
+      "peak_pnl_pct": 0.66,
+      "trough_pnl_pct": -3.88,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.03612645625,
       "entry_high": 0.03752612,
       "entry_mid": 0.036826288125,
@@ -489,8 +937,8 @@
       "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
       "score": 98,
       "float_pct": 100.0,
-      "vol_mc_ratio": 0.313,
-      "market_cap": 37828750.0,
+      "vol_mc_ratio": 0.317,
+      "market_cap": 36527434.0,
       "liquidity": 0.0,
       "smart_wallets": 0,
       "renowned_wallets": 0,
@@ -504,7 +952,7 @@
       "narasi": "Kandidat Multibagger Anti-VC (Float 100.0%)",
       "catalysts": [
         "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 31.3% dari Market Cap.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 31.7% dari Market Cap.",
         "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar."
       ],
       "pillars": {
@@ -525,11 +973,11 @@
         "mode": "CEX Flow Proxy",
         "status_label": "AKUMULASI VOLUME",
         "tone": "green",
-        "green_vol_share_pct": 83.1,
+        "green_vol_share_pct": 79.1,
         "above_ema20": true,
-        "vol_mc_ratio": 0.313,
+        "vol_mc_ratio": 0.317,
         "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 83.1% | Vol/MC: 31.3% | Float: 100.0% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 79.1% | Vol/MC: 31.7% | Float: 100.0% | EMA-20: Di Atas ✅"
       },
       "daily_news": [
         {
@@ -565,12 +1013,20 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
           "price_usd": 0.03782875,
           "pnl_pct": 0.0,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI VOLUME",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.03652743,
+          "pnl_pct": -3.44,
           "status": "ACTIVE",
           "wallet_label": "AKUMULASI VOLUME",
           "news_count": 4
@@ -591,15 +1047,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.03854086,
       "entry_price_idr": 712.569,
-      "current_price_usd": 0.03854086,
-      "current_price_idr": 710.7319992600001,
-      "peak_high_usd": 0.03877,
-      "trough_low_usd": 0.03854086,
-      "live_pnl_pct": 0.0,
-      "peak_pnl_pct": 0.59,
-      "trough_pnl_pct": 0.0,
+      "current_price_usd": 0.03746802,
+      "current_price_idr": 690.5918106299999,
+      "peak_high_usd": 0.03922,
+      "trough_low_usd": 0.03589,
+      "live_pnl_pct": -2.78,
+      "peak_pnl_pct": 1.76,
+      "trough_pnl_pct": -6.88,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.0368065213,
       "entry_high": 0.03823253312,
       "entry_mid": 0.03751952721,
@@ -614,8 +1070,8 @@
       "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
       "score": 98,
       "float_pct": 100.0,
-      "vol_mc_ratio": 0.318,
-      "market_cap": 38478587.0,
+      "vol_mc_ratio": 0.238,
+      "market_cap": 37407477.0,
       "liquidity": 0.0,
       "smart_wallets": 0,
       "renowned_wallets": 0,
@@ -629,7 +1085,7 @@
       "narasi": "Kandidat Multibagger Anti-VC (Float 100.0%)",
       "catalysts": [
         "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 31.8% dari Market Cap.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 23.8% dari Market Cap.",
         "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar."
       ],
       "pillars": {
@@ -648,13 +1104,13 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "KONSOLIDASI",
-        "tone": "amber",
-        "green_vol_share_pct": 51.9,
-        "above_ema20": true,
-        "vol_mc_ratio": 0.318,
+        "status_label": "TEKANAN JUAL",
+        "tone": "red",
+        "green_vol_share_pct": 42.0,
+        "above_ema20": false,
+        "vol_mc_ratio": 0.238,
         "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 51.9% | Vol/MC: 31.8% | Float: 100.0% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 42.0% | Vol/MC: 23.8% | Float: 100.0% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
@@ -690,7 +1146,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
@@ -698,6 +1154,14 @@
           "pnl_pct": 0.0,
           "status": "ACTIVE",
           "wallet_label": "KONSOLIDASI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.03746802,
+          "pnl_pct": -2.78,
+          "status": "ACTIVE",
+          "wallet_label": "TEKANAN JUAL",
           "news_count": 4
         }
       ]
@@ -716,15 +1180,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.04191909,
       "entry_price_idr": 772.8874,
-      "current_price_usd": 0.04191909,
-      "current_price_idr": 773.02993869,
-      "peak_high_usd": 0.04199,
-      "trough_low_usd": 0.0418,
-      "live_pnl_pct": 0.0,
-      "peak_pnl_pct": 0.17,
-      "trough_pnl_pct": -0.28,
+      "current_price_usd": 0.04072842,
+      "current_price_idr": 750.68587323,
+      "peak_high_usd": 0.04252,
+      "trough_low_usd": 0.04026,
+      "live_pnl_pct": -2.84,
+      "peak_pnl_pct": 1.43,
+      "trough_pnl_pct": -3.96,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.0404245,
       "entry_high": 0.04225444272,
       "entry_mid": 0.041339471360000005,
@@ -739,8 +1203,8 @@
       "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
       "score": 98,
       "float_pct": 100.0,
-      "vol_mc_ratio": 1.246,
-      "market_cap": 41919087.0,
+      "vol_mc_ratio": 1.366,
+      "market_cap": 40728422.0,
       "liquidity": 0.0,
       "smart_wallets": 0,
       "renowned_wallets": 0,
@@ -754,7 +1218,7 @@
       "narasi": "Kandidat Multibagger Anti-VC (Float 100.0%)",
       "catalysts": [
         "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 124.6% dari Market Cap.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 136.6% dari Market Cap.",
         "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar."
       ],
       "pillars": {
@@ -773,21 +1237,21 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "KONSOLIDASI",
-        "tone": "amber",
-        "green_vol_share_pct": 49.7,
+        "status_label": "TEKANAN JUAL",
+        "tone": "red",
+        "green_vol_share_pct": 42.1,
         "above_ema20": false,
-        "vol_mc_ratio": 1.246,
+        "vol_mc_ratio": 1.366,
         "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 49.7% | Vol/MC: 124.6% | Float: 100.0% | EMA-20: Konsolidasi"
+        "summary_text": "Volume Beli 24J: 42.1% | Vol/MC: 136.6% | Float: 100.0% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
-          "title": "Yuga Labs plans ApeChain restart after yield exploit - Crypto Briefing",
-          "source": "Crypto Briefing",
-          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5FM2wtZjcyYy13bzEtaUhKZmJLeEhVb0pEUlNrNDc1c19fbUVjX0ZKRHFyY0c3dUhqRVJVMkY4cjNRMUdNcVdkUUlPUzVVTFdpS29HTVhkaTh3U25hcExhdGJsa0tQZG1MOXh0WHY5d0p2bzRWQkVj?oc=5",
-          "published_wib": "08 Dec 16:34 WIB",
-          "timestamp": 1796722489,
+          "title": "ApeCoin Crashes Nearly 50% Following $9.9 Million ApeChain Exploit - CryptoRank",
+          "source": "CryptoRank",
+          "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPZWJKalNsU29FZ0Fuenp0aGJTOGhTbURRVXJINDlIQm1NenBrZXZ3Ym5qdXNlb3Q1UlNMM1ByaUFhdEtBVEUzZ0Y1N2ZKd1JsRVA2bEFCbnR6QnZMOUFzbkhfMTZReXd0NTBuck9ySTdVeXpOQ0dJS1dkZFI1bVVFM1NjbFl5LVExN0VLTGxkV2lsTm5JSjY1TVFGVEhtYlkzNERSaUpBMA?oc=5",
+          "published_wib": "08 Dec 22:00 WIB",
+          "timestamp": 1796742036,
           "sentiment": "BEARISH"
         },
         {
@@ -799,11 +1263,11 @@
           "sentiment": "BEARISH"
         },
         {
-          "title": "ApeCoin staking released $9.87 million in APE after exploit - Crypto News",
-          "source": "Crypto News",
-          "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE84VzNGcXNnMWVJMlFad2dmUlFkVWVtb1FqTTJzMklPVEVCeWhDSzRCLVIySFRzQU1OUlRtOW8wQkZJQmF4Yl9OVXVwc2dsc2ZFS1ZubjhqTThCVmlKd1p3bVREUUVDd1ZoRUJPUklmdGVRNS05?oc=5",
-          "published_wib": "03 Dec 02:08 WIB",
-          "timestamp": 1796238507,
+          "title": "Yuga Labs plans ApeChain restart after yield exploit - Crypto Briefing",
+          "source": "Crypto Briefing",
+          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5FM2wtZjcyYy13bzEtaUhKZmJLeEhVb0pEUlNrNDc1c19fbUVjX0ZKRHFyY0c3dUhqRVJVMkY4cjNRMUdNcVdkUUlPUzVVTFdpS29HTVhkaTh3U25hcExhdGJsa0tQZG1MOXh0WHY5d0p2bzRWQkVj?oc=5",
+          "published_wib": "08 Dec 16:34 WIB",
+          "timestamp": 1796722489,
           "sentiment": "BEARISH"
         },
         {
@@ -815,7 +1279,7 @@
           "sentiment": "BEARISH"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
@@ -823,6 +1287,14 @@
           "pnl_pct": 0.0,
           "status": "ACTIVE",
           "wallet_label": "KONSOLIDASI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.04072842,
+          "pnl_pct": -2.84,
+          "status": "ACTIVE",
+          "wallet_label": "TEKANAN JUAL",
           "news_count": 4
         }
       ]
@@ -842,14 +1314,14 @@
       "entry_price_usd": 34.58,
       "entry_price_idr": 637758.94,
       "current_price_usd": 35.46,
-      "current_price_idr": 653917.86,
+      "current_price_idr": 653580.99,
       "peak_high_usd": 35.86,
       "trough_low_usd": 34.58,
       "live_pnl_pct": 2.54,
       "peak_pnl_pct": 3.7,
       "trough_pnl_pct": 0.0,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 33.0239,
       "entry_high": 34.7529,
       "entry_mid": 33.8884,
@@ -932,18 +1404,26 @@
           "sentiment": "NETRAL"
         },
         {
-          "title": "RabeyaCrypto Market BD22(@Square-Creator-714d7a8fdc9d)'s insights - Binance",
-          "source": "Binance",
-          "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1rdnZXTmlIZ3pEOFdsTExCUHFzX2ZWUEZUVjRxTk1oYVV3c01ocDUtaXI2WWRxdGZ1TlJrUUh3RGZvX1F1UWtKRXJGdG95Vm1jUHpNRGxUQU5ockpDaENLeUxwWU5wYlNG?oc=5",
-          "published_wib": "02 Dec 13:51 WIB",
-          "timestamp": 1796194276,
+          "title": "pPOLY: Polymarket Pre-IPO Exposure Goes On BSC Chain via PancakeSwap - CryptoQuant",
+          "source": "CryptoQuant",
+          "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNS1N2X2FUR0o2ck9XS1gxTF9vaTZfTnlpTkEwMXRGVVVBTjVYSUZXdjZaWl80V3hlM0FvUy1qZzY0NGZGTThCcHNxUjh4dHZ0RlZuQVN3NjhjWmZCM1dsMVp0elUza1IyZTVZX1dvU3VldktaY3p0emxmMEpjXy1zcTd1emVSSFZMNVFrRW02Q0xVWG9kT1dXaEFidmp4NHFhS0NRemloOEl0VzQwcFZPelVkd3hsMExJOFMxZDBMbG55RTlSakNNQjI1clVjcUNu?oc=5",
+          "published_wib": "29 Oct 14:00 WIB",
+          "timestamp": 1793257200,
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
+          "price_usd": 35.46,
+          "pnl_pct": 2.54,
+          "status": "ACTIVE",
+          "wallet_label": "KONSOLIDASI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
           "price_usd": 35.46,
           "pnl_pct": 2.54,
           "status": "ACTIVE",
@@ -966,15 +1446,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.053944,
       "entry_price_idr": 994.889192,
-      "current_price_usd": 0.081867,
-      "current_price_idr": 1509.709347,
+      "current_price_usd": 0.052261,
+      "current_price_idr": 963.2486215,
       "peak_high_usd": 0.08329,
-      "trough_low_usd": 0.053944,
-      "live_pnl_pct": 51.76,
+      "trough_low_usd": 0.05039,
+      "live_pnl_pct": -3.12,
       "peak_pnl_pct": 54.4,
-      "trough_pnl_pct": 0.0,
+      "trough_pnl_pct": -6.59,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.051516519999999996,
       "entry_high": 0.053512448,
       "entry_mid": 0.052514484,
@@ -989,8 +1469,8 @@
       "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
       "score": 98,
       "float_pct": 83.5,
-      "vol_mc_ratio": 2.199,
-      "market_cap": 143511558.0,
+      "vol_mc_ratio": 1.371,
+      "market_cap": 91850275.0,
       "liquidity": 0.0,
       "smart_wallets": 0,
       "renowned_wallets": 0,
@@ -1004,7 +1484,7 @@
       "narasi": "Kandidat Multibagger Anti-VC (Float 83.5%)",
       "catalysts": [
         "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 219.9% dari Market Cap.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 137.1% dari Market Cap.",
         "Anti-VC Overhang: 83.5% suplai sudah beredar di pasar."
       ],
       "pillars": {
@@ -1023,13 +1503,13 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "KONSOLIDASI",
-        "tone": "amber",
-        "green_vol_share_pct": 45.9,
-        "above_ema20": true,
-        "vol_mc_ratio": 2.199,
+        "status_label": "TEKANAN JUAL",
+        "tone": "red",
+        "green_vol_share_pct": 37.3,
+        "above_ema20": false,
+        "vol_mc_ratio": 1.371,
         "float_pct": 83.5,
-        "summary_text": "Volume Beli 24J: 45.9% | Vol/MC: 219.9% | Float: 83.5% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 37.3% | Vol/MC: 137.1% | Float: 83.5% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
@@ -1038,6 +1518,14 @@
           "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE5DUkV0OGZrbEROSHp4LUxQdnAxaTVhMTZ2TjdzQUZ2R1lqaVhrRHpVTEMzNThyNDgxR0FxbWhkLWUwUDVMelV0V3hvYWJtbGZiRkE4LVhtX1AtT2tuampEaEhZMktJSjY4NlhiVlJTNjNwUjVtQWtxZg?oc=5",
           "published_wib": "08 Dec 16:30 WIB",
           "timestamp": 1796722200,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Encryption fears: Is bitcoin facing an existential threat? - zeta.com.pa",
+          "source": "zeta.com.pa",
+          "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxPc3gySmVWSjdIa0RQbFBVTFlIbEJTRTJZQmhNVzRiMVkxem9FUGpHY2JnNHJ6aVBzVzVCdElJLTM5QXJuTnduQnFrLVZwa2M3MmpraTBsMU5DbVZfdGpuSXdIbHdadVM0MTF5MC1yTFh5TFAtTmUxREhoc25VMmJTUFVSbmxiaC1mcVVzUGY5eUFndlk?oc=5",
+          "published_wib": "08 Dec 18:53 WIB",
+          "timestamp": 1796730801,
           "sentiment": "NETRAL"
         },
         {
@@ -1055,17 +1543,9 @@
           "published_wib": "21 Sep 14:00 WIB",
           "timestamp": 1789974000,
           "sentiment": "NETRAL"
-        },
-        {
-          "title": "ZetaChain Targets Dec. 9 to Switch Off Its Blockchain and Move ZETA to Solana - unchainedcrypto.com",
-          "source": "unchainedcrypto.com",
-          "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxONEROY3JpamVhejRDWHhXUGZJUUNFNkNrZUtBT0RTSHA5dnExR3V6N2J5RElOcEJLekYzNi1yU2tST21qUVI3bTlnWGUxTVVLbGdCLXRfb3JCbkZlR2lidTY3ZFNTUlIySzFKdHRDMkRDR0RodVc3YW84SDNaSlg5NXUtUk5zQ2ZrNjdxSWRsRlNfRjE4RXdYdWhmbEJfanY1ODlmZUNKWFE?oc=5",
-          "published_wib": "05 Nov 15:00 WIB",
-          "timestamp": 1793865600,
-          "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
@@ -1073,6 +1553,14 @@
           "pnl_pct": 51.76,
           "status": "HIT_TP2",
           "wallet_label": "KONSOLIDASI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.052261,
+          "pnl_pct": -3.12,
+          "status": "HIT_TP2",
+          "wallet_label": "TEKANAN JUAL",
           "news_count": 4
         }
       ]
@@ -1091,15 +1579,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.0001287,
       "entry_price_idr": 2.3736141,
-      "current_price_usd": 0.00014132000210414567,
-      "current_price_idr": 2.6060821588025505,
+      "current_price_usd": 0.0001533,
+      "current_price_idr": 2.8255489500000004,
       "peak_high_usd": 0.00018058602728721233,
       "trough_low_usd": 0.00011531930216831576,
-      "live_pnl_pct": 9.81,
+      "live_pnl_pct": 19.11,
       "peak_pnl_pct": 40.32,
       "trough_pnl_pct": -10.4,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.00011325600000000001,
       "entry_high": 0.0001293435,
       "entry_mid": 0.00012129975000000002,
@@ -1195,12 +1683,20 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
           "price_usd": 0.00014132000210414567,
           "pnl_pct": 9.81,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI SMART MONEY",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0001533,
+          "pnl_pct": 19.11,
           "status": "ACTIVE",
           "wallet_label": "AKUMULASI SMART MONEY",
           "news_count": 4
@@ -1221,15 +1717,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.442755,
       "entry_price_idr": 8165.730465000001,
-      "current_price_usd": 0.474936,
-      "current_price_idr": 8758.294776,
+      "current_price_usd": 0.460858,
+      "current_price_idr": 8494.304227,
       "peak_high_usd": 0.4956,
       "trough_low_usd": 0.442755,
-      "live_pnl_pct": 7.27,
+      "live_pnl_pct": 4.09,
       "peak_pnl_pct": 11.94,
       "trough_pnl_pct": 0.0,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.43301439,
       "entry_high": 0.4446,
       "entry_mid": 0.438807195,
@@ -1244,8 +1740,8 @@
       "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
       "score": 98,
       "float_pct": 92.9,
-      "vol_mc_ratio": 0.856,
-      "market_cap": 156103243.0,
+      "vol_mc_ratio": 0.903,
+      "market_cap": 151481134.0,
       "liquidity": 0.0,
       "smart_wallets": 0,
       "renowned_wallets": 0,
@@ -1259,7 +1755,7 @@
       "narasi": "Likuiditas Native Cross-Chain & Burn Supply",
       "catalysts": [
         "Rasio Volume/MC mendekati 1.0x menandakan perputaran modal aktif pada swap native BTC-ETH-SOL tanpa bridge terpusat.",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 85.6% dari Market Cap.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 90.3% dari Market Cap.",
         "Anti-VC Overhang: 92.9% suplai sudah beredar di pasar."
       ],
       "pillars": {
@@ -1278,13 +1774,13 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "AKUMULASI VOLUME",
-        "tone": "green",
-        "green_vol_share_pct": 54.1,
+        "status_label": "KONSOLIDASI",
+        "tone": "amber",
+        "green_vol_share_pct": 39.2,
         "above_ema20": true,
-        "vol_mc_ratio": 0.856,
+        "vol_mc_ratio": 0.903,
         "float_pct": 92.9,
-        "summary_text": "Volume Beli 24J: 54.1% | Vol/MC: 85.6% | Float: 92.9% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 39.2% | Vol/MC: 90.3% | Float: 92.9% | EMA-20: Di Atas ✅"
       },
       "daily_news": [
         {
@@ -1296,19 +1792,19 @@
           "sentiment": "NETRAL"
         },
         {
-          "title": "THORChain to Hold AMA on Riverside on December 12 - TradingView",
-          "source": "TradingView",
-          "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPV2NfdXVNNHNnc3U1R21vTGhoVGVaQjRKQ25sOFFHZkcya29Xd0lQT20wa0JMMHZoMFBOSWlsaDRVYVhNLWtfV2NtZ1N2Q25rMl84OGYyaFM1N2xPTDZfUThPVUZRaldNaER0MTE5dmZ0Y3FIa1Q0bmpWRGtMZG92TUQySHVQcUMyaThXdE9LNDR4MHlnSzE4d1dWZEVLcEszeEhFU2V4Z1RWdw?oc=5",
-          "published_wib": "07 Dec 15:54 WIB",
-          "timestamp": 1796633665,
-          "sentiment": "NETRAL"
-        },
-        {
           "title": "MakerDAO co-founder Rune Christensen leaves Sky board 3 days after saying he would stay - CoinDesk",
           "source": "CoinDesk",
           "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNeEpjRDdlcHFzUkVXOGQ1Q3FuYzFyOFBHTDQ5bEdEWG40d3lhV2p3U1pvZkhkR0J2bHJLVXdkSGx5S1pOSWp1X3VxckQtZ1FiTktPalFWUGJOczUyNE1NUnAwUWJZLV91X2tBcHh1Nm1SelRwS1ZXc1pudUVaclNZeTJwcGdIaGhfcGp3QnNKeGZ4dHVfY1dlR2s4ejZfYTZGbno1U0x3THRuelZSZGNnNHBLNXlsTmFZTnlGSVhaalZzd2Nzb3hSRlJpMEM?oc=5",
           "published_wib": "04 Dec 17:45 WIB",
           "timestamp": 1796381101,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "THORChain to Hold AMA on Riverside on December 12 - TradingView",
+          "source": "TradingView",
+          "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPV2NfdXVNNHNnc3U1R21vTGhoVGVaQjRKQ25sOFFHZkcya29Xd0lQT20wa0JMMHZoMFBOSWlsaDRVYVhNLWtfV2NtZ1N2Q25rMl84OGYyaFM1N2xPTDZfUThPVUZRaldNaER0MTE5dmZ0Y3FIa1Q0bmpWRGtMZG92TUQySHVQcUMyaThXdE9LNDR4MHlnSzE4d1dWZEVLcEszeEhFU2V4Z1RWdw?oc=5",
+          "published_wib": "07 Dec 15:54 WIB",
+          "timestamp": 1796633665,
           "sentiment": "NETRAL"
         },
         {
@@ -1320,7 +1816,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
@@ -1328,6 +1824,14 @@
           "pnl_pct": 7.27,
           "status": "HIT_TP1",
           "wallet_label": "AKUMULASI VOLUME",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.460858,
+          "pnl_pct": 4.09,
+          "status": "HIT_TP1",
+          "wallet_label": "KONSOLIDASI",
           "news_count": 4
         }
       ]
@@ -1346,15 +1850,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.001905,
       "entry_price_idr": 35.1786825,
-      "current_price_usd": 0.001774623606139821,
-      "current_price_idr": 32.725833920824435,
+      "current_price_usd": 0.001595,
+      "current_price_idr": 29.398242500000002,
       "peak_high_usd": 0.0019888779103922364,
       "trough_low_usd": 0.0015096266402797158,
-      "live_pnl_pct": -6.84,
+      "live_pnl_pct": -16.27,
       "peak_pnl_pct": 4.4,
       "trough_pnl_pct": -20.75,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.0017906999999999999,
       "entry_high": 0.00192024,
       "entry_mid": 0.00185547,
@@ -1450,12 +1954,20 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
           "price_usd": 0.001774623606139821,
           "pnl_pct": -6.84,
+          "status": "ACTIVE",
+          "wallet_label": "WASPADA DISTRIBUSI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.001595,
+          "pnl_pct": -16.27,
           "status": "ACTIVE",
           "wallet_label": "WASPADA DISTRIBUSI",
           "news_count": 4
@@ -1476,15 +1988,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.01186,
       "entry_price_idr": 219.01269000000002,
-      "current_price_usd": 0.012362793096459958,
-      "current_price_idr": 227.9822674918181,
-      "peak_high_usd": 0.01402514888522603,
+      "current_price_usd": 0.01443,
+      "current_price_idr": 265.966545,
+      "peak_high_usd": 0.01443,
       "trough_low_usd": 0.01136,
-      "live_pnl_pct": 4.24,
-      "peak_pnl_pct": 18.26,
+      "live_pnl_pct": 21.67,
+      "peak_pnl_pct": 21.67,
       "trough_pnl_pct": -4.22,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.010917166119530829,
       "entry_high": 0.01176512,
       "entry_mid": 0.011341143059765415,
@@ -1500,17 +2012,17 @@
       "score": 77,
       "float_pct": 100.0,
       "vol_mc_ratio": 0.11,
-      "market_cap": 10758204.0,
-      "liquidity": 488055.04,
+      "market_cap": 13653873.0,
+      "liquidity": 556328.8,
       "smart_wallets": 15,
       "renowned_wallets": 2,
       "top_10_pct": 18.0,
       "dev_hold_pct": 0.0,
       "creator_close": true,
-      "buys": 5820,
-      "sells": 5931,
+      "buys": 6727,
+      "sells": 6456,
       "rugcheck_score": 1,
-      "lp_locked_pct": 67.9,
+      "lp_locked_pct": 65.4,
       "narasi": "On-Chain Solana Alpha — Akumulasi 15 Smart Wallets",
       "catalysts": [
         "Komunitas aktif (0 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 18.0%).",
@@ -1540,10 +2052,10 @@
         "top_10_pct": 18.0,
         "dev_hold_pct": 0.0,
         "creator_close": true,
-        "buy_pressure_pct": 49.5,
+        "buy_pressure_pct": 51.0,
         "rugcheck_score": 1,
-        "lp_locked_pct": 67.9,
-        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 49.5% | Top 10: 18.0% | Dev Hold: 0.00%"
+        "lp_locked_pct": 65.4,
+        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 51.0% | Top 10: 18.0% | Dev Hold: 0.00%"
       },
       "daily_news": [
         {
@@ -1555,11 +2067,11 @@
           "sentiment": "NETRAL"
         },
         {
-          "title": "1 USDC to CLDREPLAY - USD Coin to Claudia Replay Live Exchange Rate - Bleap",
+          "title": "1 CLAUDIA to BNB - Claudia to Binance Coin Live Exchange Rate - Bleap",
           "source": "Bleap",
-          "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1wZkw5WlVxZ2RiQ3ZuanBVYmphWmN1UXR4bHI5X21YYzdEdTZwT0QyV2dDc1pwR1BsLUtfNUpYX25NdEVaMWxxVkUxQk1rVWpPdlpONVd2eTM5emdFenYyelFZVUV5UEw3N2RFLXNBN2VCamk3QWdEcHVnRQ?oc=5",
-          "published_wib": "07 Dec 18:06 WIB",
-          "timestamp": 1796641597,
+          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1BbzIwT0hWMXV0UnZickY3VnF0QkFYd3FJM3lxdk4zcDZkVWtVMDVQbm5JS1lNNTdDSEJWVVY5ck0tYl9idk40VG1WbENsRFRyc0NZSFp5U1ozeUtyRGxF?oc=5",
+          "published_wib": "08 Dec 00:54 WIB",
+          "timestamp": 1796666051,
           "sentiment": "NETRAL"
         },
         {
@@ -1579,12 +2091,20 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
           "price_usd": 0.012362793096459958,
           "pnl_pct": 4.24,
+          "status": "ACTIVE",
+          "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.01443,
+          "pnl_pct": 21.67,
           "status": "ACTIVE",
           "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
           "news_count": 4
@@ -1605,15 +2125,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.06213,
       "entry_price_idr": 1147.323645,
-      "current_price_usd": 0.05992568219747498,
-      "current_price_idr": 1105.0895054036362,
+      "current_price_usd": 0.05973,
+      "current_price_idr": 1100.913495,
       "peak_high_usd": 0.062214862153867984,
       "trough_low_usd": 0.05915502916442392,
-      "live_pnl_pct": -3.55,
+      "live_pnl_pct": -3.86,
       "peak_pnl_pct": 0.14,
       "trough_pnl_pct": -4.79,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.05783729884832271,
       "entry_high": 0.06163296,
       "entry_mid": 0.05973512942416136,
@@ -1708,12 +2228,20 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
           "price_usd": 0.05992568219747498,
           "pnl_pct": -3.55,
+          "status": "ACTIVE",
+          "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.05973,
+          "pnl_pct": -3.86,
           "status": "ACTIVE",
           "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
           "news_count": 4
@@ -1735,14 +2263,14 @@
       "entry_price_usd": 130.28,
       "entry_price_idr": 2405815.62,
       "current_price_usd": 133.43,
-      "current_price_idr": 2460582.6300000004,
+      "current_price_idr": 2459315.045,
       "peak_high_usd": 134.65,
       "trough_low_usd": 129.33,
       "live_pnl_pct": 2.42,
       "peak_pnl_pct": 3.35,
       "trough_pnl_pct": -0.73,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 128.1387,
       "entry_high": 130.9314,
       "entry_mid": 129.53505,
@@ -1804,8 +2332,8 @@
           "title": "NVIDIA Tokenized bStocks Price (NVDAB/USD) Today | Live Price, Market Cap & Chart - Binance",
           "source": "Binance",
           "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1ad0ZLbS1YZkx6SUh4N2NBWVJPTms4em5JYXY1N3llakdNS0tDOTlKUUhyODlRcGRma2Y1dXp4Um1icXBHN1VvUUVJS2l1NjEzbzJHT21GVVpIUHdGMVJYSlVjVWtmZGlz?oc=5",
-          "published_wib": "06 Dec 15:10 WIB",
-          "timestamp": 1796544600,
+          "published_wib": "08 Dec 05:03 WIB",
+          "timestamp": 1796680980,
           "sentiment": "NETRAL"
         },
         {
@@ -1833,10 +2361,18 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
+          "price_usd": 133.43,
+          "pnl_pct": 2.42,
+          "status": "ACTIVE",
+          "wallet_label": "KONSOLIDASI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
           "price_usd": 133.43,
           "pnl_pct": 2.42,
           "status": "ACTIVE",
@@ -1859,15 +2395,15 @@
       "enrolled_date": "2026-12-08",
       "entry_price_usd": 0.056333,
       "entry_price_idr": 1040.2733445000001,
-      "current_price_usd": 0.05613,
-      "current_price_idr": 1035.09333,
+      "current_price_usd": 0.05518,
+      "current_price_idr": 1017.05017,
       "peak_high_usd": 0.05709,
-      "trough_low_usd": 0.05496,
-      "live_pnl_pct": -0.36,
+      "trough_low_usd": 0.05462,
+      "live_pnl_pct": -2.05,
       "peak_pnl_pct": 1.34,
-      "trough_pnl_pct": -2.44,
+      "trough_pnl_pct": -3.04,
       "days_held": 0,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.054869,
       "entry_high": 0.056783664000000005,
       "entry_mid": 0.055826332000000006,
@@ -1918,11 +2454,11 @@
         "mode": "CEX Flow Proxy",
         "status_label": "KONSOLIDASI",
         "tone": "amber",
-        "green_vol_share_pct": 44.0,
-        "above_ema20": true,
+        "green_vol_share_pct": 51.5,
+        "above_ema20": false,
         "vol_mc_ratio": 0.241,
         "float_pct": 80.2,
-        "summary_text": "Volume Beli 24J: 44.0% | Vol/MC: 24.1% | Float: 80.2% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 51.5% | Vol/MC: 24.1% | Float: 80.2% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
@@ -1934,6 +2470,14 @@
           "sentiment": "NETRAL"
         },
         {
+          "title": "A crypto wunderkind raised $35M from a16z, Thrive to solve AI's fundamental cybersecurity problem - TechCrunch",
+          "source": "TechCrunch",
+          "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNbHVRaEl1cEJiNmxVaUlwZFFkdlNRTVlLTzJmTWR3R1Jqczc2ZjRGNF96RHB0V2hvcG5RNTYtVktCaUtxT2dNQ2R2dGRjU3A2TkNDNy13WEs2elpqWHVBa1lDVjVSamtYVzFrZVlsVGcyQlBKdnBaRmJLVXRrZ3BSOVpFWTFUYS02TUdhalZwclgzM3BRTUZKMXlQWUZUOXRCV0xfbEwyQk4xd3hkcHYxbDE5VklPMUhnUWRaQWlRTUVkWFRGaXpleQ?oc=5",
+          "published_wib": "08 Dec 23:41 WIB",
+          "timestamp": 1796748060,
+          "sentiment": "NETRAL"
+        },
+        {
           "title": "Anthropic's Latest Announcement Set Off a Crypto Panic. Here's What to Buy. - Nasdaq",
           "source": "Nasdaq",
           "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPZEtCTTItbUhWTzI1bmlBd09yTUg4U2NxU0F2OEo4eDNSS3l5UlRzdFZNUmVjMGhDQ2F3ak4wTy1RV1NMVmpXWkRHUko1Ykw0bkRTS2xMOE9IdDhyaF9ybWljeVVFVGNtbHhzN1FKTGdVdHJOZzJVelRVTUlXVWFjclNnaW9LMERHb2ZDbTJQSEQ2XzZ1d21weERR?oc=5",
@@ -1942,28 +2486,28 @@
           "sentiment": "BULLISH"
         },
         {
-          "title": "EU eyes ban on crypto exchange KuCoin in Russia sanctions package, document shows - Reuters",
-          "source": "Reuters",
-          "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPamdZTlM2NEJOQkNMOGp0a0xtWW1zSmhhVTZuY1dtZEZSSzVhUFUwaWxZSmhKbUxSaXBZV29qOWl3Nld5a0c0bWdFcDBWa0NHNnZxNTVnYklsRHMzRUV5V3QzVmRnYk05SFNaTW1JMkVoTnBXUGRsR2tEUEF5b3lXeE44UzYyTnBMU2x3WG9UQTBWR0FBTFJSTW9VckNjUGFkTV80dnFEMkpUUFVzU192VGdvYks?oc=5",
-          "published_wib": "08 Dec 19:37 WIB",
-          "timestamp": 1796733472,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "Current price of Ethereum for Dec. 8, 2026 - Fortune",
-          "source": "Fortune",
-          "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBtQUFmTUY1dkhiQ3Y3Q0ZWVExtckxETF9vLTVKVEYwaTNxdlAtX280N0lQdVRJZnNCUGo2YlhTR2dwZ0NUY2tLQlhWVXMxYUtQZlJpWmxDWHdSeGt4WFBwc09KM2VpVGRi?oc=5",
-          "published_wib": "08 Dec 20:45 WIB",
-          "timestamp": 1796737500,
+          "title": "Bitcoin’s Price Has Been Dropping. Here’s How Many Americans Actually Own Crypto - Investopedia",
+          "source": "Investopedia",
+          "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQZEl4cDlKSVNlYnA1SE1JYmYyaHhsVTFfcXRUVXNTcUJiYkVNcHdtZF9FZkJFWmpVMzM5RVktUDJMUjVTZG1EUTdGOHBBU0J0SHl1c3lDWnl4MG56X0lJZHQ2anZzNG54eVRvRlFtT3hlVDVlcUR0dVFDeW1zOGtoZE9jZmZPUWR6UXBSQkVYaVZsaHFkSVhVcnpmZEVGLUJJbjVlVUs5TnB3bV9RalBsSjFmcThNcV9MU1JtMmhR?oc=5",
+          "published_wib": "09 Dec 02:08 WIB",
+          "timestamp": 1796756910,
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-08",
           "price_usd": 0.05613,
           "pnl_pct": -0.36,
+          "status": "ACTIVE",
+          "wallet_label": "KONSOLIDASI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.05518,
+          "pnl_pct": -2.05,
           "status": "ACTIVE",
           "wallet_label": "KONSOLIDASI",
           "news_count": 4
@@ -2247,15 +2791,15 @@
       "enrolled_date": "2026-12-07",
       "entry_price_usd": 0.003117,
       "entry_price_idr": 57.857754,
-      "current_price_usd": 0.002495,
-      "current_price_idr": 46.010295,
+      "current_price_usd": 0.002049,
+      "current_price_idr": 37.7661435,
       "peak_high_usd": 0.003117,
-      "trough_low_usd": 0.002425,
-      "live_pnl_pct": -19.96,
+      "trough_low_usd": 0.002049,
+      "live_pnl_pct": -34.26,
       "peak_pnl_pct": 0.0,
-      "trough_pnl_pct": -22.2,
+      "trough_pnl_pct": -34.26,
       "days_held": 1,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.00274296,
       "entry_high": 0.003092064,
       "entry_mid": 0.0029175119999999997,
@@ -2295,13 +2839,13 @@
         "mcap_sweet_spot": false,
         "reku_available": false
       },
-      "target_status": "ACTIVE",
-      "closed": false,
+      "target_status": "HIT_SL",
+      "closed": true,
       "hits": {
         "tp1": null,
         "tp2": null,
         "tp3": null,
-        "sl": null
+        "sl": "2026-12-09 02:54 WIB"
       },
       "wallet_accumulation": {
         "mode": "On-Chain Wallet Audit",
@@ -2351,7 +2895,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-07",
@@ -2366,6 +2910,14 @@
           "price_usd": 0.002495,
           "pnl_pct": -19.96,
           "status": "ACTIVE",
+          "wallet_label": "AKUMULASI SMART MONEY",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.002049,
+          "pnl_pct": -34.26,
+          "status": "HIT_SL",
           "wallet_label": "AKUMULASI SMART MONEY",
           "news_count": 4
         }
@@ -2385,15 +2937,15 @@
       "enrolled_date": "2026-12-07",
       "entry_price_usd": 0.0529,
       "entry_price_idr": 981.9298,
-      "current_price_usd": 0.05473,
-      "current_price_idr": 1009.27593,
-      "peak_high_usd": 0.05596,
+      "current_price_usd": 0.05653,
+      "current_price_idr": 1041.932695,
+      "peak_high_usd": 0.05653,
       "trough_low_usd": 0.04737,
-      "live_pnl_pct": 3.46,
-      "peak_pnl_pct": 5.78,
+      "live_pnl_pct": 6.86,
+      "peak_pnl_pct": 6.86,
       "trough_pnl_pct": -10.45,
       "days_held": 1,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.046552,
       "entry_high": 0.052476800000000004,
       "entry_mid": 0.0495144,
@@ -2409,15 +2961,15 @@
       "score": 81,
       "float_pct": 100.0,
       "vol_mc_ratio": 0.0,
-      "market_cap": 52905710.0,
-      "liquidity": 919158.58,
+      "market_cap": 56532718.0,
+      "liquidity": 941951.35,
       "smart_wallets": 15,
       "renowned_wallets": 2,
       "top_10_pct": 18.0,
       "dev_hold_pct": 0.0,
       "creator_close": true,
-      "buys": 529,
-      "sells": 449,
+      "buys": 887,
+      "sells": 731,
       "rugcheck_score": 1,
       "lp_locked_pct": 0.0,
       "narasi": "On-Chain Solana Alpha — Akumulasi 15 Smart Wallets",
@@ -2449,10 +3001,10 @@
         "top_10_pct": 18.0,
         "dev_hold_pct": 0.0,
         "creator_close": true,
-        "buy_pressure_pct": 54.1,
+        "buy_pressure_pct": 54.8,
         "rugcheck_score": 1,
         "lp_locked_pct": 0.0,
-        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 54.1% | Top 10: 18.0% | Dev Hold: 0.00%"
+        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 54.8% | Top 10: 18.0% | Dev Hold: 0.00%"
       },
       "daily_news": [
         {
@@ -2472,23 +3024,23 @@
           "sentiment": "NETRAL"
         },
         {
-          "title": "STONK (stonkfun.xyz) price today, STONK to USD live price, marketcap and chart - CoinMarketCap",
-          "source": "CoinMarketCap",
-          "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE03X0paUktRcXdDQ1ZKaFB4THloY3UwTDZuRzctcG1aWk5TNU4wczhZN191b2NPTVZlVzRWQ1hVVDFPYTItZXZXWE9VaW9KZmxlYmtoblFzek1kNnM?oc=5",
-          "published_wib": "07 Sep 07:21 WIB",
-          "timestamp": 1788740498,
-          "sentiment": "NETRAL"
-        },
-        {
           "title": "STONK Price Eyes $0.32 After $40M Token Burn - Coinpedia",
           "source": "Coinpedia",
           "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5MQVRHbUhiZWVJZ0h2WjY5M0tXdFd4MU9GTUg1ZThKa05XaGkyNHdkdkgzaFpld1A2eWpEQTN4VDJTWUdKdmNoSTRQTHdNUGItUkQ3dnBNem1UOUhZMi14eXhmTjU4OV9mNUZXVzRVT3UzY19WM2lncmJn0gF_QVVfeXFMTjY3NjFmT3hFU3cyVTZsMWNwS3cya1N0QVkxYTQtbU4zYW5CVTVmUXJjVjBEWmpBNVdTTkttUFZUdmItdEEyOWYyZHVhLW1ncmd6eU1LbmVJbmtJWHl3YThEMUNZbUdpV0gtUzdIdm9mcFNXRDBtM2FpcWNwZ0xWOA?oc=5",
           "published_wib": "11 Sep 14:00 WIB",
           "timestamp": 1789110000,
           "sentiment": "BULLISH"
+        },
+        {
+          "title": "What Is StonkFun (STONK) and How Tokens Trade Against Tokenized Stocks - Phemex",
+          "source": "Phemex",
+          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE5pSl90SHVQdGowRW1oNlZneHNJLXU4aXJfY3JYdFQtMlJ4a3BqR2ZJMG1ZRTZVbGZRZ0U5YVV2bl9JUFdPeUthNlNGc3d0cTBXcDFhb0xyWlNJWXVGMnc3bUhXMVJ5d3luMFR3REEweGlMdw?oc=5",
+          "published_wib": "29 Aug 14:00 WIB",
+          "timestamp": 1787986800,
+          "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-07",
@@ -2502,6 +3054,14 @@
           "date": "2026-12-08",
           "price_usd": 0.05473,
           "pnl_pct": 3.46,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI SMART MONEY",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.05653,
+          "pnl_pct": 6.86,
           "status": "ACTIVE",
           "wallet_label": "AKUMULASI SMART MONEY",
           "news_count": 4
@@ -2668,15 +3228,15 @@
       "enrolled_date": "2026-12-06",
       "entry_price_usd": 0.003033,
       "entry_price_idr": 56.1514455,
-      "current_price_usd": 0.003419,
-      "current_price_idr": 63.049779,
+      "current_price_usd": 0.003085,
+      "current_price_idr": 56.861177500000004,
       "peak_high_usd": 0.003441,
       "trough_low_usd": 0.002866,
-      "live_pnl_pct": 12.73,
+      "live_pnl_pct": 1.71,
       "peak_pnl_pct": 13.45,
       "trough_pnl_pct": -5.51,
-      "days_held": 1,
-      "usdt_idr": 18441.0,
+      "days_held": 2,
+      "usdt_idr": 18431.5,
       "entry_low": 0.00266904,
       "entry_high": 0.003008736,
       "entry_mid": 0.0028388880000000003,
@@ -2691,22 +3251,22 @@
       "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
       "score": 77,
       "float_pct": 100.0,
-      "vol_mc_ratio": 0.22,
-      "market_cap": 3084499.0,
-      "liquidity": 217028.6,
+      "vol_mc_ratio": 0.21,
+      "market_cap": 2902691.0,
+      "liquidity": 212447.68,
       "smart_wallets": 15,
       "renowned_wallets": 2,
       "top_10_pct": 18.0,
       "dev_hold_pct": 0.0,
       "creator_close": true,
-      "buys": 3765,
-      "sells": 3358,
+      "buys": 3575,
+      "sells": 3070,
       "rugcheck_score": 1,
-      "lp_locked_pct": 62.4,
+      "lp_locked_pct": 61.8,
       "narasi": "On-Chain Solana Alpha — Akumulasi 15 Smart Wallets",
       "catalysts": [
         "Komunitas aktif (0 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 18.0%).",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 21.7% dari Market Cap.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 20.7% dari Market Cap.",
         "Zero Dev Dump Risk: Dev Hold 0.00% & Honeypot 0.",
         "Status CTO (Community Takeover) aktif."
       ],
@@ -2733,10 +3293,10 @@
         "top_10_pct": 18.0,
         "dev_hold_pct": 0.0,
         "creator_close": true,
-        "buy_pressure_pct": 52.9,
+        "buy_pressure_pct": 53.8,
         "rugcheck_score": 1,
-        "lp_locked_pct": 62.4,
-        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 52.9% | Top 10: 18.0% | Dev Hold: 0.00%"
+        "lp_locked_pct": 61.8,
+        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 53.8% | Top 10: 18.0% | Dev Hold: 0.00%"
       },
       "daily_news": [
         {
@@ -2772,7 +3332,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-06",
@@ -2794,6 +3354,14 @@
           "date": "2026-12-08",
           "price_usd": 0.003419,
           "pnl_pct": 12.73,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI SMART MONEY",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.003085,
+          "pnl_pct": 1.71,
           "status": "ACTIVE",
           "wallet_label": "AKUMULASI SMART MONEY",
           "news_count": 4
@@ -3092,15 +3660,15 @@
       "enrolled_date": "2026-12-06",
       "entry_price_usd": 1445.91,
       "entry_price_idr": 26850000.0,
-      "current_price_usd": 1448.0,
-      "current_price_idr": 26702568.0,
-      "peak_high_usd": 1452.8,
+      "current_price_usd": 1429.8,
+      "current_price_idr": 26353358.7,
+      "peak_high_usd": 1455.0,
       "trough_low_usd": 1389.4,
-      "live_pnl_pct": 0.14,
-      "peak_pnl_pct": 0.48,
+      "live_pnl_pct": -1.11,
+      "peak_pnl_pct": 0.63,
       "trough_pnl_pct": -3.91,
-      "days_held": 1,
-      "usdt_idr": 18441.0,
+      "days_held": 2,
+      "usdt_idr": 18431.5,
       "entry_low": 1380.84405,
       "entry_high": 1434.34272,
       "entry_mid": 1407.5933850000001,
@@ -3148,13 +3716,13 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "AKUMULASI VOLUME",
-        "tone": "green",
-        "green_vol_share_pct": 66.9,
+        "status_label": "KONSOLIDASI",
+        "tone": "amber",
+        "green_vol_share_pct": 25.8,
         "above_ema20": true,
         "vol_mc_ratio": 0.115,
         "float_pct": 97.8,
-        "summary_text": "Volume Beli 24J: 66.9% | Vol/MC: 11.5% | Float: 97.8% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 25.8% | Vol/MC: 11.5% | Float: 97.8% | EMA-20: Di Atas ✅"
       },
       "daily_news": [
         {
@@ -3190,7 +3758,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-06",
@@ -3215,6 +3783,14 @@
           "status": "ACTIVE",
           "wallet_label": "AKUMULASI VOLUME",
           "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 1429.8,
+          "pnl_pct": -1.11,
+          "status": "ACTIVE",
+          "wallet_label": "KONSOLIDASI",
+          "news_count": 4
         }
       ]
     },
@@ -3232,15 +3808,15 @@
       "enrolled_date": "2026-12-06",
       "entry_price_usd": 0.00040754,
       "entry_price_idr": 7.55,
-      "current_price_usd": 0.000435,
-      "current_price_idr": 8.021835,
+      "current_price_usd": 0.0004222,
+      "current_price_idr": 7.7817793,
       "peak_high_usd": 0.0004623,
       "trough_low_usd": 0.0003972,
-      "live_pnl_pct": 6.74,
+      "live_pnl_pct": 3.6,
       "peak_pnl_pct": 13.44,
       "trough_pnl_pct": -2.54,
-      "days_held": 1,
-      "usdt_idr": 18441.0,
+      "days_held": 2,
+      "usdt_idr": 18431.5,
       "entry_low": 0.0003892007,
       "entry_high": 0.00040675,
       "entry_mid": 0.00039797534999999997,
@@ -3291,11 +3867,11 @@
         "mode": "CEX Flow Proxy",
         "status_label": "AKUMULASI VOLUME",
         "tone": "green",
-        "green_vol_share_pct": 63.2,
-        "above_ema20": true,
+        "green_vol_share_pct": 61.5,
+        "above_ema20": false,
         "vol_mc_ratio": 0.296,
         "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 63.2% | Vol/MC: 29.6% | Float: 100.0% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 61.5% | Vol/MC: 29.6% | Float: 100.0% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
@@ -3326,12 +3902,12 @@
           "title": "BOOK OF MEME Price Prediction 2026,2027-2030: When Will BOME Retest ATH? - Coinpedia",
           "source": "Coinpedia",
           "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1BNVhBWjJIRHprY2FmZzRyaXhhcTJRR3JzaUVCWGt3VUViWklOSEZ3ZnJmalROV0Y2Y3dlbFhyZHVsNHNYNTY4LXdHRURZZ2luTURNTGRhbkJKY2lYcmRDcDk5Rk1EdFpIVjMxOTltb1k1MUo4OXZMRGsycVh6SWfSAYQBQVVfeXFMUGhlc01WZFIyczJhOWZZYlpPRXVGTE9iQm0xZ2Mzb2doSFBxT3RrYldicGFQMFo0cF85aGdjQk9WZ2M4eWZlNVZxNVdCZGpNOFBKOERYVnNwMnhvcURWN3hKUEFEc202Q01uYVNuUkxzdUlIbFp2WlFOYXFObFRMbXlyMnFD?oc=5",
-          "published_wib": "27 Nov 01:17 WIB",
-          "timestamp": 1795717020,
+          "published_wib": "26 Nov 15:00 WIB",
+          "timestamp": 1795680000,
           "sentiment": "BULLISH"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-06",
@@ -3353,6 +3929,14 @@
           "date": "2026-12-08",
           "price_usd": 0.000435,
           "pnl_pct": 6.74,
+          "status": "ACTIVE",
+          "wallet_label": "AKUMULASI VOLUME",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0004222,
+          "pnl_pct": 3.6,
           "status": "ACTIVE",
           "wallet_label": "AKUMULASI VOLUME",
           "news_count": 4
@@ -3667,15 +4251,15 @@
       "enrolled_date": "2026-12-06",
       "entry_price_usd": 0.122966,
       "entry_price_idr": 2295.0,
-      "current_price_usd": 0.1234,
-      "current_price_idr": 2275.6194,
+      "current_price_usd": 0.1211,
+      "current_price_idr": 2232.05465,
       "peak_high_usd": 0.1329,
-      "trough_low_usd": 0.122,
-      "live_pnl_pct": 0.35,
+      "trough_low_usd": 0.1203,
+      "live_pnl_pct": -1.52,
       "peak_pnl_pct": 8.08,
-      "trough_pnl_pct": -0.79,
-      "days_held": 1,
-      "usdt_idr": 18441.0,
+      "trough_pnl_pct": -2.17,
+      "days_held": 2,
+      "usdt_idr": 18431.5,
       "entry_low": 0.11743253000000001,
       "entry_high": 0.121982272,
       "entry_mid": 0.119707401,
@@ -3724,15 +4308,23 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "KONSOLIDASI",
-        "tone": "amber",
-        "green_vol_share_pct": 47.8,
+        "status_label": "TEKANAN JUAL",
+        "tone": "red",
+        "green_vol_share_pct": 31.8,
         "above_ema20": false,
         "vol_mc_ratio": 0.255,
         "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 47.8% | Vol/MC: 25.5% | Float: 100.0% | EMA-20: Konsolidasi"
+        "summary_text": "Volume Beli 24J: 31.8% | Vol/MC: 25.5% | Float: 100.0% | EMA-20: Konsolidasi"
       },
       "daily_news": [
+        {
+          "title": "Dogwifhat price prediction 2026, 2027, 2028-2032 - Cryptopolitan",
+          "source": "Cryptopolitan",
+          "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9RYWlOVUFucWZ5OC1tN2ZYQVh4NWlnREdkZ1p6SG9lTTVvSTRqUVNZTnhMaFR1enY4c3hkcllCanE3Qm5UUENJbzZkZWgzSGJ6MXpuTThQaDNiZmFnSzQ0N2hHbXduc0dM?oc=5",
+          "published_wib": "30 Nov 06:42 WIB",
+          "timestamp": 1795995725,
+          "sentiment": "NETRAL"
+        },
         {
           "title": "Dogwifhat (WIF) Price Today | Quotes & News - Moomoo",
           "source": "Moomoo",
@@ -3756,17 +4348,9 @@
           "published_wib": "22 Nov 00:15 WIB",
           "timestamp": 1795281357,
           "sentiment": "BULLISH"
-        },
-        {
-          "title": "Ansem told the Las Vegas Sphere that dogwifhat isn’t crypto - Protos | Informed crypto news",
-          "source": "Protos | Informed crypto news",
-          "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNRVZkV1pmUHc2MGpsUlV3WHl1M3BsaUJ5Z1hkNE9QS2NDNzRNcHlRWUpCRWhUWEZIelFsOUlTLXhHWU1wOF9SdnZ2QXZtWXM2eHpyVktCdVpONzBvdHV3NVpyMzFyNFhSVjlLM2F4MnQ1WnRHc2xnYlpfSDlHZGZjNjQwVHQ?oc=5",
-          "published_wib": "03 Jul 14:00 WIB",
-          "timestamp": 1783062000,
-          "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-06",
@@ -3791,6 +4375,14 @@
           "status": "ACTIVE",
           "wallet_label": "KONSOLIDASI",
           "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.1211,
+          "pnl_pct": -1.52,
+          "status": "ACTIVE",
+          "wallet_label": "TEKANAN JUAL",
+          "news_count": 4
         }
       ]
     },
@@ -3808,15 +4400,15 @@
       "enrolled_date": "2026-12-06",
       "entry_price_usd": 0.123073,
       "entry_price_idr": 2281.3426645,
-      "current_price_usd": 0.10444,
-      "current_price_idr": 1925.9780400000002,
+      "current_price_usd": 0.09907,
+      "current_price_idr": 1826.0087050000002,
       "peak_high_usd": 0.14,
-      "trough_low_usd": 0.10375,
-      "live_pnl_pct": -15.14,
+      "trough_low_usd": 0.09898,
+      "live_pnl_pct": -19.5,
       "peak_pnl_pct": 13.75,
-      "trough_pnl_pct": -15.7,
-      "days_held": 1,
-      "usdt_idr": 18441.0,
+      "trough_pnl_pct": -19.58,
+      "days_held": 2,
+      "usdt_idr": 18431.5,
       "entry_low": 0.117534715,
       "entry_high": 0.122088416,
       "entry_mid": 0.1198115655,
@@ -3866,21 +4458,13 @@
         "mode": "CEX Flow Proxy",
         "status_label": "TEKANAN JUAL",
         "tone": "red",
-        "green_vol_share_pct": 39.4,
+        "green_vol_share_pct": 40.2,
         "above_ema20": false,
         "vol_mc_ratio": 0.129,
         "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 39.4% | Vol/MC: 12.9% | Float: 100.0% | EMA-20: Konsolidasi"
+        "summary_text": "Volume Beli 24J: 40.2% | Vol/MC: 12.9% | Float: 100.0% | EMA-20: Konsolidasi"
       },
       "daily_news": [
-        {
-          "title": "Bitcoin (BTC) Stabilizes Above $47K, Algorand (ALGO) Plunges 12%: Market Watch - CryptoRank",
-          "source": "CryptoRank",
-          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQam9ZLUEyaW0xV2hQZE1MQURsaF94d0hkeUtLQUJCbnF4dmhyWVhFbFFDcTJuYllRNjR0ZWtva2N0YUQxc3E1b2ItTFlZUGhmOThhVDdUMEtxTjZvZEc5WFNfMkU4cTdrWFMta3FIOUNlejRqZ015SS1jVmszeFRWdmswTE9WaGNKcV9hSmQxbFBnQjZ6SVY0WjFiRVJETjdBTDVZbXV4dFBYemw1?oc=5",
-          "published_wib": "08 Dec 17:23 WIB",
-          "timestamp": 1796725413,
-          "sentiment": "NETRAL"
-        },
         {
           "title": "Algorand Rallies Double-Digits as Fears of AI Threat to Encryption Rattle Crypto - Yahoo Finance",
           "source": "Yahoo Finance",
@@ -3890,23 +4474,31 @@
           "sentiment": "NETRAL"
         },
         {
-          "title": "Bitcoin Holds Near $47,800 After Weekend Crash as Algorand Falls 12% - PrimeXBT",
-          "source": "PrimeXBT",
-          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNeVY5aHAyZlh6X2VxNnNVWmNmblhVQlZDR3FlblFNUC02b1FEcnZfQXZKN0Rpdy1BMXR6VVVUZ1dJNUU5Y1J3Sm9EUjQtbDZmbUNmV1lWTENfZGJneTlEZzBjX2xJc3EzazNEUkdIR09uZ1J6V1VzVXRTeVNtNFNudXIzdXBKcGJYTmVuelFTWWtBNElIZVpF?oc=5",
-          "published_wib": "08 Dec 17:02 WIB",
-          "timestamp": 1796724170,
-          "sentiment": "BEARISH"
+          "title": "Bitcoin (BTC) Stabilizes Above $47K, Algorand (ALGO) Plunges 12%: Market Watch - CryptoRank",
+          "source": "CryptoRank",
+          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQam9ZLUEyaW0xV2hQZE1MQURsaF94d0hkeUtLQUJCbnF4dmhyWVhFbFFDcTJuYllRNjR0ZWtva2N0YUQxc3E1b2ItTFlZUGhmOThhVDdUMEtxTjZvZEc5WFNfMkU4cTdrWFMta3FIOUNlejRqZ015SS1jVmszeFRWdmswTE9WaGNKcV9hSmQxbFBnQjZ6SVY0WjFiRVJETjdBTDVZbXV4dFBYemw1?oc=5",
+          "published_wib": "08 Dec 17:23 WIB",
+          "timestamp": 1796725413,
+          "sentiment": "NETRAL"
         },
         {
-          "title": "Algorand Jumps 61% in a Week as Crypto Selloff Hits Broader Market - Cryptonews.net",
-          "source": "Cryptonews.net",
-          "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE0tdmFpNXdhUFJoLTlVZjJPY2R3MkxNb3czUExzN3BLajd1U2JBY1htMEsteGh0UU5naFFNbTVnOUZXV1A5SzZFRXB4d3N1WEljcVl4NWIzOWZ3Vzg?oc=5",
-          "published_wib": "08 Dec 03:46 WIB",
-          "timestamp": 1796676360,
-          "sentiment": "BEARISH"
+          "title": "Algorand Extends Rally to 71% in a Week as Bitcoin Sinks - The Defiant",
+          "source": "The Defiant",
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNR1pJcnBtbEVjaFk4eko0dTU1ZTZaRUpKeU5sNExCcW1xd1lLZUVDUHcwOWRoMUk0R0NQUnNwNmZhWjF4d0xZOW02Qi16RzlPZnRLbWRrb2c2VldxR3IxUi1OQmU5WUZhS3NfUkhGN2t2cmxkMVpjMDc2b2pVZEZXbTc4eFF0RUROOUNDNjZzY3pTUy1v?oc=5",
+          "published_wib": "06 Dec 04:28 WIB",
+          "timestamp": 1796506121,
+          "sentiment": "BULLISH"
+        },
+        {
+          "title": "Bitcoin price rebounds above $46K as Starknet surges 64%, Algorand jumps 15%: Market watch - Crypto News",
+          "source": "Crypto News",
+          "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBUOXlJTUIxd2g5YnF2S3ljUk5ZZmFzMEN2T1lQMU5xZDM0YVJGU1VqWVB5WlJFMnJ5UmFMU0JLZllBVHR0N29aak1ELVNfazZ5VXpGclJZZlhXX1dZVnZETWw2aHMyWjVSZ2hUcHoyRTYxWmFaYXozUk5zamVDUQ?oc=5",
+          "published_wib": "06 Dec 20:09 WIB",
+          "timestamp": 1796562560,
+          "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-06",
@@ -3931,6 +4523,14 @@
           "status": "HIT_TP1",
           "wallet_label": "TEKANAN JUAL",
           "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.09907,
+          "pnl_pct": -19.5,
+          "status": "HIT_TP1",
+          "wallet_label": "TEKANAN JUAL",
+          "news_count": 4
         }
       ]
     },
@@ -3948,15 +4548,15 @@
       "enrolled_date": "2026-12-06",
       "entry_price_usd": 0.02559215,
       "entry_price_idr": 477.5,
-      "current_price_usd": 0.02594,
-      "current_price_idr": 478.35954000000004,
+      "current_price_usd": 0.02546,
+      "current_price_idr": 469.26599,
       "peak_high_usd": 0.02675,
-      "trough_low_usd": 0.02534,
-      "live_pnl_pct": 1.36,
+      "trough_low_usd": 0.02528,
+      "live_pnl_pct": -0.52,
       "peak_pnl_pct": 4.52,
-      "trough_pnl_pct": -0.99,
-      "days_held": 1,
-      "usdt_idr": 18441.0,
+      "trough_pnl_pct": -1.22,
+      "days_held": 2,
+      "usdt_idr": 18431.5,
       "entry_low": 0.02444050325,
       "entry_high": 0.025387412800000002,
       "entry_mid": 0.024913958025000002,
@@ -4005,49 +4605,49 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "AKUMULASI VOLUME",
-        "tone": "green",
-        "green_vol_share_pct": 55.1,
-        "above_ema20": true,
+        "status_label": "TEKANAN JUAL",
+        "tone": "red",
+        "green_vol_share_pct": 42.7,
+        "above_ema20": false,
         "vol_mc_ratio": 0.228,
         "float_pct": 93.1,
-        "summary_text": "Volume Beli 24J: 55.1% | Vol/MC: 22.8% | Float: 93.1% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 42.7% | Vol/MC: 22.8% | Float: 93.1% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
-          "title": "Could Bitcoin Fall to the High $30,000s? ChatGPT Responds to Benjamin Cowen - Yahoo Finance",
-          "source": "Yahoo Finance",
-          "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNZ3d1bzBNMEVaZ0IwX0dTSEoxMURKRmI5MEhrNlhlQnNLVjlvQ0RGWlR1ZTh3S1pkMzg0QU9hMU00NFotNFBuVzdQdTU5bzV0Mk9tUGdfMWgzM3JXazlfVWZzMDQ5d0tKanAxUEV0azVSbHFuWU5WMlNyMjU0azU4cjBqXzRmaVh1SUJrWjRwVEZLVExIWkE?oc=5",
-          "published_wib": "08 Dec 00:49 WIB",
-          "timestamp": 1796665740,
+          "title": "Private Funds and Crypto Assets Have No Place in 401(k)s - Better Markets",
+          "source": "Better Markets",
+          "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPanZaenJkbXV4TjNZdmk5c2RFVTY3bnh1dXI4UjZDX2Z1TlQxSnFpUHdxYy1JSEFlQnZyeEtaMll6SUlLdnZ3YlY0XzIxRE43bjJuUHZ5WUh4RldRNGRrQXZrYWlKRmtIZ0gzdFdIOXp0WHRhdDJNbEo4eHU4SU5fYkdRd09tNEFUVWdRSnFmU1pCR216?oc=5",
+          "published_wib": "08 Dec 23:11 WIB",
+          "timestamp": 1796746269,
           "sentiment": "NETRAL"
         },
         {
-          "title": "Sonic Labs Plans Vertical Integration To Boost Sonic Token - CoinMarketCap",
-          "source": "CoinMarketCap",
-          "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNZHhMWFVDRDFxa0JfdmtLUmc0Y1NLV2JZaWVSZzhoTzFlRDhlcldqQXZIeFRMbTB6S0RUTUIyckZ1aE1udDdGTVJjX1JqVl9sbWczcGpmRWotS1gtdE5zcjVkMGRTWEY0MXBRRy1tOG91NzZzR1M3NklyUHY2N1F3UC1oRHI2Y0E5UG1mckdieDVaeEpUYVVSWDVMdUs2dzBRbmc?oc=5",
-          "published_wib": "28 Nov 18:52 WIB",
-          "timestamp": 1795866775,
+          "title": "Trump rule allows private equity, crypto into 401(k)s, in victory for Wall Street - Virginia Business",
+          "source": "Virginia Business",
+          "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1TRFNJdFBqVU44ZEpCSGhydURxcVlheGpMaFQ1b2k2YmxGTDVLc0FKQVdWOTZwVFRjZlNxdVlsR2JfMllVR1BLallqQURqMTJaeldhekdVRjhoTm0wVVJVWmJPOU1uY3Y1Q2dDOGZvdjBhSHpRNVhnYTRSYw?oc=5",
+          "published_wib": "09 Dec 02:12 WIB",
+          "timestamp": 1796757142,
           "sentiment": "NETRAL"
         },
         {
-          "title": "U.K.'s third-largest lender, Lloyds Bank, joins the FCA’s crypto asset register - CoinDesk",
+          "title": "U.S. finalizes 401(k) rule allowing crypto in retirement plans, even as market slides - CoinDesk",
           "source": "CoinDesk",
-          "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNTEd6SS0zWVRKODBEVmVmMzhFZGJIY2xQS1p5bzRZd3dOT0tkWFNjUXd4VHE3UnpTVjdId1VtM2lETDBRWWRlVGJqakxOMThLZzVRRUl3ZUdtc3A0ZlhadGI0ck83WWN6eHBwLXpFcWlPaS1OaUFHbno1dU81YjZvQ2JPSVhBZ0w2ZkJtemJBZ0xlVzV1OUZGalN1bGEtUzd2SkhqREsxdEgtSmdXZkFzLXJKdkFSVGc?oc=5",
-          "published_wib": "07 Dec 15:09 WIB",
-          "timestamp": 1796630993,
+          "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNYW1vOTBleW5nTTVwckgwN2hCQ2NsZHRPNEF0YVY1RDUwRGxEeFVOLUFrQzB3QmxKanJvd09mdVNtOHFMQ2NxbDQ3VWVNSDNaWDFfUEYzTDBKd254Z3dfRXdrdUhBNzNsU2xzdXpBVWtQdkc5SGZRdmhHcnAwelVQdEVlS0VOd0ZRUlJZYTlQb2kta0NiY2FfTHNKYVNrTnFWckJjTXBYMV9YWGlVTFQ1X2ZWN3RjdEF0T0lHUnNJUVpZbW8?oc=5",
+          "published_wib": "09 Dec 00:07 WIB",
+          "timestamp": 1796749633,
           "sentiment": "NETRAL"
         },
         {
-          "title": "Biggest stock movers Friday: AI, crypto stocks, S, PATH, and more - Seeking Alpha",
-          "source": "Seeking Alpha",
-          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQRlZpNWpseXlZRjVOUThveHpxU05ZZzc3a0NtYWRNRW5YUE10cEJIQ3N4OUFjSjhtVW1pS01TU1RTZ0JkUWZzWm4wSC1pU3BMc3hOZTdDdUNtNUppTUFXN1Q3OFpIRjF0d2FsamlzYmFxVUxwRXRacWV5UkdnY09IVlktVHc0MDNKM3dUUnZkMHRkWVBXV0dZVWlUUQ?oc=5",
-          "published_wib": "04 Dec 22:00 WIB",
-          "timestamp": 1796396454,
-          "sentiment": "BULLISH"
+          "title": "Department of Labor clears regulatory path for crypto in 401(k)s despite volatility concerns - The Block",
+          "source": "The Block",
+          "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNQ2J5d0prSVVYc0JXUkpia2dnbzdqMDc1SEFhc2YybmxaX3lZX012VFhGQVduQ3M4RkJsRUgxNXRJTHVRakIzZWFYb2tsUGNqUktHdmVBR2szRE9RZFlMWkhZbGdBdDFzWFFFWFFsUUVxZThWN0NzOHFNeExRd1dlZ3l6cE9PYUxzakRlUWNtTmUyTzE1RmxhQWNSbXF0aFNBa0hYdXV1UDVoa3F4MDFzeTJpVGdnWVRuRFd2MGQxWXFaSVFHbFpKckgzemFqdFpNYjRKaExNR2JfY1NJMDI3bnN3?oc=5",
+          "published_wib": "09 Dec 02:38 WIB",
+          "timestamp": 1796758680,
+          "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-06",
@@ -4079,6 +4679,14 @@
           "pnl_pct": 1.36,
           "status": "ACTIVE",
           "wallet_label": "AKUMULASI VOLUME",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.02546,
+          "pnl_pct": -0.52,
+          "status": "ACTIVE",
+          "wallet_label": "TEKANAN JUAL",
           "news_count": 4
         }
       ]
@@ -4231,14 +4839,14 @@
       "entry_price_usd": 0.994753,
       "entry_price_idr": 18530.258884,
       "current_price_usd": 0.95,
-      "current_price_idr": 17518.95,
+      "current_price_idr": 17509.925,
       "peak_high_usd": 0.996922,
       "trough_low_usd": 0.95,
       "live_pnl_pct": -4.5,
       "peak_pnl_pct": 0.22,
       "trough_pnl_pct": -4.5,
       "days_held": 2,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.9499891149999999,
       "entry_high": 0.9997267649999999,
       "entry_mid": 0.9748579399999999,
@@ -4313,11 +4921,11 @@
           "sentiment": "NETRAL"
         },
         {
-          "title": "Curve Finance Cleans Up Token Backlog, Converts to USDC - Cryptonews.net",
-          "source": "Cryptonews.net",
-          "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5yN0NKcHU2elEzRHNVNk13aGVMYVEzMkozZWNKSC1ZaWJTQ0VDbFJzUElESVhqdjRjQU4xVHluY2c2bnNjWlQ3OXNxTTRhb0RQOXR4Rg?oc=5",
-          "published_wib": "17 Nov 15:00 WIB",
-          "timestamp": 1794902400,
+          "title": "Curve DAO Token price today, CRV to USD live price, marketcap and chart - CoinMarketCap",
+          "source": "CoinMarketCap",
+          "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTFAzem1mbVFzeWNMWXNLdldjRTdsS095WGhIdFVsRF9ELU05UzRsbk1NV2Z2YkNsUk5qLWhBcFBuOTUya1ZYUDV2RDZvQ1h3SVJIc2h6SUpKV2NUUGtaZlNRTXZURQ?oc=5",
+          "published_wib": "14 Aug 11:43 WIB",
+          "timestamp": 1597380233,
           "sentiment": "NETRAL"
         },
         {
@@ -4329,7 +4937,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-06",
@@ -4349,6 +4957,14 @@
         },
         {
           "date": "2026-12-08",
+          "price_usd": 0.95,
+          "pnl_pct": -4.5,
+          "status": "ACTIVE",
+          "wallet_label": "KONSOLIDASI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
           "price_usd": 0.95,
           "pnl_pct": -4.5,
           "status": "ACTIVE",
@@ -4496,15 +5112,15 @@
       "enrolled_date": "2026-12-06",
       "entry_price_usd": 0.00166656,
       "entry_price_idr": 31.04467968,
-      "current_price_usd": 0.0014467,
-      "current_price_idr": 26.6785947,
+      "current_price_usd": 0.0015101,
+      "current_price_idr": 27.833408149999997,
       "peak_high_usd": 0.002107,
       "trough_low_usd": 0.001347,
-      "live_pnl_pct": -13.19,
+      "live_pnl_pct": -9.39,
       "peak_pnl_pct": 26.43,
       "trough_pnl_pct": -19.17,
       "days_held": 2,
-      "usdt_idr": 18441.0,
+      "usdt_idr": 18431.5,
       "entry_low": 0.0015915648,
       "entry_high": 0.00165322752,
       "entry_mid": 0.0016223961600000001,
@@ -4555,11 +5171,11 @@
         "mode": "CEX Flow Proxy",
         "status_label": "TEKANAN JUAL",
         "tone": "red",
-        "green_vol_share_pct": 44.2,
+        "green_vol_share_pct": 41.7,
         "above_ema20": false,
         "vol_mc_ratio": 1.71,
         "float_pct": 98.3,
-        "summary_text": "Volume Beli 24J: 44.2% | Vol/MC: 171.0% | Float: 98.3% | EMA-20: Konsolidasi"
+        "summary_text": "Volume Beli 24J: 41.7% | Vol/MC: 171.0% | Float: 98.3% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
@@ -4595,7 +5211,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-06",
@@ -4617,6 +5233,14 @@
           "date": "2026-12-08",
           "price_usd": 0.0014467,
           "pnl_pct": -13.19,
+          "status": "HIT_TP1",
+          "wallet_label": "TEKANAN JUAL",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.0015101,
+          "pnl_pct": -9.39,
           "status": "HIT_TP1",
           "wallet_label": "TEKANAN JUAL",
           "news_count": 4
@@ -5049,15 +5673,15 @@
       "enrolled_date": "2026-12-05",
       "entry_price_usd": 11.55,
       "entry_price_idr": 214824.225,
-      "current_price_usd": 11.38,
-      "current_price_idr": 209858.58000000002,
+      "current_price_usd": 11.2,
+      "current_price_idr": 206432.8,
       "peak_high_usd": 12.14,
       "trough_low_usd": 10.81,
-      "live_pnl_pct": -1.47,
+      "live_pnl_pct": -3.03,
       "peak_pnl_pct": 5.11,
       "trough_pnl_pct": -6.41,
-      "days_held": 2,
-      "usdt_idr": 18441.0,
+      "days_held": 3,
+      "usdt_idr": 18431.5,
       "entry_low": 11.2959,
       "entry_high": 11.6424,
       "entry_mid": 11.469149999999999,
@@ -5106,13 +5730,13 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "KONSOLIDASI",
-        "tone": "amber",
-        "green_vol_share_pct": 46.0,
-        "above_ema20": true,
+        "status_label": "TEKANAN JUAL",
+        "tone": "red",
+        "green_vol_share_pct": 36.2,
+        "above_ema20": false,
         "vol_mc_ratio": 1.42,
         "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 46.0% | Vol/MC: 142.0% | Float: 100.0% | EMA-20: Di Atas ✅"
+        "summary_text": "Volume Beli 24J: 36.2% | Vol/MC: 142.0% | Float: 100.0% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
@@ -5121,14 +5745,6 @@
           "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxORzM5UmEtMW54cGMyaHZxMXRRaGdtNlhaSjdpZW4xRU5hdlVyWXdmT2dqdWxLNWVwMFZ5VWN3Rnhfbk1BSExCb0htWl95czctbkpZdkZRYkhJWllMTGdycmNIOXR5TXhWbm42TEdBbnRNSWtTdW5OSkYwUHcyVnVkU2xzM1RuY2lYOTlkV29xUWQyLWQzTXY3ck1qN1Z3QkhHeVZzd3A2NFZyb05CakthOWRWX1ZLMFFXU0l4SUxoN1ppWGpjNS1CcmJTTlFyQQ?oc=5",
           "published_wib": "06 Dec 08:33 WIB",
           "timestamp": 1796520780,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "Laraib crypto (@Square-Creator-3b3f404d5655)'s insights - Binance",
-          "source": "Binance",
-          "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1hdVdBVjAzS2tXNWVqU0N2b1E1M3FaYzk0Y1IzQVcxLXd5VXdZNVdtLU9wQW1hOXJ0Q3Utam42elh6QWFxaG9aWGRYSDVlT2ZlZ2ptUzVMLVpWUE5reG9jLWluT3U?oc=5",
-          "published_wib": "06 Dec 23:10 WIB",
-          "timestamp": 1796573443,
           "sentiment": "NETRAL"
         },
         {
@@ -5146,9 +5762,17 @@
           "published_wib": "14 Feb 15:00 WIB",
           "timestamp": 1771056000,
           "sentiment": "NETRAL"
+        },
+        {
+          "title": "LATEST: FinCEN enlists banks and crypto firms in scam compound crackdown - AML Intelligence",
+          "source": "AML Intelligence",
+          "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPVkVUM0s1MWk4WHp5MlNNY2xFek1VODFNQVJUbDNkR3VlT3podmtLQ3gwNlNIdnBKTzZFb3hBUHpjdXBWOXJzaGVoQXRaeFZmZ2NNc25wTzBLXy1SdVBwak1NS0VlOUxTeTZGTGJoWnRJQ3ZEWVJoT1Uyd01SOHpCcWV1ZHJTWElEUF9ySVpnN1gzcnI4X3loNVNoSTF4T1dodmpZeU1EWVRsbGpCVkoycW9n?oc=5",
+          "published_wib": "10 Nov 15:00 WIB",
+          "timestamp": 1794297600,
+          "sentiment": "BEARISH"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-05",
@@ -5181,6 +5805,14 @@
           "status": "ACTIVE",
           "wallet_label": "KONSOLIDASI",
           "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 11.2,
+          "pnl_pct": -3.03,
+          "status": "ACTIVE",
+          "wallet_label": "TEKANAN JUAL",
+          "news_count": 4
         }
       ]
     },
@@ -5198,15 +5830,15 @@
       "enrolled_date": "2026-12-05",
       "entry_price_usd": 0.04587939,
       "entry_price_idr": 853.333714305,
-      "current_price_usd": 0.051992,
-      "current_price_idr": 958.7844719999999,
+      "current_price_usd": 0.04850119,
+      "current_price_idr": 893.949683485,
       "peak_high_usd": 0.07345,
       "trough_low_usd": 0.04466,
-      "live_pnl_pct": 13.32,
+      "live_pnl_pct": 5.71,
       "peak_pnl_pct": 60.09,
       "trough_pnl_pct": -2.66,
-      "days_held": 2,
-      "usdt_idr": 18441.0,
+      "days_held": 3,
+      "usdt_idr": 18431.5,
       "entry_low": 0.043814817449999995,
       "entry_high": 0.04551235488,
       "entry_mid": 0.044663586165,
@@ -5221,8 +5853,8 @@
       "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
       "score": 98,
       "float_pct": 77.5,
-      "vol_mc_ratio": 0.946,
-      "market_cap": 411044596.0,
+      "vol_mc_ratio": 0.914,
+      "market_cap": 383597673.0,
       "liquidity": 0.0,
       "smart_wallets": 0,
       "renowned_wallets": 0,
@@ -5236,7 +5868,7 @@
       "narasi": "Kandidat Multibagger Anti-VC (Float 77.5%)",
       "catalysts": [
         "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 94.6% dari Market Cap."
+        "Velocity likuiditas tinggi: Volume 24H mencapai 91.4% dari Market Cap."
       ],
       "pillars": {
         "float_pass": true,
@@ -5254,21 +5886,29 @@
       },
       "wallet_accumulation": {
         "mode": "CEX Flow Proxy",
-        "status_label": "KONSOLIDASI",
-        "tone": "amber",
-        "green_vol_share_pct": 53.0,
+        "status_label": "TEKANAN JUAL",
+        "tone": "red",
+        "green_vol_share_pct": 42.9,
         "above_ema20": false,
-        "vol_mc_ratio": 0.946,
+        "vol_mc_ratio": 0.914,
         "float_pct": 77.5,
-        "summary_text": "Volume Beli 24J: 53.0% | Vol/MC: 94.6% | Float: 77.5% | EMA-20: Konsolidasi"
+        "summary_text": "Volume Beli 24J: 42.9% | Vol/MC: 91.4% | Float: 77.5% | EMA-20: Konsolidasi"
       },
       "daily_news": [
         {
-          "title": "Could an AI Take Satoshi’s Bitcoin? Starknet Founder Says Yes, but There’s a Catch - CryptoPotato",
-          "source": "CryptoPotato",
-          "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQb2RRTGFFOWhhSjg3Wi0tY1ZMXzFGT3lhQkFRV2o3NzZnaHE5eEpkdXFFNHpYUlFTc1lXN1BzY3NLQ080RGg1em5mR3ZlMll4eml1d0pzZ2VCY0NocmhpaW5vTlRsY3AzWFE4dmFocC1qQUJPMHRKWEYyeEY3b3R5ZGI1MVJzeVlqQkVDc1E0dEFLMnhqRUlFeC03MnFEYVY3eGZLYXJlOA?oc=5",
-          "published_wib": "08 Dec 16:33 WIB",
-          "timestamp": 1796722380,
+          "title": "Starknet says AI progress makes its post-quantum layer 1 more urgent - Crypto Briefing",
+          "source": "Crypto Briefing",
+          "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE91b1BPaGpWNEdFMjNIbzE4MlVFaHhKYnA4Zl9CYUtJSzN3eGtrYVhYbjJhRjJ0SGxfLTlqYVRkRk1rT2RZT1lxaDRNXzU1V1BjR2hwamFubktKN1VHc3BQS0pBUE1zU0hSMnZ3bl81Wi1iMTBBYTdz?oc=5",
+          "published_wib": "09 Dec 02:07 WIB",
+          "timestamp": 1796756824,
+          "sentiment": "NETRAL"
+        },
+        {
+          "title": "Quantum Fears Wipe Out Crypto Market, but Starknet Alone Jumps 90% in a Week - BigGo Finance",
+          "source": "BigGo Finance",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFAxQmM0V2I0cGFKRldQOGI4SnlIV01NY2M4SmNzUkZzN2lWWXZ5SUFTOTVOYmZ4OE1rOENrWGRfcF9FOUxCc2lHYTI1OWhFQkxGd19tUTRyNUZ2U2hLc2NMUXJPQlNhb0xFd0Y2LVd4bXMzc2poTGc?oc=5",
+          "published_wib": "09 Dec 01:16 WIB",
+          "timestamp": 1796753760,
           "sentiment": "NETRAL"
         },
         {
@@ -5286,17 +5926,9 @@
           "published_wib": "06 Dec 20:09 WIB",
           "timestamp": 1796562560,
           "sentiment": "NETRAL"
-        },
-        {
-          "title": "Starknet Price Climbs 26% as It Floats Quantum-Resistant Split From Ethereum - CoinMarketCap",
-          "source": "CoinMarketCap",
-          "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPWmtLZE5DRDE5MVJIaXE5U3BpcGFhaU0yaVlUTTZ1ZjlkY05FNTZLZFlucXEtbWc0eHpDUmM0VmpUSjQ3T3FqbU5KbkxEMWotMVU5TlJ2Z0NmaWxhZEVrWmFCcTZieGJLajBxOFpjMFVaOU1xdHZ0c0QtTmtKZW5pUnlyWFpxQXF1bjRB?oc=5",
-          "published_wib": "06 Dec 22:53 WIB",
-          "timestamp": 1796572437,
-          "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-05",
@@ -5328,6 +5960,14 @@
           "pnl_pct": 13.32,
           "status": "HIT_TP2",
           "wallet_label": "KONSOLIDASI",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.04850119,
+          "pnl_pct": 5.71,
+          "status": "HIT_TP2",
+          "wallet_label": "TEKANAN JUAL",
           "news_count": 4
         }
       ]
@@ -6120,15 +6760,15 @@
       "enrolled_date": "2026-12-04",
       "entry_price_usd": 0.001025,
       "entry_price_idr": 18.947125000000003,
-      "current_price_usd": 0.0006536,
-      "current_price_idr": 12.0530376,
+      "current_price_usd": 0.000521173197304423,
+      "current_price_idr": 9.606003786116473,
       "peak_high_usd": 0.002812,
       "trough_low_usd": 0.00048359485290027423,
-      "live_pnl_pct": -36.23,
+      "live_pnl_pct": -49.15,
       "peak_pnl_pct": 174.34,
       "trough_pnl_pct": -52.82,
-      "days_held": 3,
-      "usdt_idr": 18441.0,
+      "days_held": 4,
+      "usdt_idr": 18431.5,
       "entry_low": 0.0009020000000000001,
       "entry_high": 0.001030125,
       "entry_mid": 0.0009660625000000001,
@@ -6224,7 +6864,7 @@
           "sentiment": "NETRAL"
         }
       ],
-      "last_news_date": "2026-12-08",
+      "last_news_date": "2026-12-09",
       "daily_log": [
         {
           "date": "2026-12-04",
@@ -6270,6 +6910,14 @@
           "date": "2026-12-08",
           "price_usd": 0.0006536,
           "pnl_pct": -36.23,
+          "status": "HIT_TP1",
+          "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
+          "news_count": 4
+        },
+        {
+          "date": "2026-12-09",
+          "price_usd": 0.000521173197304423,
+          "pnl_pct": -49.15,
           "status": "HIT_TP1",
           "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
           "news_count": 4
@@ -7614,408 +8262,6 @@
           "news_count": 4
         }
       ]
-    },
-    {
-      "uid": "2026-12-03_onchain_alpha_STONK",
-      "symbol": "STONK",
-      "name": "STONK",
-      "track": "onchain_alpha",
-      "chain": "sol",
-      "address": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
-      "cg_id": "",
-      "coin_type": "Memecoin On-Chain (Solana)",
-      "enrolled_at_wib": "2026-12-03 16:37 WIB",
-      "enrolled_epoch": 1796290656,
-      "enrolled_date": "2026-12-03",
-      "entry_price_usd": 0.05578,
-      "entry_price_idr": 1032.37624,
-      "current_price_usd": 0.053042164523019006,
-      "current_price_idr": 983.2160826809418,
-      "peak_high_usd": 0.06278731127538771,
-      "trough_low_usd": 0.03528492497417324,
-      "live_pnl_pct": -4.91,
-      "peak_pnl_pct": 12.56,
-      "trough_pnl_pct": -36.74,
-      "days_held": 3,
-      "usdt_idr": 18536.5,
-      "entry_low": 0.049390366664788965,
-      "entry_high": 0.055827547595915364,
-      "entry_mid": 0.052608957130352164,
-      "sl": 0.039982807419067644,
-      "tp1": 0.07728481736633669,
-      "tp2": 0.10380600280257744,
-      "tp3": 0.14672054234342008,
-      "rr1": 1.95,
-      "rr2": 4.05,
-      "rr3": 7.45,
-      "risk_pct": 24.0,
-      "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
-      "score": 77,
-      "float_pct": 100.0,
-      "vol_mc_ratio": 0.01,
-      "market_cap": 44368584.0,
-      "liquidity": 845726.07,
-      "smart_wallets": 15,
-      "renowned_wallets": 2,
-      "top_10_pct": 18.0,
-      "dev_hold_pct": 0.0,
-      "creator_close": true,
-      "buys": 1276,
-      "sells": 1130,
-      "rugcheck_score": 1,
-      "lp_locked_pct": 0.0,
-      "narasi": "On-Chain Solana Alpha — Akumulasi 15 Smart Wallets",
-      "catalysts": [
-        "Komunitas aktif (0 holders) dengan rasio distribusi terdesentralisasi (Top 10 hanya 18.0%).",
-        "Zero Dev Dump Risk: Dev Hold 0.00% & Honeypot 0.",
-        "Status CTO (Community Takeover) aktif."
-      ],
-      "pillars": {
-        "float_pass": true,
-        "velocity_pass": false,
-        "mcap_sweet_spot": true,
-        "reku_available": false
-      },
-      "target_status": "HIT_SL",
-      "closed": true,
-      "hits": {
-        "tp1": null,
-        "tp2": null,
-        "tp3": null,
-        "sl": "2026-12-06 21:21 WIB"
-      },
-      "wallet_accumulation": {
-        "mode": "On-Chain Wallet Audit",
-        "status_label": "AKUMULASI SMART MONEY",
-        "tone": "green",
-        "smart_wallets": 15,
-        "renowned_wallets": 2,
-        "top_10_pct": 18.0,
-        "dev_hold_pct": 0.0,
-        "creator_close": true,
-        "buy_pressure_pct": 53.0,
-        "rugcheck_score": 1,
-        "lp_locked_pct": 0.0,
-        "summary_text": "15 Smart Wallets (+2 Elit) | Buy Pressure 53.0% | Top 10: 18.0% | Dev Hold: 0.00%"
-      },
-      "daily_news": [
-        {
-          "title": "StonkFun Just Became Solana's Hottest Launchpad: STONK Surges 250% to Prove It - WEEX",
-          "source": "WEEX",
-          "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNQmdqb2ZVRkZ6bXhaZTdyTlg1WGdaRFJ2Q2NYOFN2c0d0ejU4RVg5NGlGd2cwOGxjdHo1WU9DRGo3T3RZcmRSY3prcUN3VWhxamVUYjc1Y3FoMnNqd2J5dFdiTXdCUmhYN05pN3htYTNsY0hmT0FEZ09wc0tFai13cFI3aDdfWk9kUDJSQUZqQ3pheHlmX3VCSUcyWVV3X1k2c1I1SlRXbk9fcVFyQ1dBNGJTSXVSR0puXzlIdUVWUGJqbWFzS01fV0ZBZ1U2Q3ZCSnc?oc=5",
-          "published_wib": "03 Dec 15:09 WIB",
-          "timestamp": 1796285341,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "STONK (stonkfun.xyz) price today, STONK to USD live price, marketcap and chart - CoinMarketCap",
-          "source": "CoinMarketCap",
-          "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE03X0paUktRcXdDQ1ZKaFB4THloY3UwTDZuRzctcG1aWk5TNU4wczhZN191b2NPTVZlVzRWQ1hVVDFPYTItZXZXWE9VaW9KZmxlYmtoblFzek1kNnM?oc=5",
-          "published_wib": "07 Sep 07:21 WIB",
-          "timestamp": 1788740498,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "STONK (stonkfun.xyz) Price Today | Live STONK Price, Chart & Market Data - Binance",
-          "source": "Binance",
-          "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFAyVlg0TEd4REZnUGZQc08zcnc1Qnd4WHJGMDJEbGpicy1PUENZdGNvMjExdmxBdzZqQlJ5anY0OTJ2SjJrdVdPY0JveDIzYm1wN3BXM3YtUGw?oc=5",
-          "published_wib": "01 Dec 01:47 WIB",
-          "timestamp": 1796064420,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "STONK Price Eyes $0.32 After $40M Token Burn - Coinpedia",
-          "source": "Coinpedia",
-          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5MQVRHbUhiZWVJZ0h2WjY5M0tXdFd4MU9GTUg1ZThKa05XaGkyNHdkdkgzaFpld1A2eWpEQTN4VDJTWUdKdmNoSTRQTHdNUGItUkQ3dnBNem1UOUhZMi14eXhmTjU4OV9mNUZXVzRVT3UzY19WM2lncmJn0gF_QVVfeXFMTjY3NjFmT3hFU3cyVTZsMWNwS3cya1N0QVkxYTQtbU4zYW5CVTVmUXJjVjBEWmpBNVdTTkttUFZUdmItdEEyOWYyZHVhLW1ncmd6eU1LbmVJbmtJWHl3YThEMUNZbUdpV0gtUzdIdm9mcFNXRDBtM2FpcWNwZ0xWOA?oc=5",
-          "published_wib": "11 Sep 14:00 WIB",
-          "timestamp": 1789110000,
-          "sentiment": "BULLISH"
-        }
-      ],
-      "last_news_date": "2026-12-06",
-      "daily_log": [
-        {
-          "date": "2026-12-03",
-          "price_usd": 0.05985,
-          "pnl_pct": 7.3,
-          "status": "ACTIVE",
-          "wallet_label": "WASPADA DISTRIBUSI",
-          "news_count": 4
-        },
-        {
-          "date": "2026-12-04",
-          "price_usd": 0.04631,
-          "pnl_pct": -16.98,
-          "status": "ACTIVE",
-          "wallet_label": "WASPADA DISTRIBUSI",
-          "news_count": 4
-        },
-        {
-          "date": "2026-12-05",
-          "price_usd": 0.0433,
-          "pnl_pct": -22.37,
-          "status": "ACTIVE",
-          "wallet_label": "NETRAL / AKUMULASI BERTAHAP",
-          "news_count": 4
-        },
-        {
-          "date": "2026-12-06",
-          "price_usd": 0.053042164523019006,
-          "pnl_pct": -4.91,
-          "status": "HIT_SL",
-          "wallet_label": "AKUMULASI SMART MONEY",
-          "news_count": 4
-        }
-      ]
-    },
-    {
-      "uid": "2026-12-03_multibagger_blueprint_APEPE",
-      "symbol": "APEPE",
-      "name": "Ape and Pepe",
-      "track": "multibagger_blueprint",
-      "chain": "cex",
-      "address": "",
-      "cg_id": "ape-and-pepe",
-      "coin_type": "Altcoin / Ekosistem",
-      "enrolled_at_wib": "2026-12-03 16:37 WIB",
-      "enrolled_epoch": 1796290656,
-      "enrolled_date": "2026-12-03",
-      "entry_price_usd": 1.83e-06,
-      "entry_price_idr": 0.03386964,
-      "current_price_usd": 1.6305e-06,
-      "current_price_idr": 0.03012919425,
-      "peak_high_usd": 1.8395e-06,
-      "trough_low_usd": 1.6173e-06,
-      "live_pnl_pct": -10.9,
-      "peak_pnl_pct": 0.52,
-      "trough_pnl_pct": -11.62,
-      "days_held": 0,
-      "usdt_idr": 18478.5,
-      "entry_low": 1.74765e-06,
-      "entry_high": 1.8391499999999998e-06,
-      "entry_mid": 1.7933999999999998e-06,
-      "sl": 1.658895e-06,
-      "tp1": 2.0086079999999995e-06,
-      "tp2": 2.2238159999999994e-06,
-      "tp3": 2.492825999999999e-06,
-      "rr1": 1.6,
-      "rr2": 3.2,
-      "rr3": 5.2,
-      "risk_pct": 7.5,
-      "pattern": "BASING / AKUMULASI DEKAT SUPPORT",
-      "score": 98,
-      "float_pct": 100.0,
-      "vol_mc_ratio": 0.062,
-      "market_cap": 383283827.0,
-      "liquidity": 0.0,
-      "smart_wallets": 0,
-      "renowned_wallets": 0,
-      "top_10_pct": 0.0,
-      "dev_hold_pct": 0.0,
-      "creator_close": false,
-      "buys": 0,
-      "sells": 0,
-      "rugcheck_score": -1,
-      "lp_locked_pct": 0.0,
-      "narasi": "Kandidat Multibagger Anti-VC (Float 100.0%)",
-      "catalysts": [
-        "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
-        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar."
-      ],
-      "pillars": {
-        "float_pass": true,
-        "velocity_pass": false,
-        "mcap_sweet_spot": true,
-        "reku_available": false
-      },
-      "target_status": "HIT_SL",
-      "closed": true,
-      "hits": {
-        "tp1": null,
-        "tp2": null,
-        "tp3": null,
-        "sl": "2026-12-03 22:14 WIB"
-      },
-      "wallet_accumulation": {
-        "mode": "CEX Flow Proxy",
-        "status_label": "KONSOLIDASI",
-        "tone": "amber",
-        "green_vol_share_pct": 63.0,
-        "above_ema20": false,
-        "vol_mc_ratio": 0.062,
-        "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 63.0% | Vol/MC: 6.2% | Float: 100.0% | EMA-20: Konsolidasi"
-      },
-      "daily_news": [
-        {
-          "title": "Ape and Pepe (APEPE) Announces Ecosystem Expansion Through the Launch of Community FLOW - CryptoPotato",
-          "source": "CryptoPotato",
-          "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOLUVlZGVrODZmS2o1Q29WWkJGQWc1TGUtcC10bEZoTjFFcTZyRS1iTW1nLXdHc2x1NGhWbnBHVUEyUzNsOVlfaVRRb0pRdmVwQU1ydW5XQTQ1MVp2c1NoR291SVZrTVNvYlQ0MlR5ZDVWTVpzczFfcWRmbFFiTTBTekE1M3h4R1U5ajloaG0wMFdUUUI3c25GdWN2cWlGT3c1c09yR200em95b3B4Z0J6bg?oc=5",
-          "published_wib": "19 May 14:00 WIB",
-          "timestamp": 1779174000,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "Ape and Pepe price today, APEPE to USD live price, marketcap and chart - CoinMarketCap",
-          "source": "CoinMarketCap",
-          "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9UNVhHUnNSMlludlVhdnhld1NfUDVnSEdiMlZqZDBaOFZzQnVIRlU1T3Bldzl3YS14NndtYUNVY1lXTENjTDFPaTVpandjRFpRLVBWWkdjOENoR1JIVUFN?oc=5",
-          "published_wib": "19 Jun 13:35 WIB",
-          "timestamp": 1687156531,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "Ape and Pepe (APEPE) Price Prediction for 2026 to 2031 - Bybit",
-          "source": "Bybit",
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9RcVNHTFNoSVdjSjZYS3NweDE1dVBpdjFzZkdzSVVkaEtQRUdIYmdOQVBIUVFib1otbVlYMzdVTnpRMzllQzZScm12Sl9nWU9jY0R4VWhqSjltNEs2cXd1UXdzT3UxQQ?oc=5",
-          "published_wib": "01 Feb 16:42 WIB",
-          "timestamp": 1769938928,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "Ape and Pepe (APEPE) Price Today, News & Live Chart | Forbes Crypto Market Data - Forbes",
-          "source": "Forbes",
-          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9pdVpTZVV0OTFUTC1BTTRGWVdzYWljY2tmMzVaaEFuS0MxVVV6NE1FcTFack1tQ05CU05mcm91cVFvbk4zYmJmUGxhM2ZHVExPM1JFc3hnSGFmcXRMQ1NmZTlNd054QmQ4TnYzM3lSTXQwUQ?oc=5",
-          "published_wib": "24 Nov 02:31 WIB",
-          "timestamp": 1732390261,
-          "sentiment": "NETRAL"
-        }
-      ],
-      "last_news_date": "2026-12-03",
-      "daily_log": [
-        {
-          "date": "2026-12-03",
-          "price_usd": 1.6305e-06,
-          "pnl_pct": -10.9,
-          "status": "HIT_SL",
-          "wallet_label": "KONSOLIDASI",
-          "news_count": 4
-        }
-      ]
-    },
-    {
-      "uid": "2026-12-03_multibagger_blueprint_USELESS",
-      "symbol": "USELESS",
-      "name": "Useless Coin",
-      "track": "multibagger_blueprint",
-      "chain": "cex",
-      "address": "",
-      "cg_id": "useless-3",
-      "coin_type": "Altcoin / Ekosistem",
-      "enrolled_at_wib": "2026-12-03 16:37 WIB",
-      "enrolled_epoch": 1796290656,
-      "enrolled_date": "2026-12-03",
-      "entry_price_usd": 0.097728,
-      "entry_price_idr": 1808.749824,
-      "current_price_usd": 0.09298,
-      "current_price_idr": 1718.1309299999998,
-      "peak_high_usd": 0.09934,
-      "trough_low_usd": 0.08482,
-      "live_pnl_pct": -4.86,
-      "peak_pnl_pct": 1.65,
-      "trough_pnl_pct": -13.21,
-      "days_held": 0,
-      "usdt_idr": 18478.5,
-      "entry_low": 0.09333024,
-      "entry_high": 0.096946176,
-      "entry_mid": 0.095138208,
-      "sl": 0.0880028424,
-      "tp1": 0.10655479296,
-      "tp2": 0.11819314,
-      "tp3": 0.13792314,
-      "rr1": 1.6,
-      "rr2": 3.23,
-      "rr3": 6.0,
-      "risk_pct": 7.5,
-      "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
-      "score": 98,
-      "float_pct": 100.0,
-      "vol_mc_ratio": 0.243,
-      "market_cap": 92916490.0,
-      "liquidity": 0.0,
-      "smart_wallets": 0,
-      "renowned_wallets": 0,
-      "top_10_pct": 0.0,
-      "dev_hold_pct": 0.0,
-      "creator_close": false,
-      "buys": 0,
-      "sells": 0,
-      "rugcheck_score": -1,
-      "lp_locked_pct": 0.0,
-      "narasi": "Kandidat Multibagger Anti-VC (Float 100.0%)",
-      "catalysts": [
-        "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
-        "Velocity likuiditas tinggi: Volume 24H mencapai 24.3% dari Market Cap.",
-        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar."
-      ],
-      "pillars": {
-        "float_pass": true,
-        "velocity_pass": true,
-        "mcap_sweet_spot": true,
-        "reku_available": false
-      },
-      "target_status": "HIT_SL",
-      "closed": true,
-      "hits": {
-        "tp1": null,
-        "tp2": null,
-        "tp3": null,
-        "sl": "2026-12-03 22:14 WIB"
-      },
-      "wallet_accumulation": {
-        "mode": "CEX Flow Proxy",
-        "status_label": "AKUMULASI VOLUME",
-        "tone": "green",
-        "green_vol_share_pct": 61.4,
-        "above_ema20": false,
-        "vol_mc_ratio": 0.243,
-        "float_pct": 100.0,
-        "summary_text": "Volume Beli 24J: 61.4% | Vol/MC: 24.3% | Float: 100.0% | EMA-20: Konsolidasi"
-      },
-      "daily_news": [
-        {
-          "title": "Why is USELESS rallying? - FXStreet",
-          "source": "FXStreet",
-          "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxQYWwyUkhld3RCZmFFNFJfT2JLOEpZTzVaSXY4Vm9oVGVpdGkzV3pUOHBjZV9WdFpIZ2hQeXlFaHd1SUNBY2xoejRVRjRZa3BqZnFvYUFNLTJKSUdWem9LVEhPbnoxcHAwTzZVZnZBNGlYWDJqRGdETjFQVFJIR2hXZXdTU3pOaWc5WUJyWmxORmFmTGlSWjFjZUdMMDFDMGV2NEowOUd5THV6NS1HUEFON1RyVmV0aFVyQ3ZjNEMxRGFmUnhsSHpZQ21XMXBWWUFqTUxSbEJtLV9YdEpsR2VWQ2ktLUF6dXFFeXRacGg1alJDOFk?oc=5",
-          "published_wib": "09 Aug 14:00 WIB",
-          "timestamp": 1786258800,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "Bitcoin Is Totally Useless As Money, Not Because It’s Declining - Forbes",
-          "source": "Forbes",
-          "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNdUVBTms5bkx2TVYtT2U5bVZGMHhzUTc4UzBJUHBUbGhlQzB0WjdkQmZFSWdPVVFZY0lacU9ZRjg0SjA5RE43SGNNYWppYnRKRW5Xc1dXZXZmbGdxUDVIbm03dVVKNTQ5WnhYY1NEcXJPWlg2aXN6ZGc0Tkh0V004YnMzTkM5RncwV0xUa1VPOVRMQmpiWnlhQW52VUEySlhiT0g3Vnp1UjdUTWx2aHJxb2hNdw?oc=5",
-          "published_wib": "14 Jun 14:00 WIB",
-          "timestamp": 1781420400,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "Billionaire investor Jeremy Grantham on crypto: A useless, speculative mechanism - CNBC",
-          "source": "CNBC",
-          "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQbkxmU1dISjdmUFhzZURBLUxpMXFOa3p6SHhTXy1rMWhFVE5qOEQweEtxbGJubkhNcE45LTdXVC1KeXFFWndhWTJyaFNLeVRRWmtuRzg0MUtiQ3ViVjdBTUFfUmowNmdvOTdfZmlxUklOUnpmQ3dwaHE4Z2hvQUkwRU1Delo3blB1NDJxV3hKd3JwVFN2SzhPR2txN1ZfdUgzcTBBcG9Fbldlc2ZFWmhadDc1U3FHbVZVX0sxUS1n?oc=5",
-          "published_wib": "26 Jun 14:00 WIB",
-          "timestamp": 1782457200,
-          "sentiment": "NETRAL"
-        },
-        {
-          "title": "Crypto skeptic Nouriel Roubini is launching a token, but he still says 90% of digital assets are useless - Business Insider",
-          "source": "Business Insider",
-          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPSU5XS1BocF8tWkpHSHhqT0k3bThhMi04cjVINHd4RDNlcUhadFNaZ0J2dkVyVVMya3JwcU9GWThpVDI2VkZBRmtuamszdkk3UWM5ZEg2QWF4UkRaZGZvRWVoSElOajhyaXlIb2FuZFpvNlJudEJWUmFLV3BvVE9Jc3ZGR3pkdk1iYTlIZUZTbEh3WklpbWxKZmJzR3JqNWtxeXFOSy1lbUhYQlp4?oc=5",
-          "published_wib": "11 Jul 14:00 WIB",
-          "timestamp": 1783753200,
-          "sentiment": "NETRAL"
-        }
-      ],
-      "last_news_date": "2026-12-03",
-      "daily_log": [
-        {
-          "date": "2026-12-03",
-          "price_usd": 0.09298,
-          "pnl_pct": -4.86,
-          "status": "HIT_SL",
-          "wallet_label": "AKUMULASI VOLUME",
-          "news_count": 4
-        }
-      ]
     }
   ],
   "summary": {
@@ -8024,10 +8270,10 @@
     "hit_tp1_plus": 7,
     "hit_tp3": 1,
     "hit_sl": 30,
-    "avg_peak_pnl_pct": 16.08,
-    "avg_live_pnl_pct": -3.4,
-    "news_updated_at_wib": "2026-12-08 21:03 WIB"
+    "avg_peak_pnl_pct": 16.13,
+    "avg_live_pnl_pct": -6.47,
+    "news_updated_at_wib": "2026-12-09 02:54 WIB"
   },
-  "last_updated_epoch": 1796738628,
-  "updated_at_wib": "2026-12-08 21:03 WIB"
+  "last_updated_epoch": 1796759694,
+  "updated_at_wib": "2026-12-09 02:54 WIB"
 }
