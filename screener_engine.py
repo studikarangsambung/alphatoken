@@ -564,8 +564,98 @@ def run_gmgn_json(args: List[str], timeout: int = 25) -> Dict[str, Any]:
         return {}
 
 
-def fetch_dexscreener_token(address: str) -> Dict[str, Any]:
-    """Fetch highest-liquidity DexScreener pair for a Solana/Base token CA (100% cloud-safe)."""
+VALID_QUOTE_SYMBOLS = {"SOL", "WSOL", "USDC", "USDT", "WETH", "ETH"}
+MAX_ONCHAIN_CHG_1H_PCT = 5000.0
+MAX_ONCHAIN_CHG_24H_PCT = 10000.0
+MAX_ONCHAIN_MC_USD = 2_000_000_000.0
+MAX_ONCHAIN_MC_LIQ_RATIO = 300.0
+MIN_ONCHAIN_QUOTE_LIQ_USD = 10_000.0
+MIN_ONCHAIN_QUOTE_LIQ_SHARE = 0.10
+MAX_ONCHAIN_RUGCHECK_SCORE = 1000
+BLOCKED_RUGCHECK_RISK_KEYWORDS = ("copycat", "honeypot", "freeze authority", "mint authority", "low liquidity")
+MAX_PRICE_OHLCV_DIVERGENCE = 3.0
+
+
+def evaluate_dexscreener_pool(pair: Dict[str, Any]) -> Tuple[bool, str, float]:
+    """
+    Validate a DexScreener pool against quote-token whitelist, one-sided fake LP,
+    and sanity-cap thresholds. Returns (is_valid, reason, quote_liq_usd).
+    """
+    liq_obj = pair.get("liquidity") or {}
+    liq_usd = safe_float(liq_obj.get("usd"), 0.0)
+    px_usd = safe_float(pair.get("priceUsd"), 0.0)
+    mc = safe_float(pair.get("marketCap") or pair.get("fdv"), 0.0)
+    quote_sym = str((pair.get("quoteToken") or {}).get("symbol") or "").upper()
+    pch = pair.get("priceChange") or {}
+    ch1h = safe_float(pch.get("h1"), 0.0)
+    ch24h = safe_float(pch.get("h24"), 0.0)
+
+    if liq_usd <= 0 or px_usd <= 0:
+        return False, "zero_liquidity_or_price", 0.0
+    if quote_sym not in VALID_QUOTE_SYMBOLS:
+        return False, f"invalid_quote:{quote_sym or 'UNKNOWN'}", 0.0
+
+    liq_quote_amt = safe_float(liq_obj.get("quote"), 0.0)
+    liq_base_amt = safe_float(liq_obj.get("base"), 0.0)
+    if quote_sym in {"USDC", "USDT"} and liq_quote_amt > 0:
+        quote_usd = liq_quote_amt
+    elif liq_base_amt > 0:
+        base_usd = liq_base_amt * px_usd
+        quote_usd = max(0.0, liq_usd - base_usd)
+    else:
+        quote_usd = liq_usd * 0.5
+
+    if quote_usd < MIN_ONCHAIN_QUOTE_LIQ_USD:
+        return False, f"thin_quote_liq:${quote_usd:.0f}", quote_usd
+    if liq_usd > 0 and (quote_usd / liq_usd) < MIN_ONCHAIN_QUOTE_LIQ_SHARE:
+        return False, f"one_sided_fake_lp:{quote_usd / liq_usd:.3f}", quote_usd
+    if abs(ch1h) > MAX_ONCHAIN_CHG_1H_PCT:
+        return False, f"sanity_cap_1h:{ch1h:.1f}%", quote_usd
+    if abs(ch24h) > MAX_ONCHAIN_CHG_24H_PCT:
+        return False, f"sanity_cap_24h:{ch24h:.1f}%", quote_usd
+    if mc > MAX_ONCHAIN_MC_USD:
+        return False, f"sanity_cap_mc:${mc:,.0f}", quote_usd
+    if mc > 0 and liq_usd > 0 and (mc / liq_usd) > MAX_ONCHAIN_MC_LIQ_RATIO:
+        return False, f"sanity_cap_mc_liq:{mc / liq_usd:.1f}x", quote_usd
+
+    return True, "ok", quote_usd
+
+
+def check_onchain_sanity_and_spoof(
+    ch1h: float,
+    ch24h: float,
+    mc: float,
+    liq: float,
+    rc_score: int = -1,
+    rc_risk_names: Optional[List[str]] = None,
+    quote_usd: Optional[float] = None,
+) -> Tuple[bool, str]:
+    """Shared Sanity Cap, One-Sided LP, and RugCheck/Copycat filter for On-Chain Track C."""
+    if abs(ch1h) > MAX_ONCHAIN_CHG_1H_PCT:
+        return False, f"sanity_cap_1h:{ch1h:.1f}%"
+    if abs(ch24h) > MAX_ONCHAIN_CHG_24H_PCT:
+        return False, f"sanity_cap_24h:{ch24h:.1f}%"
+    if mc > MAX_ONCHAIN_MC_USD:
+        return False, f"sanity_cap_mc:${mc:,.0f}"
+    if mc > 0 and liq > 0 and (mc / liq) > MAX_ONCHAIN_MC_LIQ_RATIO:
+        return False, f"sanity_cap_mc_liq:{mc / liq:.1f}x"
+    if quote_usd is not None:
+        if quote_usd < MIN_ONCHAIN_QUOTE_LIQ_USD:
+            return False, f"thin_quote_liq:${quote_usd:.0f}"
+        if liq > 0 and (quote_usd / liq) < MIN_ONCHAIN_QUOTE_LIQ_SHARE:
+            return False, f"one_sided_fake_lp:{quote_usd / liq:.3f}"
+    if rc_score >= MAX_ONCHAIN_RUGCHECK_SCORE:
+        return False, f"rugcheck_high_score:{rc_score}"
+    for rname in (rc_risk_names or []):
+        rlow = str(rname).lower()
+        for kw in BLOCKED_RUGCHECK_RISK_KEYWORDS:
+            if kw in rlow:
+                return False, f"rugcheck_blocked_risk:{rname}"
+    return True, "ok"
+
+
+def fetch_dexscreener_token(address: str, strict: bool = False) -> Dict[str, Any]:
+    """Fetch highest-quality DexScreener pair for a Solana/Base token CA (100% cloud-safe)."""
     if not address:
         return {}
     url = f"https://api.dexscreener.com/latest/dex/tokens/{urllib.parse.quote(address.strip())}"
@@ -574,10 +664,37 @@ def fetch_dexscreener_token(address: str) -> Dict[str, Any]:
         pairs = data.get("pairs") or []
         if not pairs:
             return {}
-        # Prefer solana/base pairs with highest liquidity USD
-        valid = [p for p in pairs if safe_float((p.get("liquidity") or {}).get("usd"), 0.0) > 0]
-        pool = max(valid or pairs, key=lambda p: safe_float((p.get("liquidity") or {}).get("usd"), 0.0))
-        return pool
+        clean_pools: List[Tuple[float, float, Dict[str, Any]]] = []
+        for p in pairs:
+            ok, _reason, quote_usd = evaluate_dexscreener_pool(p)
+            if ok:
+                vol24 = safe_float((p.get("volume") or {}).get("h24"), 0.0)
+                clean_pools.append((quote_usd, vol24, p))
+        if clean_pools:
+            best_quote, _vol, best_pool = max(clean_pools, key=lambda item: (item[0], item[1]))
+            out = dict(best_pool)
+            out["_quote_liq_usd"] = round(best_quote, 2)
+            return out
+        if strict:
+            return {}
+        # Non-strict fallback (e.g. OHLCV enrichment): only allow valid quote tokens within sanity caps
+        safe_fallback = []
+        for p in pairs:
+            qsym = str((p.get("quoteToken") or {}).get("symbol") or "").upper()
+            mc = safe_float(p.get("marketCap") or p.get("fdv"), 0.0)
+            pch = p.get("priceChange") or {}
+            ch1h = safe_float(pch.get("h1"), 0.0)
+            ch24h = safe_float(pch.get("h24"), 0.0)
+            if (
+                qsym in VALID_QUOTE_SYMBOLS
+                and mc <= MAX_ONCHAIN_MC_USD
+                and abs(ch1h) <= MAX_ONCHAIN_CHG_1H_PCT
+                and abs(ch24h) <= MAX_ONCHAIN_CHG_24H_PCT
+            ):
+                safe_fallback.append(p)
+        if not safe_fallback:
+            return {}
+        return max(safe_fallback, key=lambda p: safe_float((p.get("liquidity") or {}).get("usd"), 0.0))
     except Exception:
         return {}
 
@@ -798,7 +915,7 @@ def fetch_rugcheck_summary(address: str) -> Dict[str, Any]:
             "score_normalised": safe_int(data.get("score_normalised"), -1),
             "lp_locked_pct": round(safe_float(data.get("lpLockedPct"), 0.0), 1),
             "risks_count": len(risks) if isinstance(risks, list) else 0,
-            "risk_names": [str(r.get("name", "")) for r in risks[:4] if isinstance(r, dict)],
+            "risk_names": [str(r.get("name", "")) for r in risks if isinstance(r, dict) and r.get("name")],
             "token_program": str(data.get("tokenProgram") or ""),
         }
     except Exception:
@@ -814,19 +931,25 @@ def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
     try:
         gt = http_get_json("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page=1", timeout=12)
         pools = gt.get("data") or []
-        for p in pools[:limit]:
+        for p in pools:
+            if len(results) >= limit:
+                break
             attr = p.get("attributes") or {}
             rel = p.get("relationships") or {}
             base_id = str(((rel.get("base_token") or {}).get("data") or {}).get("id") or "")
             ca = base_id.split("_", 1)[-1] if "_" in base_id else ""
             if not ca or ca in EXCLUDED_ADDRESSES:
                 continue
-            pair = fetch_dexscreener_token(ca)
+            pair = fetch_dexscreener_token(ca, strict=True)
+            if not pair:
+                print(f"[screener] rejected cloud pool {ca[:8]}: no_valid_non_spoof_pool")
+                continue
             base_tok = pair.get("baseToken") or {}
             sym = str(base_tok.get("symbol") or attr.get("name", "").split("/")[0]).strip().upper()
             if not sym or sym == "FIONA":
                 continue
             liq = safe_float((pair.get("liquidity") or {}).get("usd") or attr.get("reserve_in_usd"), 0.0)
+            quote_usd = safe_float(pair.get("_quote_liq_usd"), 0.0)
             mc = safe_float(pair.get("marketCap") or pair.get("fdv") or attr.get("fdv_usd"), 0.0)
             vol_obj = pair.get("volume") or {}
             vol24 = safe_float(vol_obj.get("h24") or (attr.get("volume_usd") or {}).get("h24"), 0.0)
@@ -836,7 +959,23 @@ def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
             rc = fetch_rugcheck_summary(ca)
             rc_score = rc.get("rugcheck_score", -1)
             rc_risks = rc.get("risks_count", 0)
+            rc_risk_names = rc.get("risk_names", [])
             pch = pair.get("priceChange") or attr.get("price_change_percentage") or {}
+            ch1h = safe_float(pch.get("h1"))
+            ch5m = safe_float(pch.get("m5"))
+            ch24h = safe_float(pch.get("h24"))
+            ok, reason = check_onchain_sanity_and_spoof(
+                ch1h=ch1h,
+                ch24h=ch24h,
+                mc=mc,
+                liq=liq,
+                rc_score=rc_score,
+                rc_risk_names=rc_risk_names,
+                quote_usd=quote_usd,
+            )
+            if not ok:
+                print(f"[screener] rejected cloud token {sym} ({ca[:8]}): {reason}")
+                continue
             tx24 = (pair.get("txns") or {}).get("h24") or {}
             socials = (pair.get("info") or {}).get("socials") or []
             tw = next((s.get("url", "") for s in socials if s.get("type") == "twitter"), "")
@@ -849,12 +988,13 @@ def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
                 "price": safe_float(pair.get("priceUsd") or attr.get("base_token_price_usd")),
                 "market_cap": mc,
                 "liquidity": liq,
+                "quote_liq_usd": quote_usd,
                 "volume": vol24,
                 "volume_1h": vol1h,
                 "dex_id": str(pair.get("dexId") or "raydium"),
-                "price_change_percent1h": safe_float(pch.get("h1")),
-                "price_change_percent5m": safe_float(pch.get("m5")),
-                "price_change_percent": safe_float(pch.get("h24")),
+                "price_change_percent1h": ch1h,
+                "price_change_percent5m": ch5m,
+                "price_change_percent": ch24h,
                 "buys": safe_int(tx24.get("buys"), 100),
                 "sells": safe_int(tx24.get("sells"), 80),
                 "top_10_holder_rate": 0.18,
@@ -870,7 +1010,7 @@ def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
                 "rugcheck_score": rc_score,
                 "lp_locked_pct": rc.get("lp_locked_pct", 0.0),
                 "rugcheck_risks_count": rc_risks,
-                "rugcheck_risk_names": rc.get("risk_names", []),
+                "rugcheck_risk_names": rc_risk_names,
                 "forensic_source": "RugCheck + DexScreener" if rc else "GeckoTerminal + DexScreener",
             })
     except Exception as exc:
@@ -1429,9 +1569,26 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         ath_mc = safe_float(tok.get("history_highest_market_cap"), 0.0)
         ch1h = safe_float(tok.get("price_change_percent1h"), 0.0)
         ch5m = safe_float(tok.get("price_change_percent5m"), 0.0)
+        ch24h = safe_float(tok.get("price_change_percent"), 0.0)
         buys = safe_int(tok.get("buys"), 0)
         sells = safe_int(tok.get("sells"), 0)
         buy_ratio = buys / max(1, buys + sells)
+
+        rc_score_pre = safe_int(tok.get("rugcheck_score"), -1)
+        rc_risk_names_pre = tok.get("rugcheck_risk_names") or []
+        quote_usd_pre = tok.get("quote_liq_usd")
+        ok_sanity, sanity_reason = check_onchain_sanity_and_spoof(
+            ch1h=ch1h,
+            ch24h=ch24h,
+            mc=mc,
+            liq=liq,
+            rc_score=rc_score_pre,
+            rc_risk_names=rc_risk_names_pre,
+            quote_usd=quote_usd_pre,
+        )
+        if not ok_sanity:
+            print(f"[screener] rejected onchain candidate {sym} ({addr[:8]}): {sanity_reason}")
+            continue
 
         # 5 Mandatory Rule-of-Thumb Forensic Gates
         gate1 = smart >= 5
@@ -1464,7 +1621,9 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
     onchain_pool.sort(key=lambda x: x[0], reverse=True)
 
     onchain_candidates: List[Dict[str, Any]] = []
-    for raw_sc, tok in onchain_pool[:max_onchain]:
+    for raw_sc, tok in onchain_pool:
+        if len(onchain_candidates) >= max_onchain:
+            break
         chain = str(tok.get("chain") or "sol").lower()
         addr = str(tok.get("address") or "")
         sym = str(tok.get("symbol") or "").upper()
@@ -1487,10 +1646,45 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         bundler = round(safe_float(tok.get("bundler_rate"), 0.0) * 100.0, 2)
         ath_mc = safe_float(tok.get("history_highest_market_cap"), 0.0)
         ath_dd = ((ath_mc - mc) / ath_mc * 100.0) if ath_mc > mc and ath_mc > 0 else 0.0
+        ch1h_tok = safe_float(tok.get("price_change_percent1h"), 0.0)
+        ch24h_tok = safe_float(tok.get("price_change_percent"), 0.0)
+        quote_usd_tok = tok.get("quote_liq_usd")
+
+        rc_score = safe_int(tok.get("rugcheck_score"), -1)
+        lp_locked = safe_float(tok.get("lp_locked_pct"), 0.0)
+        rc_risks = safe_int(tok.get("rugcheck_risks_count"), 0)
+        rc_risk_names = list(tok.get("rugcheck_risk_names") or [])
+        if rc_score < 0 and chain == "sol":
+            rc = fetch_rugcheck_summary(addr)
+            if rc:
+                rc_score = rc.get("rugcheck_score", -1)
+                lp_locked = rc.get("lp_locked_pct", 0.0)
+                rc_risks = rc.get("risks_count", 0)
+                rc_risk_names = list(rc.get("risk_names") or [])
+
+        ok_rc, rc_reason = check_onchain_sanity_and_spoof(
+            ch1h=ch1h_tok,
+            ch24h=ch24h_tok,
+            mc=mc,
+            liq=liq,
+            rc_score=rc_score,
+            rc_risk_names=rc_risk_names,
+            quote_usd=quote_usd_tok,
+        )
+        if not ok_rc:
+            print(f"[screener] rejected {sym} ({addr[:8]}) post-rugcheck: {rc_reason}")
+            continue
 
         bars = fetch_gmgn_klines(chain, addr, "1h", limit=100)
         if p_usd <= 0 and bars:
             p_usd = bars[-1]["close"]
+        if bars and bars[-1].get("close", 0.0) > 0 and p_usd > 0:
+            last_close = bars[-1]["close"]
+            div = max(p_usd / last_close, last_close / p_usd)
+            if div > MAX_PRICE_OHLCV_DIVERGENCE:
+                print(f"[screener] rejected {sym} ({addr[:8]}): price_vs_ohlcv_divergence={div:.1f}x")
+                continue
+
         if vol1h <= 0 and bars:
             vol1h = round(bars[-1]["volume"] * p_usd, 2) if bars[-1].get("volume", 0) > 0 else 0.0
         if vol1h <= 0:
@@ -1500,15 +1694,6 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         else:
             dex_id = str(tok.get("dex_id") or "")
 
-        rc_score = safe_int(tok.get("rugcheck_score"), -1)
-        lp_locked = safe_float(tok.get("lp_locked_pct"), 0.0)
-        rc_risks = safe_int(tok.get("rugcheck_risks_count"), 0)
-        if rc_score < 0 and chain == "sol":
-            rc = fetch_rugcheck_summary(addr)
-            if rc:
-                rc_score = rc.get("rugcheck_score", -1)
-                lp_locked = rc.get("lp_locked_pct", 0.0)
-                rc_risks = rc.get("risks_count", 0)
         forensic_src = str(tok.get("forensic_source") or ("GMGN + RugCheck Live Audit" if (has_gmgn_cli() and rc_score >= 0) else ("GMGN Live Audit" if has_gmgn_cli() else "RugCheck + DexScreener")))
         coin_type = classify_coin_type(sym, name, "onchain_alpha", chain)
 
@@ -1573,6 +1758,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "rugcheck_score": rc_score,
             "lp_locked_pct": lp_locked,
             "rugcheck_risks_count": rc_risks,
+            "rugcheck_risk_names": rc_risk_names,
             "forensic_source": forensic_src,
             "buys": safe_int(tok.get("buys")),
             "sells": safe_int(tok.get("sells")),
