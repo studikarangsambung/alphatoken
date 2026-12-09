@@ -60,7 +60,7 @@ def _fetch_coin_bundle(item: dict) -> tuple[str, dict, dict, dict | None]:
     }
     social_entry = None
     try:
-        social_entry = soc.get_coin_social(sym, item.get("name", sym), item.get("twitter", ""))
+        social_entry = soc.get_coin_social(sym, item.get("name", sym), item.get("twitter", ""), address=addr, is_onchain=bool(addr))
     except Exception:
         pass
     return sym, chart_1h_entry, chart_multi_entry, social_entry

@@ -2556,16 +2556,49 @@
 
   function getSocialForDossier(coin) {
     const sym = coin.symbol;
-    if (socialCacheBySym[sym]) return socialCacheBySym[sym];
-    if (staticSocialBundle && staticSocialBundle[sym]) return staticSocialBundle[sym];
-    return null;
+    const base = socialCacheBySym[sym] || (staticSocialBundle && staticSocialBundle[sym]) || null;
+    return base ? mergeLocalPinsIntoSocial(sym, base) : null;
+  }
+
+  function summarizeDossierSocial(coin, soc) {
+    const sym = String(coin.symbol || '').toUpperCase();
+    const bs = soc?.buzz_stats || {};
+    const sent = soc?.sentiment || {};
+    const xList = soc?.twitter || [];
+    const realTweet = xList.find(p => !p.is_official) || xList[0] || null;
+    const rdTop = (soc?.reddit || [])[0] || null;
+    const newsTop = (soc?.news || [])[0] || null;
+    const x24 = bs.twitter_24h ?? 0;
+    const x7 = bs.twitter_total_7d ?? bs.twitter_7d ?? 0;
+    const r24 = bs.reddit_24h ?? 0;
+    const r7 = bs.reddit_total_7d ?? bs.reddit_7d ?? 0;
+
+    const xFallback = realTweet
+      ? `[${sent.label || 'NETRAL'} · ${x24} post 24J / ${x7} post 7H] Sorotan X: "${String(realTweet.title || '').replace(/ - X$/i, '')}"`
+      : `Belum ada tweet publik terindeks di radar RSS (7H) untuk $${sym} — gunakan Cari Live X.com.`;
+    const rFallback = rdTop
+      ? `[${r24} thread 24J / ${r7} thread 7H] ${rdTop.source || 'Reddit'}: "${String(rdTop.title || '').replace(/ - Reddit$/i, '')}"`
+      : (newsTop ? `Belum ada thread spesifik $${sym} di Reddit (30H); berita terkait: "${newsTop.title}"` : `Belum ada thread kripto spesifik $${sym} di Reddit (14–30H).`);
+
+    return {
+      x24, x7, r24, r7,
+      sentLabel: sent.label || 'NETRAL',
+      sentTone: sent.tone || 'neutral',
+      xSummary: soc?.analysis_x || xFallback,
+      rSummary: soc?.analysis_reddit || rFallback,
+      xUrl: realTweet?.url || '',
+      rUrl: rdTop?.url || '',
+      newsTitle: newsTop?.title || '',
+      newsUrl: newsTop?.url || '',
+      xSearchUrl: soc?.twitter_search_url || `https://x.com/search?q=${encodeURIComponent('$' + sym + ' crypto')}&f=live`,
+      rSearchUrl: soc?.reddit_search_url || `https://www.reddit.com/search/?q=${encodeURIComponent(sym + ' crypto')}&sort=new`,
+    };
   }
 
   function formatCoinDossierText(coin, idx, soc) {
     const lv = coin.levels || {};
     const idr = lv.idr || {};
-    const bs = soc?.buzz_stats || {};
-    const rdTop = (soc?.reddit || [])[0];
+    const ds = summarizeDossierSocial(coin, soc);
     const lines = [
       `${idx}. ${coin.symbol} (${coin.name}) — [${coin.coin_type || 'Altcoin'}] | Skor ${coin.score}/100`,
       `Jaringan: ${coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana' : 'Spot CEX / REKU')}`,
@@ -2576,8 +2609,9 @@
       `Market Cap: ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)}) | Vol 24J: ${fmtCompactUsd(coin.volume_24h)}`,
       '',
       'A. Pantauan Narasi Sosial (Twitter/X & Reddit)',
-      `- X (Twitter): ${coin.narasi || ''} (Buzz X 24J: ${bs.twitter_24h ?? 0})`,
-      `- Reddit (${bs.reddit_24h ?? 0} diskusi): ${rdTop ? rdTop.title : (lv.pattern || '1H')}`,
+      `- X (Twitter) (${ds.x24} post 24J): ${ds.xSummary}`,
+      `- Reddit (${ds.r24} thread 24J): ${ds.rSummary}`,
+      ...(ds.newsTitle ? [`- Berita Kripto: ${ds.newsTitle}`] : []),
       '',
       'C. Setup Eksekusi Trading',
       `- Entry: ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)})`,
@@ -2601,16 +2635,15 @@
       const lv = coin.levels || {};
       const idr = lv.idr || {};
       const soc = getSocialForDossier(coin);
-      const bs = soc?.buzz_stats || {};
-      const rdTop = (soc?.reddit || [])[0];
+      const ds = summarizeDossierSocial(coin, soc);
       const netLbl = coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana (Raydium / Jupiter)' : (coin.in_reku ? 'Spot REKU IDR / Gate.io' : 'Spot CEX Global'));
       const vol1hTxt = coin.volume_1h ? fmtCompactUsd(coin.volume_1h) : fmtCompactUsd(Number(coin.volume_24h || 0) / 24);
-      const catsTxt = (coin.catalysts || []).slice(0, 2).map(x => escapeHtml(x)).join('; ');
+      const holderTxt = Number(coin.holder_count || 0) > 0 ? `(${Number(coin.holder_count).toLocaleString('id-ID')} holders)` : '(distribusi sehat)';
 
       const forensicItems = coin.track === 'onchain_alpha'
         ? `<li><strong>Smart Money:</strong> ${coin.smart_wallets} dompet pintar | <strong>Renowned:</strong> ${coin.renowned_wallets}</li>
            <li><strong>Integritas Dev:</strong> ${coin.dev_hold_pct}% Dev Hold (${coin.creator_close ? 'creator_close' : 'aktif'})${coin.rugcheck_score >= 0 ? ` | RugCheck Score: ${coin.rugcheck_score} (LP Lock ${coin.lp_locked_pct || 0}%)` : ''}</li>
-           <li><strong>Top 10 Holder:</strong> ${coin.top_10_pct}% (${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders) | CTO Flag: ${coin.cto_flag ?? 0}</li>`
+           <li><strong>Top 10 Holder:</strong> ${coin.top_10_pct}% ${holderTxt} | CTO Flag: ${coin.cto_flag ?? 0}</li>`
         : `<li><strong>Float Beredar:</strong> <span class="${(coin.float_pct || 100) >= 70 ? 'up' : 'dn'}">${coin.float_pct || 100}%</span> | <strong>Vol/MC:</strong> ${(Number(coin.vol_mc_ratio || 0) * 100).toFixed(1)}%</li>
            <li><strong>Pola 1H:</strong> ${escapeHtml(lv.pattern || '-')} | ${coin.in_reku ? 'Tersedia Spot REKU Rupiah ✅' : 'Spot CEX Global'}</li>`;
 
@@ -2642,8 +2675,17 @@
           <div class="dc-sec">
             <div class="dc-sec-title">A. Pantauan Narasi Sosial (Twitter/X &amp; Reddit)</div>
             <ul class="dc-bullets">
-              <li><strong>X (Twitter):</strong> ${escapeHtml(coin.narasi || '-')} ${catsTxt ? '— ' + catsTxt : ''} (Buzz X 24J: ${bs.twitter_24h ?? 0}).</li>
-              <li><strong>Reddit (${bs.reddit_24h ?? 0} thread 24J):</strong> ${rdTop ? `${escapeHtml(rdTop.source || 'Reddit')}: "${escapeHtml(rdTop.title || '')}"` : `Pantauan struktur ${escapeHtml(lv.pattern || '1H')}.`}</li>
+              <li>
+                <strong>X (Twitter · ${ds.x24} post 24J):</strong> ${escapeHtml(ds.xSummary)}
+                ${ds.xUrl ? `<a href="${escapeHtml(ds.xUrl)}" target="_blank" rel="noopener">[Post ↗]</a>` : ''}
+                <a href="${escapeHtml(ds.xSearchUrl)}" target="_blank" rel="noopener">[Cari X ↗]</a>
+              </li>
+              <li>
+                <strong>Reddit (${ds.r24} thread 24J):</strong> ${escapeHtml(ds.rSummary)}
+                ${ds.rUrl ? `<a href="${escapeHtml(ds.rUrl)}" target="_blank" rel="noopener">[Thread ↗]</a>` : ''}
+                <a href="${escapeHtml(ds.rSearchUrl)}" target="_blank" rel="noopener">[Cari Reddit ↗]</a>
+              </li>
+              ${ds.newsTitle ? `<li><strong>Katalis Berita:</strong> <a href="${escapeHtml(ds.newsUrl)}" target="_blank" rel="noopener">${escapeHtml(ds.newsTitle)} ↗</a></li>` : ''}
             </ul>
           </div>
           <div class="dc-sec sec-forensic">
@@ -2828,6 +2870,7 @@
     if (!activeSocialData) return;
     const xList = activeSocialData.twitter || [];
     const rList = activeSocialData.reddit || [];
+    const nList = activeSocialData.news || [];
     const sent = activeSocialData.sentiment || {};
 
     document.getElementById('countX').textContent = xList.length;
@@ -2845,15 +2888,24 @@
         if (xList[i]) items.push({ ...xList[i], _p: '𝕏 Twitter/X' });
         if (rList[i]) items.push({ ...rList[i], _p: '👽 Reddit' });
       }
+      nList.forEach(nw => items.push({ ...nw, _p: '📰 Berita Kripto' }));
     }
+
+    const summaryHtml = (activeSocialData.analysis_x || activeSocialData.analysis_reddit) ? `
+      <div class="soc-card custom-pin" style="grid-column:1/-1;">
+        <div class="soc-top"><strong>🧠 Ringkasan Analisis X &amp; Reddit (${escapeHtml(activeSocialData.symbol || activeCoin?.symbol || '')})</strong><span>${escapeHtml(sent.label || 'NETRAL')}</span></div>
+        ${activeSocialData.analysis_x ? `<div class="soc-note"><strong>𝕏 Twitter/X:</strong> ${escapeHtml(activeSocialData.analysis_x)}</div>` : ''}
+        ${activeSocialData.analysis_reddit ? `<div class="soc-note"><strong>👽 Reddit:</strong> ${escapeHtml(activeSocialData.analysis_reddit)}</div>` : ''}
+      </div>
+    ` : '';
 
     const feedEl = document.getElementById('socialFeed');
     if (!items.length) {
-      feedEl.innerHTML = '<div class="loading-cell">Belum ada postingan terbaru. Klik "+ Twitter/X" atau "+ Reddit" untuk menambah.</div>';
+      feedEl.innerHTML = summaryHtml + '<div class="loading-cell">Belum ada postingan terbaru yang terindeks. Klik "+ Twitter/X", "+ Reddit", atau "Cari Live di X.com / Reddit".</div>';
       return;
     }
 
-    feedEl.innerHTML = items.map(it => `
+    feedEl.innerHTML = summaryHtml + items.map(it => `
       <div class="soc-card ${it.is_custom ? 'custom-pin' : ''}">
         <div class="soc-top"><span><strong>${it._p}</strong> • ${escapeHtml(it.source || '')}</span><span>${escapeHtml(it.published || '')}</span></div>
         ${it.url ? `<a class="soc-title" href="${escapeHtml(it.url)}" target="_blank" rel="noopener">${escapeHtml(it.title)} ↗</a>` : `<div class="soc-title">${escapeHtml(it.title)}</div>`}

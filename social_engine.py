@@ -13,6 +13,7 @@ from __future__ import annotations
 import email.utils
 import json
 import os
+import re
 import ssl
 import time
 import urllib.parse
@@ -38,10 +39,29 @@ BEARISH_WORDS = {
     "collapse", "honeypot", "unlock", "dilution", "liquidation", "bearish", "warning"
 }
 CRYPTO_RELEVANCE_WORDS = {
-    "crypto", "coin", "token", "solana", "sol", "btc", "bitcoin", "eth", "ethereum",
-    "defi", "meme", "memecoin", "pump", "trading", "altcoin", "market", "binance",
-    "reku", "dex", "whale", "wallet", "airdrop", "price", "chart", "usd", "usdt"
+    "crypto", "cryptocurrency", "coin", "token", "solana", "sol", "btc", "bitcoin", "eth", "ethereum",
+    "defi", "memecoin", "altcoin", "binance", "upbit", "coinbase", "bybit", "okx", "dex", "whale",
+    "wallet", "airdrop", "usdt", "perp", "futures", "staking", "mainnet", "testnet", "blockchain",
+    "web3", "rwa", "liquidation", "pump.fun", "raydium", "jupiter", "tokenomics", "market cap",
+    "bullish", "bearish", "breakout", "listing", "kripto", "kucoin", "bitget", "cryptomarkets",
 }
+ONCHAIN_CRYPTO_KW = {
+    "solana", "sol", "memecoin", "crypto", "cryptocurrency", "pump.fun", "raydium", "jupiter",
+    "dex", "wallet", "whale", "token", "coin", "bullish", "breakout", "ath", "ca", "rug", "cto",
+}
+GENERIC_ENGLISH_NAMES = {
+    "trust", "init", "eden", "portal", "prom", "rune", "sand", "ape", "act", "poppy", "santa hat",
+    "cat", "dog", "hot", "sun", "comp", "bb", "es", "one", "flow", "near", "link", "mask", "safe",
+    "time", "s", "a", "h", "m", "x", "zero", "pain", "bitcoiner", "jesus", "uranus", "trump", "meme",
+}
+NOISE_BLACKLIST = (
+    "sleep token", "vocal cover", "runescape", "mcdonald", "spider-man", "askreddit",
+    "rocketleague", "charity", "divorce", "amanda seyfried", "eden hazard", "courtney love",
+    "normal amount of pain", "switch2emu", "billy evans", "taurus in happiest", "gemini (mithuna)",
+    "festive aurora", "gta 6", "32gb ram", "nvidia quarterly", "regret in life", "jacky jie cai",
+    "theo von", "jobs in finance", "zeta global", "tealium", "completes acquisition",
+    "his intuition was right", "what makes you trust", "nyse:", "nasdaq:",
+)
 
 _SOCIAL_CACHE: Dict[str, Dict[str, Any]] = {}
 CACHE_TTL_SEC = 600  # 10 minutes
@@ -301,6 +321,58 @@ def build_buzz_series(x_posts: List[Dict[str, Any]], r_posts: List[Dict[str, Any
     }
 
 
+def _is_relevant_post(
+    title: str,
+    sym: str,
+    clean_name: str,
+    is_crypto_sub: bool = False,
+    is_onchain: bool = False,
+    address: str = "",
+) -> bool:
+    if not title:
+        return False
+    tl = title.lower()
+    for bad in NOISE_BLACKLIST:
+        if bad in tl:
+            return False
+
+    sl = sym.lower().strip()
+    nl = (clean_name or "").lower().strip()
+    if address and address.lower() in tl:
+        return True
+
+    has_cashtag = (
+        f"${sl}" in tl
+        or f"#{sl}" in tl
+        or f"{sl}/usdt" in tl
+        or f"{sl}/usd" in tl
+        or f"{sl}/idr" in tl
+    )
+    if has_cashtag:
+        return True
+
+    has_sym = len(sl) >= 2 and bool(re.search(rf"(?<![a-z0-9]){re.escape(sl)}(?![a-z0-9])", tl))
+    has_name = (
+        len(nl) >= 4
+        and nl != sl
+        and nl not in GENERIC_ENGLISH_NAMES
+        and bool(re.search(rf"(?<![a-z0-9]){re.escape(nl)}(?![a-z0-9])", tl))
+    )
+
+    if is_onchain:
+        if sl in GENERIC_ENGLISH_NAMES or nl in GENERIC_ENGLISH_NAMES:
+            return False
+        has_oc_kw = is_crypto_sub or any(
+            re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", tl) for w in ONCHAIN_CRYPTO_KW
+        )
+        return (has_sym or has_name) and has_oc_kw
+
+    has_crypto = is_crypto_sub or any(
+        re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", tl) for w in CRYPTO_RELEVANCE_WORDS
+    )
+    return (has_sym or has_name) and has_crypto
+
+
 def _dedupe_posts(posts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     seen = set()
     out = []
@@ -314,38 +386,134 @@ def _dedupe_posts(posts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return out
 
 
+def _build_social_analysis(
+    sym: str,
+    x_list: List[Dict[str, Any]],
+    r_list: List[Dict[str, Any]],
+    news_list: List[Dict[str, Any]],
+    buzz_stats: Dict[str, Any],
+    sentiment: Dict[str, Any],
+    twitter_url: str = "",
+) -> tuple[str, str]:
+    x24 = int(buzz_stats.get("twitter_24h") or 0)
+    x7 = int(buzz_stats.get("twitter_total_7d") or buzz_stats.get("twitter_7d") or 0)
+    r24 = int(buzz_stats.get("reddit_24h") or 0)
+    r7 = int(buzz_stats.get("reddit_total_7d") or buzz_stats.get("reddit_7d") or 0)
+    sent_lbl = sentiment.get("label") or "NETRAL"
+
+    real_tweets = [p for p in x_list if not p.get("is_official")]
+    if real_tweets:
+        top_x = real_tweets[0]
+        snip_x = (top_x.get("title") or "").replace(" - X", "").strip()
+        if len(snip_x) > 165:
+            snip_x = snip_x[:162] + "..."
+        analysis_x = f"[{sent_lbl} · {x24} post 24J / {x7} post 7H] Sorotan X: \"{snip_x}\""
+    elif twitter_url:
+        analysis_x = f"Komunitas X resmi ${sym} aktif; belum ada tweet publik tambahan di indeks RSS 7H."
+    else:
+        analysis_x = f"Belum ada tweet publik terindeks di radar RSS (7H) untuk ${sym} — cek Cari Live X.com."
+
+    if r_list:
+        top_r = r_list[0]
+        snip_r = (top_r.get("title") or "").replace(" - Reddit", "").strip()
+        if len(snip_r) > 165:
+            snip_r = snip_r[:162] + "..."
+        src_r = top_r.get("source") or "Reddit"
+        analysis_reddit = f"[{r24} thread 24J / {r7} thread 7H] {src_r}: \"{snip_r}\""
+    elif news_list:
+        top_n = news_list[0]
+        snip_n = (top_n.get("title") or "").strip()
+        if len(snip_n) > 160:
+            snip_n = snip_n[:157] + "..."
+        analysis_reddit = f"Belum ada thread kripto spesifik ${sym} di Reddit (30H); berita terkait: \"{snip_n}\""
+    else:
+        analysis_reddit = f"Belum ada thread kripto spesifik ${sym} di Reddit (14–30H)."
+
+    return analysis_x, analysis_reddit
+
+
 def get_coin_social(
     symbol: str,
     name: str = "",
     twitter_url: str = "",
     extra_query: str = "",
     force: bool = False,
+    address: str = "",
+    is_onchain: bool = False,
 ) -> Dict[str, Any]:
     sym = symbol.upper().strip()
-    cache_key = f"{sym}|{extra_query.strip().lower()}"
+    cache_key = f"{sym}|{extra_query.strip().lower()}|{'oc' if is_onchain else 'cex'}"
     now = time.time()
 
     if not force and cache_key in _SOCIAL_CACHE:
         cached = _SOCIAL_CACHE[cache_key]
         if now - cached["ts"] < CACHE_TTL_SEC:
-            return _merge_custom_social(sym, cached["payload"])
+            return _merge_custom_social(sym, cached["payload"], twitter_url=twitter_url)
 
     clean_name = (name or sym).strip()
     q_kw = extra_query.strip() if extra_query.strip() else sym
+    use_name = (
+        clean_name.lower() != q_kw.lower()
+        and len(clean_name) >= 4
+        and clean_name.lower() not in GENERIC_ENGLISH_NAMES
+    )
 
-    # 1. Twitter/X Live Mentions (unparenthesized Google News RSS for high recall)
-    x_raw = fetch_google_news_rss(f"site:x.com {q_kw} crypto when:7d", limit=60)
-    x_raw += fetch_google_news_rss(f"twitter {q_kw} crypto when:7d", limit=40)
-    if len(x_raw) < 5 and clean_name.lower() != sym.lower():
-        x_raw += fetch_google_news_rss(f"twitter {clean_name} crypto when:7d", limit=30)
-    x_all = _dedupe_posts(x_raw)
+    # 1. Twitter/X Live Mentions (targeted queries + strict crypto filter)
+    x_raw: List[Dict[str, Any]] = []
+    if is_onchain:
+        if address:
+            x_raw += fetch_google_news_rss(f'site:x.com ("${sym}" OR "{address}") when:7d', limit=30)
+        x_raw += fetch_google_news_rss(f'site:x.com "${sym}" solana when:7d', limit=30)
+        x_raw += fetch_google_news_rss(f'site:x.com "${sym}" memecoin when:7d', limit=25)
+    else:
+        name_clause = f' OR "{clean_name}"' if use_name else ""
+        x_raw += fetch_google_news_rss(f'site:x.com ("${q_kw}"{name_clause} OR "{q_kw} crypto") when:7d', limit=45)
+        if len(x_raw) < 4:
+            x_raw += fetch_google_news_rss(f'site:x.com {q_kw} crypto when:7d', limit=30)
 
-    # 2. Reddit Live Threads (unparenthesized Google News RSS + fast PullPush)
-    r_raw = fetch_google_news_rss(f"site:reddit.com {q_kw} crypto when:14d", limit=70)
-    if len(r_raw) < 5 and clean_name.lower() != sym.lower():
-        r_raw += fetch_google_news_rss(f"site:reddit.com {clean_name} crypto when:14d", limit=30)
-    r_raw += fetch_pullpush_reddit(f"{q_kw} crypto", limit=8)
-    r_all = _dedupe_posts(r_raw)
+    x_filtered = [
+        p for p in x_raw
+        if _is_relevant_post(p.get("title", ""), sym, clean_name, is_crypto_sub=False, is_onchain=is_onchain, address=address)
+    ]
+    x_all = _dedupe_posts(x_filtered)
+
+    # 2. Reddit Live Threads (crypto subreddits + broad crypto-filtered Reddit)
+    r_raw: List[Dict[str, Any]] = []
+    q_sub = clean_name if use_name else sym
+    for item in fetch_google_news_rss(f'site:reddit.com/r/CryptoCurrency "{q_kw}" when:30d', limit=25):
+        item["_crypto_sub"] = True
+        r_raw.append(item)
+    sub_second = "solana" if is_onchain else "defi"
+    for item in fetch_google_news_rss(f'site:reddit.com/r/{sub_second} "{q_sub}" when:30d', limit=25):
+        item["_crypto_sub"] = True
+        r_raw.append(item)
+    if not is_onchain:
+        r_raw += fetch_google_news_rss(f"site:reddit.com {q_kw} crypto when:14d", limit=35)
+        if use_name:
+            r_raw += fetch_google_news_rss(f"site:reddit.com {clean_name} crypto when:14d", limit=25)
+    else:
+        r_raw += fetch_google_news_rss(f'site:reddit.com "${q_kw}" solana when:14d', limit=25)
+
+    for pp in fetch_pullpush_reddit(f"{q_kw} {'solana' if is_onchain else 'crypto'}", limit=8):
+        pp["_crypto_sub"] = True
+        r_raw.append(pp)
+
+    r_filtered: List[Dict[str, Any]] = []
+    for p in r_raw:
+        is_csub = bool(p.pop("_crypto_sub", False))
+        if _is_relevant_post(p.get("title", ""), sym, clean_name, is_crypto_sub=is_csub, is_onchain=is_onchain, address=address):
+            r_filtered.append(p)
+    r_all = _dedupe_posts(r_filtered)
+
+    # 3. Verified Crypto News Catalysts (filtered)
+    news_raw: List[Dict[str, Any]] = []
+    if not is_onchain:
+        news_q = f'("{clean_name}" OR "${q_kw}") (crypto OR blockchain OR defi OR token) when:7d' if use_name else f'("${q_kw}" OR "{q_kw} token") (crypto OR blockchain OR defi) when:7d'
+        news_raw = fetch_google_news_rss(news_q, limit=25)
+    news_all = _dedupe_posts([
+        n for n in news_raw
+        if _is_relevant_post(n.get("title", ""), sym, clean_name, is_crypto_sub=False, is_onchain=is_onchain, address=address)
+    ])[:5]
 
     buzz = build_buzz_series(x_all, r_all)
 
@@ -368,21 +536,23 @@ def get_coin_social(
         "reddit_search_url": f"https://www.reddit.com/search/?q={urllib.parse.quote(sym + ' crypto')}&sort=new",
         "twitter": x_display[:10],
         "reddit": r_all[:10],
+        "news": news_all,
         "buzz_7d": buzz["buzz_7d"],
         "buzz_24h": buzz["buzz_24h"],
         "buzz_stats": buzz["buzz_stats"],
     }
 
     _SOCIAL_CACHE[cache_key] = {"ts": now, "payload": payload}
-    return _merge_custom_social(sym, payload)
+    return _merge_custom_social(sym, payload, twitter_url=twitter_url)
 
 
-def _merge_custom_social(sym: str, base_payload: Dict[str, Any]) -> Dict[str, Any]:
+def _merge_custom_social(sym: str, base_payload: Dict[str, Any], twitter_url: str = "") -> Dict[str, Any]:
     custom_all = load_custom_social()
     user_entries = custom_all.get(sym, [])
 
     x_list = list(base_payload.get("twitter", []))
     r_list = list(base_payload.get("reddit", []))
+    news_list = list(base_payload.get("news", []))
 
     for entry in reversed(user_entries):
         item = {
@@ -399,11 +569,23 @@ def _merge_custom_social(sym: str, base_payload: Dict[str, Any]) -> Dict[str, An
         else:
             r_list.insert(0, item)
 
-    sentiment = score_sentiment(x_list + r_list)
+    sentiment = score_sentiment(x_list + r_list + news_list)
+    analysis_x, analysis_reddit = _build_social_analysis(
+        sym,
+        x_list,
+        r_list,
+        news_list,
+        base_payload.get("buzz_stats") or {},
+        sentiment,
+        twitter_url=twitter_url,
+    )
     out = dict(base_payload)
     out["twitter"] = x_list
     out["reddit"] = r_list
+    out["news"] = news_list
     out["sentiment"] = sentiment
+    out["analysis_x"] = analysis_x
+    out["analysis_reddit"] = analysis_reddit
     out["custom_count"] = len(user_entries)
     return out
 

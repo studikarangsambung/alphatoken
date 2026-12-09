@@ -1136,10 +1136,14 @@ def build_narrative_summary(symbol: str, name: str, track: str, metrics: Dict[st
         narasi, base_cat = SECTOR_NARRATIVES[sym]
     elif track == "onchain_alpha":
         narasi = f"On-Chain Solana Alpha — Akumulasi {metrics.get('smart_wallets', 0)} Smart Wallets"
-        base_cat = (
-            f"Komunitas aktif ({metrics.get('holder_count', 0):,} holders) dengan rasio distribusi terdesentralisasi "
-            f"(Top 10 hanya {metrics.get('top_10_pct', 0):.1f}%)."
-        )
+        holders_n = int(metrics.get("holder_count") or 0)
+        if holders_n > 0:
+            base_cat = (
+                f"Komunitas aktif ({holders_n:,} holders) dengan rasio distribusi terdesentralisasi "
+                f"(Top 10 hanya {metrics.get('top_10_pct', 0):.1f}%)."
+            )
+        else:
+            base_cat = f"Distribusi on-chain terdesentralisasi (Top 10 hanya {metrics.get('top_10_pct', 0):.1f}%)."
     elif track == "multibagger_blueprint":
         narasi = f"Kandidat Multibagger Anti-VC (Float {metrics.get('float_pct', 0):.1f}%)"
         base_cat = "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat."
