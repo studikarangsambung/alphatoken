@@ -74,7 +74,11 @@ def fmt_idr(val: Any) -> str:
         return "Rp 0"
     if v >= 1000:
         return f"Rp {v:,.0f}".replace(",", ".")
-    return f"Rp {v:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    if v >= 1:
+        return f"Rp {v:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    if v >= 0.01:
+        return f"Rp {v:.4f}".replace(".", ",").rstrip("0").rstrip(",")
+    return f"Rp {v:.6f}".replace(".", ",").rstrip("0").rstrip(",")
 
 
 def fmt_compact_usd(val: Any) -> str:
@@ -226,10 +230,13 @@ def format_coin_dossier_html(
     vol24 = se.safe_float(coin.get("volume_24h"), 0.0)
     vol1h = se.safe_float(coin.get("volume_1h"), 0.0)
 
-    headline = f"{idx}. <b>{sym} ({name})</b> — [{coin_type}] (Skor {int(coin.get('score') or 0)}/100)"
+    sc_val = int(coin.get("score") or 0)
+    grade = _esc(coin.get("grade") or se.grade_from_score(sc_val))
+    ch_key = str(coin.get("chain") or "cex").upper()
+    ch_badge = "REKU IDR" if track != "onchain_alpha" else {"SOL": "Solana", "BASE": "Base", "BSC": "BSC", "ETH": "Ethereum", "ARBITRUM": "Arbitrum"}.get(ch_key, ch_key)
+    headline = f"{idx}. <b>{sym} ({name})</b> — [{ch_badge} · {coin_type}] (Skor {sc_val}/100 · Grade <b>{grade}</b>)"
     lines = [
         headline,
-        f"• <b>Jenis Koin:</b> {coin_type}",
         f"• <b>Jaringan:</b> {net_lbl}",
     ]
     if addr:
@@ -255,28 +262,40 @@ def format_coin_dossier_html(
         f"• <b>Volume 24 Jam:</b> {fmt_compact_usd(vol24)} | <b>Volume 1 Jam Terakhir:</b> {fmt_compact_usd(vol1h)}"
     )
 
-    # A. Narasi Sosial (Twitter/X & Reddit)
+    # A. Narasi Sosial (Twitter/X & Reddit) — prioritize pre-analyzed social_engine summaries
     soc = social_info or {}
     bs = soc.get("buzz_stats") or {}
     x_cnt = se.safe_int(bs.get("twitter_24h"), se.safe_int(bs.get("twitter_total_7d"), 0))
     rd_cnt = se.safe_int(bs.get("reddit_24h"), se.safe_int(bs.get("reddit_total_7d"), 0))
     buzz_lbl = str(bs.get("buzz_status") or "RADAR AWAL")
-    reddit_posts = soc.get("reddit") or []
-    reddit_hint = ""
-    if reddit_posts and isinstance(reddit_posts[0], dict):
-        sub = reddit_posts[0].get("source") or reddit_posts[0].get("subreddit") or "Reddit"
-        ttl = reddit_posts[0].get("title", "")[:90]
-        reddit_hint = f"{_esc(sub)} menyorot: \"{_esc(ttl)}\""
-    else:
-        reddit_hint = f"Pantauan struktur { _esc(lv.get('pattern', 'akumulasi 1H')) } & rasio Vol/MC {se.safe_float(coin.get('vol_mc_ratio'), 0):.2f}x."
 
+    raw_ax = str(soc.get("analysis_x") or "").strip()
+    raw_ar = str(soc.get("analysis_reddit") or "").strip()
     cats = coin.get("catalysts") or []
     cat_summary = _esc("; ".join(str(c) for c in cats[:2])) if cats else _esc(coin.get("narasi", ""))
+
+    if raw_ax:
+        x_line = _esc(raw_ax[:260])
+    else:
+        x_line = f"{_esc(coin.get('narasi', ''))} — {cat_summary} (Buzz: {x_cnt} mention X, {_esc(buzz_lbl)})."
+
+    if raw_ar:
+        rd_line = _esc(raw_ar[:260])
+    else:
+        reddit_posts = soc.get("reddit") or []
+        if reddit_posts and isinstance(reddit_posts[0], dict):
+            sub = reddit_posts[0].get("source") or reddit_posts[0].get("subreddit") or "Reddit"
+            ttl = reddit_posts[0].get("title", "")[:90]
+            rd_line = f"({rd_cnt} thread 24J) {_esc(sub)} menyorot: \"{_esc(ttl)}\""
+        else:
+            rd_line = f"({rd_cnt} thread 24J) Struktur {_esc(lv.get('pattern', 'akumulasi 1H'))} & Vol/MC {se.safe_float(coin.get('vol_mc_ratio'), 0):.2f}x."
+
     lines.extend([
         "",
         "<b>A. Pantauan Narasi Sosial (Twitter/X &amp; Reddit)</b>",
-        f"• <b>X (Twitter):</b> {_esc(coin.get('narasi', ''))} — {cat_summary} (Buzz: {x_cnt} mention X, {_esc(buzz_lbl)}).",
-        f"• <b>Reddit ({rd_cnt} thread 24J):</b> {reddit_hint}",
+        f"• <b>X (Twitter):</b> {x_line}",
+        f"• <b>Reddit:</b> {rd_line}",
+        f"• <b>Katalis Inti:</b> {cat_summary}",
     ])
 
     # B. Analisis Forensik On-Chain / Tokenomics
@@ -293,12 +312,17 @@ def format_coin_dossier_html(
         rc_sc = se.safe_int(coin.get("rugcheck_score"), -1)
         lp_lock = se.safe_float(coin.get("lp_locked_pct"), 0.0)
         fsrc = _esc(coin.get("forensic_source") or "GMGN / RugCheck Live Audit")
-        rc_str = f" | RugCheck Score: {rc_sc} (LP Lock {lp_lock:.1f}%)" if rc_sc >= 0 else ""
+        rc_str = f" | Security Score: {rc_sc} (LP Lock {lp_lock:.1f}%)" if rc_sc >= 0 else ""
+        smart_line = (
+            f"• <b>Smart Money:</b> {smart} Smart Wallets + {renowned} Renowned Wallets."
+            if smart > 0
+            else f"• <b>Audit Komunitas ({fsrc}):</b> {holders:,} Holders | Sumber real non-dummy."
+        )
         lines.extend([
             f"<b>B. Analisis Forensik On-Chain ({fsrc})</b>",
-            f"• <b>Smart Money:</b> {smart} Smart Wallets + {renowned} Renowned Wallets.",
+            smart_line,
             f"• <b>Integritas Developer:</b> {dev_hold:.2f}% Dev Hold (status: {cc_txt}) | Honeypot: {se.safe_int(coin.get('is_honeypot'), 0)}.",
-            f"• <b>Konsentrasi Top 10 Holder:</b> {top10:.1f}% ({holders:,} holders) | Rat Trader: {rat:.2f}% | CTO Flag: {cto}{rc_str}.",
+            f"• <b>Konsentrasi Top 10 Holder:</b> {top10:.1f}% ({holders:,} holders) | Rat Trader: {rat:.2f}% | CTO: {cto}{rc_str}.",
         ])
     else:
         flt = se.safe_float(coin.get("float_pct"), 100.0)
@@ -343,7 +367,7 @@ def format_multibagger_tracker_summary(mb_tracker: Optional[Dict[str, Any]]) -> 
         f"Hit TP1+: <b>{sm.get('hit_tp1_plus', 0)}</b> | Kena SL: <b>{sm.get('hit_sl', 0)}</b> | "
         f"Rata2 Peak: <b>{se.safe_float(sm.get('avg_peak_pnl_pct')):+.1f}%</b>",
     ]
-    for idx, t in enumerate((mb_tracker.get("tracked") or [])[:6], start=1):
+    for idx, t in enumerate((mb_tracker.get("tracked") or [])[:4], start=1):
         sym = _esc(t.get("symbol", ""))
         ctype = _esc(t.get("coin_type", "Altcoin"))
         st = _esc(t.get("target_status", "ACTIVE"))
@@ -366,44 +390,76 @@ def build_1500_telegram_report(
     site_url: str = DEFAULT_SITE_URL,
     mb_tracker: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
-    """Build 15:00 WIB Telegram broadcast covering GMGN On-Chain, REKU & Multibagger."""
+    """Build Executive Summary + Multi-Chain & REKU Screening Telegram broadcast."""
     usdt_idr = se.safe_float(screen_payload.get("usdt_idr"), 18450.0)
     gen_wib = _esc(screen_payload.get("generated_at_wib") or se.now_wib().strftime("%Y-%m-%d %H:%M WIB"))
     pulse = screen_payload.get("market_pulse") or {}
     btc = pulse.get("BTC") or {}
     eth = pulse.get("ETH") or {}
     sol = pulse.get("SOL") or {}
+    reg = screen_payload.get("market_regime") or {}
+    reg_lbl = _esc(reg.get("label") or "SELEKTIF")
+    fng_v = reg.get("fear_greed_value", "-")
+    fng_l = _esc(reg.get("fear_greed_label") or "-")
+    sizing = _esc(reg.get("sizing_guidance") or "50%–75% · Wajib Limit Buy")
+
+    onchain_list = screen_payload.get("onchain_alpha") or []
+    reku_list = screen_payload.get("reku_overnight") or []
+    multi_list = screen_payload.get("multibagger_blueprint") or []
+
+    # Compact Executive Summary (Top 3 Conviction Picks across Multi-Chain + REKU)
+    top_picks = sorted(
+        list(reku_list[:4]) + list(onchain_list[:4]),
+        key=lambda c: int(c.get("score") or 0),
+        reverse=True,
+    )[:3]
+    exec_lines = []
+    for idx, c in enumerate(top_picks, start=1):
+        lv = c.get("levels") or {}
+        idr_lv = lv.get("idr") or {}
+        el = idr_lv.get("entry_low") or se.safe_float(lv.get("entry_low")) * usdt_idr
+        eh = idr_lv.get("entry_high") or se.safe_float(lv.get("entry_high")) * usdt_idr
+        tp1 = idr_lv.get("tp1") or se.safe_float(lv.get("tp1")) * usdt_idr
+        sl = idr_lv.get("sl") or se.safe_float(lv.get("sl")) * usdt_idr
+        ch_tag = "REKU" if c.get("track") != "onchain_alpha" else str(c.get("chain") or "SOL").upper()
+        exec_lines.append(
+            f"{idx}. <b>{_esc(c.get('symbol'))}</b> [{ch_tag} · Grade {_esc(c.get('grade') or se.grade_from_score(int(c.get('score') or 0)))} {int(c.get('score') or 0)}] "
+            f"→ Entry {fmt_idr(el)}–{fmt_idr(eh)} | SL {fmt_idr(sl)} | TP1 {fmt_idr(tp1)}"
+        )
+    exec_block = "\n".join(exec_lines) if exec_lines else "• Belum ada sinyal memenuhi ambang skor."
 
     header = "\n".join([
-        "🚀 <b>ALPHATOKEN — SCREENING KOIN 15:00 WIB (GMGN ON-CHAIN &amp; REKU)</b>",
+        "🚀 <b>ALPHATOKEN — RINGKASAN EKSEKUTIF &amp; SCREENING KOIN</b>",
         f"🕒 Update: {gen_wib} | Kurs USDT/IDR: {fmt_idr(usdt_idr)}",
+        f"🧭 <b>Rezim Makro:</b> <b>{reg_lbl}</b> (F&amp;G: <b>{fng_v}</b> — {fng_l})",
+        f"⚖️ <b>Anjuran Sizing:</b> {sizing}",
         f"📊 Pulse: BTC {fmt_usd(btc.get('price_usd'))} ({se.safe_float(btc.get('chg_24h')):+.1f}%) | "
         f"ETH {fmt_usd(eth.get('price_usd'))} ({se.safe_float(eth.get('chg_24h')):+.1f}%) | "
         f"SOL {fmt_usd(sol.get('price_usd'))} ({se.safe_float(sol.get('chg_24h')):+.1f}%)",
-        f"🌐 Dashboard Live &amp; Chart Interaktif: {site_url}",
+        "",
+        "🏆 <b>TOP 3 CONVICTION PICK SESI INI:</b>",
+        exec_block,
+        f"🌐 Dashboard &amp; Chart Interaktif: {site_url}",
     ])
 
     soc_map = social_bundle or {}
     blocks: List[str] = [header]
 
-    onchain_list = screen_payload.get("onchain_alpha") or []
     if onchain_list:
-        blocks.append("━━━━━━━━━━━━━━━━━━━━\n🧬 <b>KATEGORI 1: KOIN ON-CHAIN (GMGN / SOLANA &amp; BASE)</b>")
+        blocks.append("━━━━━━━━━━━━━━━━━━━━\n🧬 <b>KATEGORI 1: ON-CHAIN MULTI-CHAIN (SOL / BASE / BSC / ETH / ARB)</b>")
         for idx, coin in enumerate(onchain_list[:3], start=1):
             soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
             blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
 
-    reku_list = screen_payload.get("reku_overnight") or []
     if reku_list:
         blocks.append("━━━━━━━━━━━━━━━━━━━━\n🇮🇩 <b>KATEGORI 2: REKU PRIBADI (RUPIAH SPOT)</b>")
-        for idx, coin in enumerate(reku_list[:3], start=1):
+        for idx, coin in enumerate(reku_list[:2], start=1):
             soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
             blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
 
-    multi_list = screen_payload.get("multibagger_blueprint") or []
     if multi_list:
         blocks.append("━━━━━━━━━━━━━━━━━━━━\n💎 <b>KATEGORI 3: MULTIBAGGER 10x–30x (HIGH-FLOAT)</b>")
-        for idx, coin in enumerate(multi_list[:2], start=1):
+        for idx, coin in enumerate(multi_list[:1], start=1):
             soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
             blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
 
@@ -411,7 +467,7 @@ def build_1500_telegram_report(
     if mb_block:
         blocks.append(mb_block)
 
-    blocks.append("⚠️ <i>Disclaimer: Sinyal berbasis data kuantitatif &amp; on-chain live. Disiplin gunakan Stop Loss otomatis sesuai profil risiko.</i>")
+    blocks.append("⚠️ <i>Disclaimer: Sinyal berbasis rezim makro, audit kontrak &amp; likuiditas live. Disiplin gunakan Limit Buy &amp; Stop Loss otomatis.</i>")
     return _chunk_html_messages(blocks)
 
 
@@ -419,8 +475,9 @@ def build_0900_telegram_report(
     ledger_payload: Dict[str, Any],
     site_url: str = DEFAULT_SITE_URL,
     mb_tracker: Optional[Dict[str, Any]] = None,
+    screen_payload: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
-    """Build 09:00 WIB overnight PnL & Hold/Take-Profit/Cut-Loss evaluation broadcast."""
+    """Build morning evaluation PnL + optional Pre-Asia Top 3 Watchlist broadcast (07:35 WIB)."""
     summary = ledger_payload.get("summary") or {}
     signals = ledger_payload.get("signals") or []
     updated_wib = _esc(ledger_payload.get("updated_at_wib") or se.now_wib().strftime("%Y-%m-%d %H:%M WIB"))
@@ -431,10 +488,10 @@ def build_0900_telegram_report(
     tot_disc = se.safe_float(summary.get("total_disciplined_profit_idr"), 0.0)
 
     header = "\n".join([
-        "📊 <b>ALPHATOKEN — EVALUASI HASIL BESOK JAM 09:00 WIB</b>",
+        "📊 <b>ALPHATOKEN — EVALUASI 24J &amp; WATCHLIST PAGI (07:35 WIB)</b>",
         f"🕒 Waktu Audit: {updated_wib}",
         f"• Total Sinyal Terlacak: <b>{summary.get('total_signals', 0)}</b> (Evaluasi 09:00: {summary.get('evaluated_0900_count', 0)}, Aktif: {summary.get('active_tracking_count', 0)})",
-        f"• Win Rate: <b>{se.safe_float(summary.get('win_rate_pct')):.1f}%</b> | Rata-Rata PnL 09:00: <b>{se.safe_float(summary.get('avg_pnl_pct')):+.2f}%</b>",
+        f"• Win Rate: <b>{se.safe_float(summary.get('win_rate_pct')):.1f}%</b> | Rata-Rata PnL: <b>{se.safe_float(summary.get('avg_pnl_pct')):+.2f}%</b>",
         f"• PnL Disiplin (TP1/TP2/SL): <b>{se.safe_float(summary.get('avg_disciplined_pnl_pct')):+.2f}%</b> | Puncak Terbaik: {best_txt}",
         f"• Simulasi Modal Rp 1 Jt/koin: <b>{fmt_idr(tot_sim)}</b> (Disiplin: <b>{fmt_idr(tot_disc)}</b>)",
         f"🌐 Ledger Lengkap: {site_url}",
@@ -442,18 +499,19 @@ def build_0900_telegram_report(
 
     blocks: List[str] = [header]
 
-    # Prioritize latest cohort / on-chain + REKU rows (up to 15 rows)
+    # Prioritize latest cohort / on-chain + REKU rows (up to 10 rows for clean mobile reading)
     sorted_sigs = sorted(
         signals,
         key=lambda s: (str(s.get("cohort_date", "")), 1 if s.get("track") == "onchain_alpha" else 0, se.safe_float(s.get("peak_pnl_pct"), 0.0)),
         reverse=True,
     )
 
-    row_lines: List[str] = ["━━━━━━━━━━━━━━━━━━━━\n<b>RINGKASAN HASIL &amp; KEPUTUSAN HOLD 09:00 WIB:</b>"]
-    for idx, s in enumerate(sorted_sigs[:14], start=1):
+    row_lines: List[str] = ["━━━━━━━━━━━━━━━━━━━━\n<b>RINGKASAN HASIL &amp; KEPUTUSAN HOLD PAGI:</b>"]
+    for idx, s in enumerate(sorted_sigs[:10], start=1):
         sym = _esc(s.get("symbol", ""))
         ctype = _esc(s.get("coin_type") or se.classify_coin_type(sym, str(s.get("name") or ""), str(s.get("track") or ""), str(s.get("chain") or "")))
-        track_lbl = "GMGN On-Chain" if s.get("track") == "onchain_alpha" else ("REKU IDR" if s.get("track") == "reku_overnight" else "Multibagger")
+        ch_u = str(s.get("chain") or "sol").upper()
+        track_lbl = f"On-Chain {ch_u}" if s.get("track") == "onchain_alpha" else ("REKU IDR" if s.get("track") == "reku_overnight" else "Multibagger")
         pnl = se.safe_float(s.get("pnl_0900_pct"), 0.0)
         peak = se.safe_float(s.get("peak_pnl_pct"), 0.0)
         ref_p = se.safe_float(s.get("signal_price_usd"), 0.0)
@@ -465,12 +523,39 @@ def build_0900_telegram_report(
 
         row_lines.append(
             f"\n{idx}. <b>{sym}</b> [{ctype}] • {track_lbl} ({cohort})\n"
-            f"• Harga Sinyal: {fmt_usd(ref_p)} → Jam 09:00: {fmt_usd(eval_p)} (<b>{pnl:+.2f}%</b> | Peak: <b>{peak:+.2f}%</b>)\n"
-            f"• Status Target: {hit}\n"
-            f"• Keputusan: <b>{verdict}</b> — <i>{reason}</i>"
+            f"• Harga Sinyal: {fmt_usd(ref_p)} → Audit: {fmt_usd(eval_p)} (<b>{pnl:+.2f}%</b> | Peak: <b>{peak:+.2f}%</b>)\n"
+            f"• Status: {hit} | Keputusan: <b>{verdict}</b> — <i>{reason}</i>"
         )
 
     blocks.extend(row_lines)
+
+    if screen_payload:
+        usdt_idr = se.safe_float(screen_payload.get("usdt_idr"), 18450.0)
+        reg = screen_payload.get("market_regime") or {}
+        morning_pool = sorted(
+            list((screen_payload.get("reku_overnight") or [])[:4]) + list((screen_payload.get("onchain_alpha") or [])[:4]),
+            key=lambda c: int(c.get("score") or 0),
+            reverse=True,
+        )[:3]
+        if morning_pool:
+            m_lines = [
+                "━━━━━━━━━━━━━━━━━━━━",
+                f"🌅 <b>TOP 3 WATCHLIST PRA-ASIA (07:45–08:45 WIB)</b> | Rezim: <b>{_esc(reg.get('label') or '-')}</b>",
+            ]
+            for idx, c in enumerate(morning_pool, start=1):
+                lv = c.get("levels") or {}
+                idr_lv = lv.get("idr") or {}
+                el = idr_lv.get("entry_low") or se.safe_float(lv.get("entry_low")) * usdt_idr
+                eh = idr_lv.get("entry_high") or se.safe_float(lv.get("entry_high")) * usdt_idr
+                tp1 = idr_lv.get("tp1") or se.safe_float(lv.get("tp1")) * usdt_idr
+                sl = idr_lv.get("sl") or se.safe_float(lv.get("sl")) * usdt_idr
+                ch_tag = "REKU" if c.get("track") != "onchain_alpha" else str(c.get("chain") or "SOL").upper()
+                m_lines.append(
+                    f"{idx}. <b>{_esc(c.get('symbol'))}</b> [{ch_tag} · Grade {_esc(c.get('grade') or '-')} {int(c.get('score') or 0)}] "
+                    f"→ Entry {fmt_idr(el)}–{fmt_idr(eh)} | SL {fmt_idr(sl)} | TP1 {fmt_idr(tp1)}"
+                )
+            blocks.append("\n".join(m_lines))
+
     mb_block = format_multibagger_tracker_summary(mb_tracker)
     if mb_block:
         blocks.append(mb_block)

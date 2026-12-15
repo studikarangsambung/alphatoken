@@ -3,7 +3,7 @@
   'use strict';
 
   const TRACK_DESC = {
-    onchain_alpha: 'Token On-Chain Solana & Base lolos 5 Gate Forensik GMGN & RugCheck.',
+    onchain_alpha: 'Token On-Chain Multi-Chain (Solana, Base, BSC, ETH, Arbitrum) lolos Audit Forensik & Anti-Spoof.',
     multibagger_blueprint: 'Mid-Cap Cetak Biru "Next HYPE": Float >= 68% + Volume Velocity tinggi untuk target 10x–30x.',
     pins: 'Koin favorit yang Anda sematkan (⭐) dari seluruh pasar REKU, On-Chain, dan Multibagger.',
   };
@@ -697,7 +697,9 @@
         ? `${fmtCompactUsd(c.market_cap)} / ${fmtCompactUsd(c.liquidity)}`
         : `${fmtCompactUsd(c.market_cap)} / ${fmtCompactUsd(c.volume_24h)}`;
       const midCol = c.track === 'onchain_alpha'
-        ? `<span class="up">${c.smart_wallets} Smart</span> • Dev ${c.dev_hold_pct}%`
+        ? (c.smart_wallets > 0
+            ? `<span class="up">${c.smart_wallets} Smart</span> • Dev ${c.dev_hold_pct}%`
+            : `<span class="up">${Number(c.holder_count || 0).toLocaleString('id-ID')} Holders</span> • Dev ${c.dev_hold_pct}%`)
         : `<span class="${c.float_pct >= 70 ? 'up' : 'dn'}">${c.float_pct || 100}%</span> • ${(Number(c.vol_mc_ratio || 0) * 100).toFixed(0)}%`;
 
       return `
@@ -849,21 +851,28 @@
     const badge = document.getElementById('forensicScoreBadge');
 
     if (coin.track === 'onchain_alpha') {
-      title.textContent = '🔬 Audit Forensik On-Chain (GMGN / RugCheck)';
-      badge.textContent = 'LOLOS 5 GATE';
+      const chTag = String(coin.chain || 'sol').toUpperCase();
+      title.textContent = `🔬 Audit Forensik On-Chain ${chTag} (${coin.forensic_source || 'RugCheck / GoPlus'})`;
+      badge.textContent = coin.grade ? `GRADE ${coin.grade}` : 'LOLOS AUDIT';
       badge.className = 'cg-badge badge-green';
+      const smartTile = coin.smart_wallets > 0
+        ? `<div class="mm-tile"><div class="mm-k">Smart &amp; Elit Wallets</div><div class="mm-v up">${coin.smart_wallets} Smart • ${coin.renowned_wallets} Elit</div></div>`
+        : `<div class="mm-tile"><div class="mm-k">Holders &amp; LP Lock</div><div class="mm-v up">${Number(coin.holder_count || 0).toLocaleString('id-ID')} • Lock ${coin.lp_locked_pct || 0}%</div></div>`;
       mg.innerHTML = `
         <div class="mm-tile"><div class="mm-k">Market Cap / Likuiditas</div><div class="mm-v">${fmtCompactUsd(coin.market_cap)} / ${fmtCompactUsd(coin.liquidity)}</div></div>
-        <div class="mm-tile"><div class="mm-k">Smart &amp; Elit Wallets</div><div class="mm-v up">${coin.smart_wallets} Smart • ${coin.renowned_wallets} Elit</div></div>
+        ${smartTile}
         <div class="mm-tile"><div class="mm-k">Top 10 Holder</div><div class="mm-v">${coin.top_10_pct}% (${Number(coin.holder_count || 0).toLocaleString('id-ID')})</div></div>
-        <div class="mm-tile"><div class="mm-k">Dev Hold / RugCheck</div><div class="mm-v">${coin.dev_hold_pct}% • ${coin.rugcheck_score >= 0 ? 'RC ' + coin.rugcheck_score : 'Aman'}</div></div>
+        <div class="mm-tile"><div class="mm-k">Dev Hold / Security</div><div class="mm-v">${coin.dev_hold_pct}% • ${coin.rugcheck_score >= 0 ? 'Score ' + coin.rugcheck_score : 'Aman'}</div></div>
       `;
+      const g1Label = coin.smart_wallets > 0 ? '1. Smart Money >= 5 Wallets' : '1. Komunitas Holders >= 150';
+      const g1Pass = coin.smart_wallets > 0 ? coin.smart_wallets >= 5 : Number(coin.holder_count || 0) >= 150;
+      const g1Val = coin.smart_wallets > 0 ? `${coin.smart_wallets} dompet` : `${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders`;
       const gates = [
-        ['1. Smart Money >= 5 Wallets', coin.smart_wallets >= 5, `${coin.smart_wallets} dompet`],
-        ['2. Anti-Honeypot & Rug <= 0.20', coin.is_honeypot === 0 && coin.rug_ratio <= 0.2, `HP=${coin.is_honeypot} | Rug=${coin.rug_ratio}`],
-        ['3. Top 10 Holder <= 25–28%', coin.top_10_pct <= 28, `${coin.top_10_pct}%`],
-        ['4. Dev Hold <= 2.5% / Closed', coin.dev_hold_pct <= 2.5 || coin.creator_close, coin.creator_close ? 'Creator Close ✅' : `${coin.dev_hold_pct}%`],
-        ['5. Anti-Post-Pump & CTO', (coin.ath_drawdown_pct || 0) <= 75, coin.cto_flag ? 'CTO Aktif ✅' : `DD -${coin.ath_drawdown_pct || 0}%`],
+        [g1Label, g1Pass, g1Val],
+        ['2. Anti-Honeypot & RugCheck Aman', coin.is_honeypot === 0 && coin.rug_ratio <= 0.35, `HP=${coin.is_honeypot} | Rug=${coin.rug_ratio}`],
+        ['3. Top 10 Holder <= 35%', coin.top_10_pct <= 35, `${coin.top_10_pct}%`],
+        ['4. Dev Hold <= 5% / Closed', coin.dev_hold_pct <= 5.0 || coin.creator_close, coin.creator_close ? 'Creator Close ✅' : `${coin.dev_hold_pct}%`],
+        ['5. Anti-Post-Pump & Sanity Cap', (coin.ath_drawdown_pct || 0) <= 75, coin.cto_flag ? 'CTO Aktif ✅' : `DD -${coin.ath_drawdown_pct || 0}%`],
       ];
       gl.innerHTML = gates.map(([l, p, v]) => `<div class="gate-row"><span>${p ? '✅' : '⚠️'} ${l}</span><strong>${escapeHtml(v)}</strong></div>`).join('');
     } else {
@@ -2641,8 +2650,8 @@
       const holderTxt = Number(coin.holder_count || 0) > 0 ? `(${Number(coin.holder_count).toLocaleString('id-ID')} holders)` : '(distribusi sehat)';
 
       const forensicItems = coin.track === 'onchain_alpha'
-        ? `<li><strong>Smart Money:</strong> ${coin.smart_wallets} dompet pintar | <strong>Renowned:</strong> ${coin.renowned_wallets}</li>
-           <li><strong>Integritas Dev:</strong> ${coin.dev_hold_pct}% Dev Hold (${coin.creator_close ? 'creator_close' : 'aktif'})${coin.rugcheck_score >= 0 ? ` | RugCheck Score: ${coin.rugcheck_score} (LP Lock ${coin.lp_locked_pct || 0}%)` : ''}</li>
+        ? `<li><strong>${coin.smart_wallets > 0 ? 'Smart Money' : 'Audit On-Chain'}:</strong> ${coin.smart_wallets > 0 ? `${coin.smart_wallets} dompet pintar | Renowned: ${coin.renowned_wallets}` : `${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders (${escapeHtml(coin.forensic_source || 'Live Audit')})`}</li>
+           <li><strong>Integritas Dev:</strong> ${coin.dev_hold_pct}% Dev Hold (${coin.creator_close ? 'creator_close' : 'aktif'})${coin.rugcheck_score >= 0 ? ` | Security Score: ${coin.rugcheck_score} (LP Lock ${coin.lp_locked_pct || 0}%)` : ''}</li>
            <li><strong>Top 10 Holder:</strong> ${coin.top_10_pct}% ${holderTxt} | CTO Flag: ${coin.cto_flag ?? 0}</li>`
         : `<li><strong>Float Beredar:</strong> <span class="${(coin.float_pct || 100) >= 70 ? 'up' : 'dn'}">${coin.float_pct || 100}%</span> | <strong>Vol/MC:</strong> ${(Number(coin.vol_mc_ratio || 0) * 100).toFixed(1)}%</li>
            <li><strong>Pola 1H:</strong> ${escapeHtml(lv.pattern || '-')} | ${coin.in_reku ? 'Tersedia Spot REKU Rupiah ✅' : 'Spot CEX Global'}</li>`;
@@ -2754,7 +2763,7 @@
       return `
         <tr data-lidx="${i}">
           <td class="num">${escapeHtml(s.signal_time_wib)}</td>
-          <td><strong>${escapeHtml(s.symbol)}</strong><div class="t-name">${s.track === 'onchain_alpha' ? 'Solana On-Chain' : (s.in_reku ? 'REKU IDR' : 'Global CEX')}</div></td>
+          <td><strong>${escapeHtml(s.symbol)}</strong><div class="t-name">${s.track === 'onchain_alpha' ? `${String(s.chain || 'sol').toUpperCase()} On-Chain` : (s.in_reku ? 'REKU IDR' : 'Global CEX')}</div></td>
           <td><span class="cg-badge badge-purple">${escapeHtml(s.coin_type || (s.track === 'onchain_alpha' ? 'Memecoin On-Chain' : 'Altcoin'))}</span></td>
           <td class="num">${fmtIdr(s.signal_price_idr)}<div class="t-name">${fmtUsd(s.signal_price_usd)}</div></td>
           <td class="num">${escapeHtml(s.eval_target_wib)}<div>${statusBadge}</div></td>

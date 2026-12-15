@@ -61,6 +61,17 @@ NOISE_BLACKLIST = (
     "festive aurora", "gta 6", "32gb ram", "nvidia quarterly", "regret in life", "jacky jie cai",
     "theo von", "jobs in finance", "zeta global", "tealium", "completes acquisition",
     "his intuition was right", "what makes you trust", "nyse:", "nasdaq:",
+    "broadridge", "proxy voting", "shareholder", "stock split", "earnings call",
+    "dividend", "wall street analysts", "price target raised",
+)
+SHORT_TICKER_CRYPTO_WORDS = {
+    "crypto", "token", "coin", "defi", "binance", "upbit", "bithumb", "bybit", "okx",
+    "blockchain", "staking", "airdrop", "solana", "ethereum", "base", "bsc", "memecoin",
+    "altcoin", "raydium", "jupiter", "reku", "kripto", "web3", "dex",
+}
+SHORT_TICKER_STOCK_NOISE = (
+    "nyse", "nasdaq", "shares", "broadridge", "public companies", "shareholder",
+    "proxy voting", "earnings", "dividend", "sec filing", "etf flows", "s&p 500",
 )
 
 _SOCIAL_CACHE: Dict[str, Dict[str, Any]] = {}
@@ -340,6 +351,16 @@ def _is_relevant_post(
     nl = (clean_name or "").lower().strip()
     if address and address.lower() in tl:
         return True
+
+    if len(sl) <= 2:
+        if any(st in tl for st in SHORT_TICKER_STOCK_NOISE):
+            return False
+        has_name_exact = len(nl) >= 4 and bool(re.search(rf"(?<![a-z0-9]){re.escape(nl)}(?![a-z0-9])", tl))
+        has_native_crypto = is_crypto_sub or any(
+            re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", tl) for w in SHORT_TICKER_CRYPTO_WORDS
+        )
+        if not (has_name_exact or has_native_crypto):
+            return False
 
     has_cashtag = (
         f"${sl}" in tl

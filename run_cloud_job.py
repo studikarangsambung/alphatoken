@@ -267,9 +267,9 @@ def main() -> None:
             res = tb.send_html_messages(msgs)
             print(f"[telegram] 15:00 Screening broadcast: {res}")
         if nt in {"evaluate", "both"}:
-            msgs = tb.build_0900_telegram_report(ledger_payload, mb_tracker=mb_tracker)
+            msgs = tb.build_0900_telegram_report(ledger_payload, mb_tracker=mb_tracker, screen_payload=screen_payload)
             res = tb.send_html_messages(msgs)
-            print(f"[telegram] 09:00 Evaluation broadcast: {res}")
+            print(f"[telegram] Morning 07:35 WIB Evaluation & Watchlist broadcast: {res}")
 
 
 if __name__ == "__main__":

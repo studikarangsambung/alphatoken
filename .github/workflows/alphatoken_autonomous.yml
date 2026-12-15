@@ -1,13 +1,13 @@
-name: AlphaToken Autonomous Screener & 09:00 WIB Evaluator
+name: AlphaToken Autonomous Multi-Chain Screener & Evaluator
 
 on:
   schedule:
-    # 09:00 WIB = 02:00 UTC (Evaluasi PnL & Potensi Hold Pagi -> Kirim Telegram)
-    - cron: "0 2 * * *"
-    # 15:00 WIB = 08:00 UTC (Screening Rekomendasi GMGN & REKU -> Kirim Telegram)
-    - cron: "0 8 * * *"
-    # 19:30 WIB = 12:30 UTC (Screening Sesi Malam AS + Smart Money Web Refresh)
-    - cron: "30 12 * * *"
+    # 07:33 WIB = 00:33 UTC (Off-peak: Evaluasi PnL 24J + Watchlist Pra-Asia -> Kirim Telegram)
+    - cron: "33 0 * * *"
+    # 18:13 WIB = 11:13 UTC (Off-peak: Screening Utama Pra-New York Multi-Chain & REKU -> Kirim Telegram)
+    - cron: "13 11 * * *"
+    # 23:43 WIB = 16:43 UTC (Off-peak: Refresh Web Malam Pasca NY Open tanpa broadcast)
+    - cron: "43 16 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -45,9 +45,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          if [ "${{ github.event.schedule }}" = "0 2 * * *" ]; then
-            python run_cloud_job.py --mode evaluate --notify-telegram --notify-type evaluate
-          elif [ "${{ github.event.schedule }}" = "0 8 * * *" ]; then
+          if [ "${{ github.event.schedule }}" = "33 0 * * *" ]; then
+            python run_cloud_job.py --mode all --notify-telegram --notify-type evaluate
+          elif [ "${{ github.event.schedule }}" = "13 11 * * *" ]; then
             python run_cloud_job.py --mode screen --notify-telegram --notify-type screen
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.notify_telegram }}" = "true" ]; then
             python run_cloud_job.py --mode "${{ inputs.mode }}" --notify-telegram

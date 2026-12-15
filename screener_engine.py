@@ -146,8 +146,10 @@ def classify_coin_type(symbol: str, name: str = "", track: str = "", chain: str 
         return "GameFi / Metaverse"
     if any(k in low_name for k in ("rwa", "treasury", "bond")):
         return "RWA / DeFi"
-    if track == "onchain_alpha" or str(chain).lower() in ("sol", "base"):
-        ch_lbl = "Base" if str(chain).lower() == "base" else "Solana"
+    if track == "onchain_alpha" or str(chain).lower() in ("sol", "base", "bsc", "eth", "arbitrum", "arb"):
+        ch = str(chain).lower()
+        ch_map = {"base": "Base", "bsc": "BSC", "eth": "Ethereum", "arbitrum": "Arbitrum", "arb": "Arbitrum"}
+        ch_lbl = ch_map.get(ch, "Solana")
         return f"Memecoin On-Chain ({ch_lbl})"
     return "Altcoin / Ekosistem"
 
@@ -164,6 +166,8 @@ def format_network_label(chain: str, dex_id: str = "", address: str = "") -> str
         return "Ethereum (Uniswap / CEX)"
     if ch == "bsc":
         return "BNB Chain (PancakeSwap)"
+    if ch in {"arbitrum", "arb"}:
+        return "Arbitrum L2 (Camelot / Uniswap)"
     return "Spot CEX / Multi-Chain"
 
 
@@ -564,7 +568,22 @@ def run_gmgn_json(args: List[str], timeout: int = 25) -> Dict[str, Any]:
         return {}
 
 
-VALID_QUOTE_SYMBOLS = {"SOL", "WSOL", "USDC", "USDT", "WETH", "ETH"}
+VALID_QUOTE_SYMBOLS = {"SOL", "WSOL", "USDC", "USDT", "WETH", "ETH", "WBNB", "BNB"}
+ONCHAIN_SKIP_MAJOR_SYMBOLS = {
+    "SOL", "WSOL", "ETH", "WETH", "BTC", "WBTC", "CBBTC", "BNB", "WBNB",
+    "USDC", "USDT", "DAI", "USDS", "FDUSD", "PYUSD", "USD1", "BUSD", "TUSD", "USDE",
+    "ARB", "OP", "AVAX", "LINK", "UNI", "AAVE", "CAKE",
+}
+GOPLUS_CHAIN_IDS = {"eth": "1", "bsc": "56", "base": "8453", "arbitrum": "42161", "arb": "42161"}
+GECKOTERMINAL_NET_MAP = {
+    "sol": "solana",
+    "solana": "solana",
+    "base": "base",
+    "bsc": "bsc",
+    "eth": "eth",
+    "arbitrum": "arbitrum",
+    "arb": "arbitrum",
+}
 MAX_ONCHAIN_CHG_1H_PCT = 5000.0
 MAX_ONCHAIN_CHG_24H_PCT = 10000.0
 MAX_ONCHAIN_MC_USD = 2_000_000_000.0
@@ -572,8 +591,65 @@ MAX_ONCHAIN_MC_LIQ_RATIO = 300.0
 MIN_ONCHAIN_QUOTE_LIQ_USD = 10_000.0
 MIN_ONCHAIN_QUOTE_LIQ_SHARE = 0.10
 MAX_ONCHAIN_RUGCHECK_SCORE = 1000
-BLOCKED_RUGCHECK_RISK_KEYWORDS = ("copycat", "honeypot", "freeze authority", "mint authority", "low liquidity")
+BLOCKED_RUGCHECK_RISK_KEYWORDS = ("copycat", "honeypot", "freeze authority", "mint authority", "low liquidity", "high tax", "closed source")
 MAX_PRICE_OHLCV_DIVERGENCE = 3.0
+
+
+def grade_from_score(score: int) -> str:
+    if score >= 85:
+        return "A+"
+    if score >= 78:
+        return "A"
+    if score >= 70:
+        return "B+"
+    if score >= 62:
+        return "B"
+    return "C"
+
+
+def fetch_market_regime(btc_pulse: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Fetch Fear & Greed Index + BTC trend to calibrate market regime and position sizing."""
+    fng_val = 50
+    fng_label = "Neutral"
+    try:
+        fng = http_get_json("https://api.alternative.me/fng/?limit=2", timeout=8)
+        rows = fng.get("data") or []
+        if rows:
+            fng_val = safe_int(rows[0].get("value"), 50)
+            fng_label = str(rows[0].get("value_classification") or "Neutral")
+    except Exception:
+        pass
+
+    bp = btc_pulse or {}
+    btc_24h = safe_float(bp.get("chg_24h"), 0.0)
+    btc_7d = safe_float(bp.get("chg_7d"), 0.0)
+
+    if fng_val < 20 or btc_24h < -3.5:
+        status = "RISK_OFF"
+        label = "RISK-OFF / DEFENSIF"
+        score_mod = -12
+        sizing = "25%–35% (Defensif · Wajib Limit Buy Zona Diskon)"
+    elif fng_val < 45 or btc_24h < -1.0 or btc_7d < -5.0:
+        status = "CAUTION"
+        label = "WASPADA / SELEKTIF"
+        score_mod = -6
+        sizing = "50%–65% (Selektif · Antri Support Kuat)"
+    else:
+        status = "RISK_ON"
+        label = "RISK-ON / KONDUSIF"
+        score_mod = 0
+        sizing = "100% (Normal · Breakout & Retest)"
+
+    return {
+        "status": status,
+        "label": label,
+        "fear_greed_value": fng_val,
+        "fear_greed_label": fng_label,
+        "btc_chg_24h": round(btc_24h, 2),
+        "btc_chg_7d": round(btc_7d, 2),
+        "score_mod": score_mod,
+        "sizing_guidance": sizing,
+    }
 
 
 def evaluate_dexscreener_pool(pair: Dict[str, Any]) -> Tuple[bool, str, float]:
@@ -709,8 +785,7 @@ def fetch_geckoterminal_klines(chain: str, pool_address: str, timeframe: str = "
     if timeframe in {"1w", "1W", "1M"}:
         daily = fetch_geckoterminal_klines(chain, pool_address, timeframe="1d", limit=200)
         return aggregate_ohlcv_bars(daily, timeframe)[-limit:]
-    net_map = {"sol": "solana", "solana": "solana", "base": "base", "eth": "eth"}
-    net = net_map.get(chain.lower(), "solana")
+    net = GECKOTERMINAL_NET_MAP.get(chain.lower(), "solana")
     tf_map = {
         "15m": ("minute", 15),
         "1h": ("hour", 1),
@@ -902,119 +977,366 @@ def build_macro_asset_record(
 
 
 def fetch_rugcheck_summary(address: str) -> Dict[str, Any]:
-    """Fetch Solana on-chain forensic audit from RugCheck public summary API."""
+    """Fetch Solana on-chain forensic audit (real holders, top10, creator balance, LP lock) from RugCheck."""
     if not address or not re.match(r"^[1-9A-HJ-NP-Za-km-z]{32,44}$", address):
         return {}
+    data: Dict[str, Any] = {}
+    used_full = False
     try:
-        data = http_get_json(f"https://api.rugcheck.xyz/v1/tokens/{address}/report/summary", timeout=8)
-        if not isinstance(data, dict) or "score" not in data:
+        full_data = http_get_json(f"https://api.rugcheck.xyz/v1/tokens/{address}/report", timeout=9)
+        if isinstance(full_data, dict) and "score" in full_data:
+            data = full_data
+            used_full = True
+    except Exception:
+        data = {}
+
+    if not data:
+        try:
+            sum_data = http_get_json(f"https://api.rugcheck.xyz/v1/tokens/{address}/report/summary", timeout=8)
+            if isinstance(sum_data, dict) and "score" in sum_data:
+                data = sum_data
+        except Exception:
             return {}
-        risks = data.get("risks") or []
+
+    if not data:
+        return {}
+
+    risks = data.get("risks") or []
+    lp_locked = safe_float(data.get("lpLockedPct"), -1.0)
+    if lp_locked < 0 and used_full:
+        lp_vals = [
+            safe_float(((m.get("lp") or {}).get("lpLockedPct")), 0.0)
+            for m in (data.get("markets") or [])
+            if isinstance(m, dict)
+        ]
+        lp_locked = max(lp_vals) if lp_vals else 0.0
+    if lp_locked < 0:
+        lp_locked = 0.0
+
+    total_holders = safe_int(data.get("totalHolders"), 0)
+    creator_bal = safe_float(data.get("creatorBalance"), 0.0)
+    supply_raw = safe_float((data.get("token") or {}).get("supply"), 0.0)
+    dev_hold_pct = round((creator_bal / supply_raw) * 100.0, 2) if (supply_raw > 0 and creator_bal > 0) else 0.0
+
+    top_holders = data.get("topHolders") or []
+    known_acc = data.get("knownAccounts") or {}
+    non_amm_pcts: List[float] = []
+    for h in top_holders:
+        if not isinstance(h, dict):
+            continue
+        owner = str(h.get("owner") or "")
+        k_type = str(((known_acc.get(owner) or {}).get("type") or "")).upper()
+        if k_type in {"AMM", "LP", "POOL", "CREATOR_LOCK", "LOCKER"}:
+            continue
+        non_amm_pcts.append(safe_float(h.get("pct"), 0.0))
+        if len(non_amm_pcts) >= 10:
+            break
+    top_10_pct = round(min(100.0, sum(non_amm_pcts)), 2) if non_amm_pcts else 18.0
+
+    return {
+        "rugcheck_score": safe_int(data.get("score"), -1),
+        "score_normalised": safe_int(data.get("score_normalised"), -1),
+        "lp_locked_pct": round(lp_locked, 1),
+        "risks_count": len(risks) if isinstance(risks, list) else 0,
+        "risk_names": [str(r.get("name", "")) for r in risks if isinstance(r, dict) and r.get("name")],
+        "token_program": str(data.get("tokenProgram") or ""),
+        "holder_count": total_holders,
+        "top_10_pct": top_10_pct,
+        "dev_hold_pct": dev_hold_pct,
+        "creator_close": creator_bal == 0.0,
+    }
+
+
+def fetch_goplus_evm_security(chain: str, address: str) -> Dict[str, Any]:
+    """Fetch real EVM token security & holder forensics (Base, BSC, ETH, Arbitrum) from GoPlus."""
+    cid = GOPLUS_CHAIN_IDS.get(str(chain or "").lower())
+    if not cid or not address or not re.match(r"^0x[a-fA-F0-9]{40}$", address):
+        return {}
+    url = f"https://api.gopluslabs.io/api/v1/token_security/{cid}?contract_addresses={address.lower()}"
+    try:
+        resp = http_get_json(url, timeout=8)
+        res_map = resp.get("result") or {}
+        if not isinstance(res_map, dict) or not res_map:
+            return {}
+        info = res_map.get(address.lower()) or next(iter(res_map.values()), {})
+        if not isinstance(info, dict) or not info:
+            return {}
+
+        is_hp = 1 if str(info.get("is_honeypot") or "0") == "1" else 0
+        is_open = str(info.get("is_open_source") or "1") != "0"
+        is_mintable = str(info.get("is_mintable") or "0") == "1"
+        buy_tax = round(safe_float(info.get("buy_tax"), 0.0) * 100.0, 2)
+        sell_tax = round(safe_float(info.get("sell_tax"), 0.0) * 100.0, 2)
+        holders = safe_int(info.get("holder_count"), 0)
+        creator_pct = round(safe_float(info.get("creator_percent"), 0.0) * 100.0, 2)
+
+        raw_holders = info.get("holders") or []
+        eoa_pcts: List[float] = []
+        for h in raw_holders:
+            if not isinstance(h, dict):
+                continue
+            if safe_int(h.get("is_contract"), 0) == 1 or safe_int(h.get("is_locked"), 0) == 1:
+                continue
+            eoa_pcts.append(safe_float(h.get("percent"), 0.0) * 100.0)
+            if len(eoa_pcts) >= 10:
+                break
+        top_10_pct = round(min(100.0, sum(eoa_pcts)), 2) if eoa_pcts else 25.0
+
+        lp_holders = info.get("lp_holders") or []
+        lp_locked_pct = 0.0
+        for lp in lp_holders:
+            if isinstance(lp, dict) and safe_int(lp.get("is_locked"), 0) == 1:
+                lp_locked_pct += safe_float(lp.get("percent"), 0.0) * 100.0
+        lp_locked_pct = round(min(100.0, lp_locked_pct), 1)
+
+        risks: List[str] = []
+        if is_hp:
+            risks.append("Honeypot")
+        if not is_open:
+            risks.append("Closed Source")
+        if buy_tax > 10.0 or sell_tax > 10.0:
+            risks.append(f"High Tax ({buy_tax:.0f}%/{sell_tax:.0f}%)")
+        if is_mintable:
+            risks.append("Mintable")
+
+        score_penalty = (is_hp * 5000) + (0 if is_open else 2500) + (1500 if (buy_tax > 10.0 or sell_tax > 10.0) else 0) + (10 if is_mintable else 0)
         return {
-            "rugcheck_score": safe_int(data.get("score"), -1),
-            "score_normalised": safe_int(data.get("score_normalised"), -1),
-            "lp_locked_pct": round(safe_float(data.get("lpLockedPct"), 0.0), 1),
-            "risks_count": len(risks) if isinstance(risks, list) else 0,
-            "risk_names": [str(r.get("name", "")) for r in risks if isinstance(r, dict) and r.get("name")],
-            "token_program": str(data.get("tokenProgram") or ""),
+            "is_honeypot": is_hp,
+            "is_open_source": is_open,
+            "buy_tax": buy_tax,
+            "sell_tax": sell_tax,
+            "holder_count": holders,
+            "top_10_pct": top_10_pct,
+            "dev_hold_pct": creator_pct,
+            "creator_close": creator_pct <= 0.1,
+            "lp_locked_pct": lp_locked_pct,
+            "rugcheck_score": score_penalty,
+            "risks_count": len(risks),
+            "risk_names": risks,
         }
     except Exception:
         return {}
 
 
-def fetch_cloud_onchain_trending(limit: int = 12) -> List[Dict[str, Any]]:
+_CLOUD_ONCHAIN_CACHE: Dict[str, Tuple[float, List[Dict[str, Any]]]] = {}
+
+
+def _fetch_gt_trending_with_retry(url: str) -> List[Dict[str, Any]]:
+    for attempt in range(2):
+        try:
+            gt = http_get_json(url, timeout=12)
+            return gt.get("data") or []
+        except urllib.error.HTTPError as he:
+            if he.code == 429 and attempt == 0:
+                time.sleep(3.0)
+                continue
+            print(f"[screener] GT trending HTTP {he.code} for {url}")
+            return []
+        except Exception as exc:
+            print(f"[screener] GT trending err for {url}: {exc}")
+            return []
+    return []
+
+
+def _fetch_dexscreener_chain_fallback_cas(chain_key: str) -> List[str]:
+    """Fallback candidate discovery via DexScreener profiles/boosts/search when GeckoTerminal 429s."""
+    ds_chain_map = {"sol": "solana", "base": "base", "bsc": "bsc", "eth": "ethereum", "arbitrum": "arbitrum"}
+    ds_chain = ds_chain_map.get(chain_key, chain_key)
+    cas: List[str] = []
+    seen = set()
+    for ep in ("https://api.dexscreener.com/token-profiles/latest/v1", "https://api.dexscreener.com/token-boosts/top/v1"):
+        try:
+            rows = http_get_json(ep, timeout=10)
+            if isinstance(rows, list):
+                for r in rows:
+                    if str(r.get("chainId") or "").lower() == ds_chain:
+                        ca = str(r.get("tokenAddress") or "").strip()
+                        if ca and ca.lower() not in seen:
+                            seen.add(ca.lower())
+                            cas.append(ca)
+        except Exception:
+            pass
+    if len(cas) < 6:
+        q_map = {"base": "WETH", "bsc": "WBNB", "eth": "WETH", "arbitrum": "WETH", "sol": "SOL"}
+        try:
+            res = http_get_json(f"https://api.dexscreener.com/latest/dex/search?q={q_map.get(chain_key, 'USDC')}", timeout=10)
+            for p in (res.get("pairs") or []):
+                if str(p.get("chainId") or "").lower() == ds_chain:
+                    ca = str((p.get("baseToken") or {}).get("address") or "").strip()
+                    if ca and ca.lower() not in seen:
+                        seen.add(ca.lower())
+                        cas.append(ca)
+        except Exception:
+            pass
+    return cas[:16]
+
+
+def fetch_cloud_onchain_trending(
+    limit: int = 16,
+    chains: Tuple[str, ...] = ("sol", "base", "bsc", "eth", "arbitrum"),
+    per_chain_limit: int = 4,
+) -> List[Dict[str, Any]]:
     """
-    Cloud-autonomous Solana trending fallback via GeckoTerminal + DexScreener + RugCheck
-    used when local gmgn-cli is absent (e.g. GitHub Actions Ubuntu runner).
+    Cloud-autonomous Multi-Chain trending & real forensic scanner via GeckoTerminal + DexScreener + RugCheck/GoPlus
+    covering Solana, Base, BSC, Ethereum, and Arbitrum (zero hardcoded dummy smart-money/holder numbers).
     """
+    cache_key = f"{','.join(chains)}:{per_chain_limit}"
+    now_ts = time.time()
+    cached = _CLOUD_ONCHAIN_CACHE.get(cache_key)
+    if cached and (now_ts - cached[0]) < 300.0:
+        return cached[1][:limit]
+
+    # Single-shot global GeckoTerminal trending request first to conserve rate limits
+    global_by_net: Dict[str, List[str]] = {}
+    for p in _fetch_gt_trending_with_retry("https://api.geckoterminal.com/api/v2/networks/trending_pools?page=1"):
+        pid = str(p.get("id") or "")
+        net_prefix = pid.split("_", 1)[0].lower() if "_" in pid else ""
+        rel = p.get("relationships") or {}
+        base_id = str(((rel.get("base_token") or {}).get("data") or {}).get("id") or "")
+        ca = base_id.split("_", 1)[-1] if "_" in base_id else ""
+        if net_prefix and ca:
+            global_by_net.setdefault(net_prefix, []).append(ca)
+
     results: List[Dict[str, Any]] = []
-    try:
-        gt = http_get_json("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page=1", timeout=12)
-        pools = gt.get("data") or []
-        for p in pools:
-            if len(results) >= limit:
-                break
-            attr = p.get("attributes") or {}
-            rel = p.get("relationships") or {}
-            base_id = str(((rel.get("base_token") or {}).get("data") or {}).get("id") or "")
-            ca = base_id.split("_", 1)[-1] if "_" in base_id else ""
-            if not ca or ca in EXCLUDED_ADDRESSES:
-                continue
-            pair = fetch_dexscreener_token(ca, strict=True)
-            if not pair:
-                print(f"[screener] rejected cloud pool {ca[:8]}: no_valid_non_spoof_pool")
-                continue
-            base_tok = pair.get("baseToken") or {}
-            sym = str(base_tok.get("symbol") or attr.get("name", "").split("/")[0]).strip().upper()
-            if not sym or sym == "FIONA":
-                continue
-            liq = safe_float((pair.get("liquidity") or {}).get("usd") or attr.get("reserve_in_usd"), 0.0)
-            quote_usd = safe_float(pair.get("_quote_liq_usd"), 0.0)
-            mc = safe_float(pair.get("marketCap") or pair.get("fdv") or attr.get("fdv_usd"), 0.0)
-            vol_obj = pair.get("volume") or {}
-            vol24 = safe_float(vol_obj.get("h24") or (attr.get("volume_usd") or {}).get("h24"), 0.0)
-            vol1h = safe_float(vol_obj.get("h1") or (attr.get("volume_usd") or {}).get("h1"), 0.0)
-            if liq < 22000 or mc < 60000:
-                continue
-            rc = fetch_rugcheck_summary(ca)
-            rc_score = rc.get("rugcheck_score", -1)
-            rc_risks = rc.get("risks_count", 0)
-            rc_risk_names = rc.get("risk_names", [])
-            pch = pair.get("priceChange") or attr.get("price_change_percentage") or {}
-            ch1h = safe_float(pch.get("h1"))
-            ch5m = safe_float(pch.get("m5"))
-            ch24h = safe_float(pch.get("h24"))
-            ok, reason = check_onchain_sanity_and_spoof(
-                ch1h=ch1h,
-                ch24h=ch24h,
-                mc=mc,
-                liq=liq,
-                rc_score=rc_score,
-                rc_risk_names=rc_risk_names,
-                quote_usd=quote_usd,
-            )
-            if not ok:
-                print(f"[screener] rejected cloud token {sym} ({ca[:8]}): {reason}")
-                continue
-            tx24 = (pair.get("txns") or {}).get("h24") or {}
-            socials = (pair.get("info") or {}).get("socials") or []
-            tw = next((s.get("url", "") for s in socials if s.get("type") == "twitter"), "")
-            results.append({
-                "chain": "sol",
-                "address": ca,
-                "symbol": sym,
-                "name": base_tok.get("name") or sym,
-                "logo": (pair.get("info") or {}).get("imageUrl", ""),
-                "price": safe_float(pair.get("priceUsd") or attr.get("base_token_price_usd")),
-                "market_cap": mc,
-                "liquidity": liq,
-                "quote_liq_usd": quote_usd,
-                "volume": vol24,
-                "volume_1h": vol1h,
-                "dex_id": str(pair.get("dexId") or "raydium"),
-                "price_change_percent1h": ch1h,
-                "price_change_percent5m": ch5m,
-                "price_change_percent": ch24h,
-                "buys": safe_int(tx24.get("buys"), 100),
-                "sells": safe_int(tx24.get("sells"), 80),
-                "top_10_holder_rate": 0.18,
-                "dev_team_hold_rate": 0.0,
-                "smart_degen_count": 15,
-                "renowned_count": 2,
-                "rug_ratio": 0.0 if (rc_score <= 15 or rc_score < 0) else min(0.5, rc_score / 100.0),
-                "is_honeypot": 0,
-                "creator_close": True,
-                "cto_flag": 1,
-                "twitter_username": tw,
-                "pool_address": pair.get("pairAddress") or attr.get("address", ""),
-                "rugcheck_score": rc_score,
-                "lp_locked_pct": rc.get("lp_locked_pct", 0.0),
-                "rugcheck_risks_count": rc_risks,
-                "rugcheck_risk_names": rc_risk_names,
-                "forensic_source": "RugCheck + DexScreener" if rc else "GeckoTerminal + DexScreener",
-            })
-    except Exception as exc:
-        print(f"[screener] cloud onchain fallback error: {exc}")
+    seen_ca = set()
+    for ch in chains:
+        if len(results) >= limit:
+            break
+        net = GECKOTERMINAL_NET_MAP.get(ch.lower())
+        if not net:
+            continue
+        chain_key = "arbitrum" if ch.lower() in {"arbitrum", "arb"} else ch.lower()
+        chain_hits = 0
+        try:
+            ca_candidates = list(global_by_net.get(net, []))
+            if len(ca_candidates) < 6:
+                time.sleep(0.75)
+                for p in _fetch_gt_trending_with_retry(f"https://api.geckoterminal.com/api/v2/networks/{net}/trending_pools?page=1"):
+                    rel = p.get("relationships") or {}
+                    base_id = str(((rel.get("base_token") or {}).get("data") or {}).get("id") or "")
+                    ca = base_id.split("_", 1)[-1] if "_" in base_id else ""
+                    if ca and ca not in ca_candidates:
+                        ca_candidates.append(ca)
+            if not ca_candidates:
+                ca_candidates = _fetch_dexscreener_chain_fallback_cas(chain_key)
+
+            for ca in ca_candidates[:16]:
+                if chain_hits >= per_chain_limit or len(results) >= limit:
+                    break
+                if not ca or ca in EXCLUDED_ADDRESSES or ca.lower() in seen_ca:
+                    continue
+                seen_ca.add(ca.lower())
+
+                pair = fetch_dexscreener_token(ca, strict=True)
+                if not pair:
+                    continue
+                base_tok = pair.get("baseToken") or {}
+                sym = str(base_tok.get("symbol") or "").strip().upper()
+                if not sym or sym == "FIONA" or sym in ONCHAIN_SKIP_MAJOR_SYMBOLS:
+                    continue
+
+                liq = safe_float((pair.get("liquidity") or {}).get("usd"), 0.0)
+                quote_usd = safe_float(pair.get("_quote_liq_usd"), 0.0)
+                mc = safe_float(pair.get("marketCap") or pair.get("fdv"), 0.0)
+                vol_obj = pair.get("volume") or {}
+                vol24 = safe_float(vol_obj.get("h24"), 0.0)
+                vol1h = safe_float(vol_obj.get("h1"), 0.0)
+                if liq < 22000 or mc < 60000:
+                    continue
+
+                pch = pair.get("priceChange") or {}
+                ch1h = safe_float(pch.get("h1"))
+                ch5m = safe_float(pch.get("m5"))
+                ch24h = safe_float(pch.get("h24"))
+
+                if chain_key == "sol":
+                    sec = fetch_rugcheck_summary(ca)
+                    fsrc = "RugCheck Full + DexScreener" if sec else "GeckoTerminal + DexScreener"
+                    rc_score = sec.get("rugcheck_score", -1)
+                    rc_risks = sec.get("risks_count", 0)
+                    rc_risk_names = sec.get("risk_names", [])
+                    holders = safe_int(sec.get("holder_count"), 0)
+                    top10_pct = safe_float(sec.get("top_10_pct"), 18.0)
+                    dev_hold_pct = safe_float(sec.get("dev_hold_pct"), 0.0)
+                    creator_close = bool(sec.get("creator_close", True))
+                    lp_locked = safe_float(sec.get("lp_locked_pct"), 0.0)
+                    is_hp = 0
+                    rug_ratio = 0.0 if (rc_score <= 15 or rc_score < 0) else min(0.5, rc_score / 100.0)
+                else:
+                    sec = fetch_goplus_evm_security(chain_key, ca)
+                    if not sec:
+                        continue
+                    fsrc = "GoPlus EVM + DexScreener"
+                    rc_score = sec.get("rugcheck_score", 0)
+                    rc_risks = sec.get("risks_count", 0)
+                    rc_risk_names = sec.get("risk_names", [])
+                    holders = safe_int(sec.get("holder_count"), 0)
+                    top10_pct = safe_float(sec.get("top_10_pct"), 25.0)
+                    dev_hold_pct = safe_float(sec.get("dev_hold_pct"), 0.0)
+                    creator_close = bool(sec.get("creator_close", False))
+                    lp_locked = safe_float(sec.get("lp_locked_pct"), 0.0)
+                    is_hp = safe_int(sec.get("is_honeypot"), 0)
+                    if is_hp == 1 or not sec.get("is_open_source", True) or sec.get("buy_tax", 0.0) > 10.0 or sec.get("sell_tax", 0.0) > 10.0:
+                        print(f"[screener] rejected EVM token {sym} ({chain_key}): {rc_risk_names}")
+                        continue
+                    rug_ratio = 0.0 if rc_score <= 15 else 0.35
+
+                ok, reason = check_onchain_sanity_and_spoof(
+                    ch1h=ch1h,
+                    ch24h=ch24h,
+                    mc=mc,
+                    liq=liq,
+                    rc_score=rc_score,
+                    rc_risk_names=rc_risk_names,
+                    quote_usd=quote_usd,
+                )
+                if not ok:
+                    print(f"[screener] rejected cloud token {sym} ({chain_key}:{ca[:8]}): {reason}")
+                    continue
+
+                tx24 = (pair.get("txns") or {}).get("h24") or {}
+                socials = (pair.get("info") or {}).get("socials") or []
+                tw = next((s.get("url", "") for s in socials if s.get("type") == "twitter"), "")
+                results.append({
+                    "chain": chain_key,
+                    "address": ca,
+                    "symbol": sym,
+                    "name": base_tok.get("name") or sym,
+                    "logo": (pair.get("info") or {}).get("imageUrl", ""),
+                    "price": safe_float(pair.get("priceUsd")),
+                    "market_cap": mc,
+                    "liquidity": liq,
+                    "quote_liq_usd": quote_usd,
+                    "volume": vol24,
+                    "volume_1h": vol1h,
+                    "dex_id": str(pair.get("dexId") or net),
+                    "price_change_percent1h": ch1h,
+                    "price_change_percent5m": ch5m,
+                    "price_change_percent": ch24h,
+                    "buys": safe_int(tx24.get("buys"), 0),
+                    "sells": safe_int(tx24.get("sells"), 0),
+                    "holder_count": holders,
+                    "top_10_holder_rate": round(top10_pct / 100.0, 4),
+                    "dev_team_hold_rate": round(dev_hold_pct / 100.0, 4),
+                    "smart_degen_count": 0,
+                    "renowned_count": 0,
+                    "rug_ratio": rug_ratio,
+                    "is_honeypot": is_hp,
+                    "creator_close": creator_close,
+                    "cto_flag": 0,
+                    "twitter_username": tw,
+                    "pool_address": pair.get("pairAddress") or "",
+                    "rugcheck_score": rc_score,
+                    "lp_locked_pct": lp_locked,
+                    "rugcheck_risks_count": rc_risks,
+                    "rugcheck_risk_names": rc_risk_names,
+                    "forensic_source": fsrc,
+                })
+                chain_hits += 1
+        except Exception as exc:
+            print(f"[screener] cloud onchain fallback error ({chain_key}): {exc}")
+    if results:
+        _CLOUD_ONCHAIN_CACHE[cache_key] = (time.time(), results)
     return results
 
 
@@ -1191,10 +1513,18 @@ def analyze_structure(
     risk = max(entry_mid - sl, entry_mid * min_risk_pct)
     risk_pct = (risk / entry_mid) * 100.0
 
-    # Targets
-    tp1 = max(entry_mid + 1.6 * risk, swing_high if swing_high > entry_mid * 1.04 else entry_mid + 1.6 * risk)
-    tp2 = max(tp1 + 1.4 * risk, entry_mid + 3.2 * risk, swing_high + 0.618 * rng)
-    tp3 = max(tp2 + 1.8 * risk, entry_mid + 5.2 * risk, swing_high + 1.618 * rng)
+    # Targets (clamped to realistic actionable profit bands so TP1 locks gains cleanly)
+    if is_onchain:
+        raw_tp1 = max(entry_mid + 1.2 * risk, min(swing_high, entry_mid * 1.45))
+        tp1 = min(entry_mid * 1.45, max(entry_mid * 1.18, raw_tp1))
+        raw_tp2 = max(tp1 * 1.28, entry_mid + 2.6 * risk, swing_high + 0.5 * rng)
+        tp2 = min(entry_mid * 2.25, max(entry_mid * 1.55, raw_tp2))
+        raw_tp3 = max(tp2 * 1.35, entry_mid + 4.4 * risk, swing_high + 1.1 * rng)
+        tp3 = min(entry_mid * 3.50, max(entry_mid * 2.20, raw_tp3))
+    else:
+        tp1 = min(entry_mid + 2.4 * risk, max(entry_mid + 1.35 * risk, swing_high if swing_high > entry_mid * 1.03 else entry_mid + 1.4 * risk))
+        tp2 = min(entry_mid + 4.2 * risk, max(tp1 + 1.2 * risk, entry_mid + 2.6 * risk, swing_high + 0.45 * rng))
+        tp3 = min(entry_mid + 6.5 * risk, max(tp2 + 1.5 * risk, entry_mid + 4.2 * risk, swing_high + 1.10 * rng))
 
     rr1 = (tp1 - entry_mid) / risk
     rr2 = (tp2 - entry_mid) / risk
@@ -1202,22 +1532,22 @@ def analyze_structure(
 
     smc = detect_smc_zones(bars)
 
-    # Indonesian execution timing & beginner guide
+    # Indonesian execution timing & beginner guide (aligned with empirical WIB breakout windows)
     if pattern_code == "BREAKOUT":
-        timing_wib = "Masuk 50% di harga market/retest pivot sekarang, sisa 50% antri Limit Order di Zona Entry (19:30–22:00 WIB saat likuiditas sesi AS masuk)."
+        timing_wib = "Masuk bertahap saat retest pivot di jendela optimal 07:35–08:45 WIB (pra-Asia) atau 18:15–20:00 WIB (pra-NY breakout); hindari FOMO 22:00 WIB."
         guide = (
             "Harga sedang mendorong keluar dari resistensi 1H dengan dukungan volume. "
             "Jangan kejar pucuk saat candle hijau terlalu panjang; antri di kotak biru (Zona Entry), "
             "pasang SL otomatis di garis merah, dan jual 40% di garis hijau TP1 lalu geser SL ke titik impas (BEP)."
         )
     elif pattern_code == "GOLDEN_POCKET":
-        timing_wib = "Antri Limit Buy bertahap di Zona Golden Pocket (19:00–21:30 WIB, jelang pembukaan pasar New York & liquidity sweep)."
+        timing_wib = "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB)."
         guide = (
             "Koin baru selesai melakukan koreksi sehat ke area diskon Fibonacci 0.618–0.65 (kotak biru). "
-            "Ini zona favorit trader institusional karena risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat lebar."
+            "Ini zona favorit trader institusional karena risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur."
         )
     else:
-        timing_wib = "Akumulasi bertahap (DCA 2 termin) di area support 1H antara 18:30–21:00 WIB; konfirmasi tambahan saat candle 1H tutup di atas EMA-20."
+        timing_wib = "Akumulasi bertahap (DCA 2 termin) di area support 1H pada 07:35–08:45 WIB atau 18:15–19:30 WIB; konfirmasi tambahan saat candle 1H tutup di atas EMA-20."
         guide = (
             "Harga sedang membentuk lantai dasar (basing) di dekat Demand Zone / Order Block. "
             "Cocok untuk pasang jaring beli di kotak biru sebelum lonjakan volume malam tiba. Wajib patuhi garis merah SL jika support jebol."
@@ -1275,7 +1605,13 @@ def build_narrative_summary(symbol: str, name: str, track: str, metrics: Dict[st
     if sym in SECTOR_NARRATIVES:
         narasi, base_cat = SECTOR_NARRATIVES[sym]
     elif track == "onchain_alpha":
-        narasi = f"On-Chain Solana Alpha — Akumulasi {metrics.get('smart_wallets', 0)} Smart Wallets"
+        smart_n = int(metrics.get("smart_wallets") or 0)
+        ch_lbl = str(metrics.get("chain") or "sol").upper()
+        ch_name = {"SOL": "Solana", "BASE": "Base L2", "BSC": "BNB Chain", "ETH": "Ethereum", "ARBITRUM": "Arbitrum L2"}.get(ch_lbl, ch_lbl)
+        if smart_n > 0:
+            narasi = f"On-Chain {ch_name} Alpha — Akumulasi {smart_n} Smart Wallets"
+        else:
+            narasi = f"On-Chain {ch_name} Alpha — Audit Likuiditas & Kontrak Bersih"
         holders_n = int(metrics.get("holder_count") or 0)
         if holders_n > 0:
             base_cat = (
@@ -1338,6 +1674,9 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "chg_7d": round(safe_float(cg.get("price_change_percentage_7d_in_currency")), 2),
         }
 
+    market_regime = fetch_market_regime(market_pulse.get("BTC") or {})
+    regime_mod = safe_int(market_regime.get("score_mod"), 0)
+
     # --- TRACK A & TRACK B: REKU & MULTIBAGGER BLUEPRINT ---
     reku_scored: List[Dict[str, Any]] = []
     multi_scored: List[Dict[str, Any]] = []
@@ -1375,13 +1714,25 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             seen_reku_syms.add(sym)
             rk = reku_map[sym]
             eff_ch24 = rk["gate_chg24"] if (rk.get("gate_chg24") is not None and abs(rk["gate_chg24"]) > abs(ch24)) else ch24
-            momentum_score = (ch1h * 6.0) + (eff_ch24 * 1.4) + (min(vol_mc, 2.0) * 28.0) + (float_pct * 0.15) - (rk["spread_pct"] * 4.0)
-            if eff_ch24 > -3.0:
-                momentum_score += 8.0
-            if ch1h > 0:
-                momentum_score += 6.0
-            if rk.get("mode") == "Orderbook":
-                momentum_score += 3.0
+            if eff_ch24 > 120.0:
+                continue  # Reject extreme 24H parabolic chasing
+            float_adj = 10.0 if float_pct >= 80.0 else (5.0 if float_pct >= 60.0 else (-7.0 if float_pct < 45.0 else 0.0))
+            if float_pct < 30.0:
+                float_adj = -12.0
+            chase_pen = -12.0 if eff_ch24 > 60.0 else (-6.0 if eff_ch24 > 35.0 else 0.0)
+            knife_pen = -6.0 if ch1h < -4.0 else 0.0
+            momentum_score = (
+                50.0
+                + max(-6.0, min(10.0, ch1h * 2.2))
+                + max(-8.0, min(10.0, eff_ch24 * 0.45))
+                + min(vol_mc, 2.0) * 8.0
+                + float_adj
+                + chase_pen
+                + knife_pen
+                + (4.0 if rk.get("mode") == "Orderbook" else 0.0)
+                - min(6.0, rk["spread_pct"] * 3.5)
+                + regime_mod
+            )
             reku_scored.append({
                 "cg": c,
                 "sym": sym,
@@ -1393,12 +1744,16 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
 
         # Track B: Multibagger Blueprint ("Next HYPE" 10x-30x Mid-Cap)
         if vol24 >= 2_000_000 and 15_000_000 <= mc <= 1_200_000_000 and float_pct >= 68.0 and vol_mc >= 0.06:
+            mcap_bonus = 10.0 if 50_000_000 <= mc <= 600_000_000 else 5.0
             mb_score = (
-                (float_pct * 0.35)
-                + min(vol_mc, 1.5) * 32.0
-                + (15.0 if 50_000_000 <= mc <= 600_000_000 else 8.0)
-                + max(-10.0, min(18.0, ch1h * 4.0 + ch24 * 0.8 + ch7d * 0.4))
-                + (6.0 if in_reku else 0.0)
+                46.0
+                + min(14.0, (float_pct - 65.0) * 0.4)
+                + min(14.0, vol_mc * 12.0)
+                + mcap_bonus
+                + max(-8.0, min(10.0, ch1h * 2.0 + ch24 * 0.35 + ch7d * 0.25))
+                + (5.0 if in_reku else 0.0)
+                + (-6.0 if ch1h < -4.0 else 0.0)
+                + regime_mod
             )
             multi_scored.append({
                 "cg": c,
@@ -1417,7 +1772,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         g_usd = safe_float(rk.get("gate_usd"), 0.0)
         g_vol = safe_float(rk.get("gate_vol24"), 0.0)
         g_chg = safe_float(rk.get("gate_chg24"), 0.0)
-        if g_usd <= 0 or g_vol < 250_000 or rk.get("mid", 0) <= 0:
+        if g_usd <= 0 or g_vol < 250_000 or rk.get("mid", 0) <= 0 or g_chg > 120.0:
             continue
         seen_reku_syms.add(sym)
         synth_cg = {
@@ -1434,7 +1789,16 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "price_change_percentage_7d_in_currency": 0.0,
         }
         vol_proxy = min(1.0, g_vol / 10_000_000.0)
-        momentum_score = (g_chg * 1.45) + (vol_proxy * 24.0) + 12.0 - (rk["spread_pct"] * 4.0)
+        chase_pen = -12.0 if g_chg > 60.0 else (-6.0 if g_chg > 35.0 else 0.0)
+        momentum_score = (
+            50.0
+            + max(-8.0, min(11.0, g_chg * 0.45))
+            + (vol_proxy * 14.0)
+            + chase_pen
+            + (4.0 if rk.get("mode") == "Orderbook" else 0.0)
+            - min(6.0, rk["spread_pct"] * 3.5)
+            + regime_mod
+        )
         reku_scored.append({
             "cg": synth_cg,
             "sym": sym,
@@ -1472,7 +1836,8 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 ch24 = round(safe_float(rk.get("gate_chg24")), 2)
 
             levels = analyze_structure(bars, p_usd, usdt_idr, reku_mid_idr=reku_mid, is_onchain=False)
-            norm_score = int(max(52, min(98, 60 + item["raw_score"] * 0.65)))
+            norm_score = int(max(45, min(94, round(item["raw_score"]))))
+            grade = grade_from_score(norm_score)
             ch7d = round(safe_float(c.get("price_change_percentage_7d_in_currency")), 2)
             mc = safe_float(c.get("market_cap"))
             fdv = safe_float(c.get("fully_diluted_valuation"))
@@ -1499,6 +1864,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 "name": coin_name,
                 "image": c.get("image") or (rk or {}).get("logo", ""),
                 "score": norm_score,
+                "grade": grade,
                 "price_usd": p_usd,
                 "price_idr": reku_mid if reku_mid else p_usd * usdt_idr,
                 "market_cap": mc,
@@ -1533,25 +1899,29 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
     reku_candidates = enrich_cex_list(reku_scored, "reku_overnight", max_reku)
     multi_candidates = enrich_cex_list(multi_scored, "multibagger_blueprint", max_multi)
 
-    # --- TRACK C: ON-CHAIN SOLANA & BASE VIA GMGN CLI (OR CLOUD FALLBACK) ---
+    # --- TRACK C: MULTI-CHAIN ON-CHAIN (SOLANA, BASE, BSC, ETH, ARBITRUM) ---
     sol_1h = run_gmgn_json(["market", "trending", "--chain", "sol", "--interval", "1h", "--limit", "35"]).get("data", {}).get("rank", [])
     sol_6h = run_gmgn_json(["market", "trending", "--chain", "sol", "--interval", "6h", "--limit", "35"]).get("data", {}).get("rank", [])
-    base_1h = run_gmgn_json(["market", "trending", "--chain", "base", "--interval", "1h", "--limit", "20"]).get("data", {}).get("rank", [])
 
-    if not (sol_1h or sol_6h):
-        sol_1h = fetch_cloud_onchain_trending(limit=12)
+    # Always cover Base, BSC, ETH, Arbitrum (and Solana if GMGN CLI absent) via GeckoTerminal/DexScreener + RugCheck/GoPlus
+    cloud_chains = ["base", "bsc", "eth", "arbitrum"] if (len(sol_1h) + len(sol_6h) >= 3) else ["sol", "base", "bsc", "eth", "arbitrum"]
+    cloud_multi = fetch_cloud_onchain_trending(
+        limit=20,
+        chains=tuple(cloud_chains),
+        per_chain_limit=4,
+    )
 
     seen_ca = set()
     onchain_pool: List[Tuple[float, Dict[str, Any]]] = []
 
-    for tok in (sol_1h + sol_6h + base_1h):
+    for tok in (sol_1h + sol_6h + cloud_multi):
         addr = str(tok.get("address") or "").strip()
-        if not addr or addr in seen_ca or addr in EXCLUDED_ADDRESSES:
+        if not addr or addr.lower() in seen_ca or addr in EXCLUDED_ADDRESSES:
             continue
-        seen_ca.add(addr)
+        seen_ca.add(addr.lower())
 
         sym = str(tok.get("symbol") or "").upper()
-        if sym == "FIONA":
+        if not sym or sym == "FIONA" or sym in ONCHAIN_SKIP_MAJOR_SYMBOLS:
             continue
 
         chain = str(tok.get("chain") or "sol").lower()
@@ -1562,6 +1932,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         dev_hold = safe_float(tok.get("dev_team_hold_rate"), 1.0) * 100.0
         smart = safe_int(tok.get("smart_degen_count"), 0)
         renowned = safe_int(tok.get("renowned_count"), 0)
+        holders = safe_int(tok.get("holder_count"), 0)
         rug = safe_float(tok.get("rug_ratio"), 1.0)
         hp = safe_int(tok.get("is_honeypot"), 1)
         cc = bool(tok.get("creator_close"))
@@ -1573,6 +1944,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         buys = safe_int(tok.get("buys"), 0)
         sells = safe_int(tok.get("sells"), 0)
         buy_ratio = buys / max(1, buys + sells)
+        fsrc_pre = str(tok.get("forensic_source") or "")
 
         rc_score_pre = safe_int(tok.get("rugcheck_score"), -1)
         rc_risk_names_pre = tok.get("rugcheck_risk_names") or []
@@ -1587,15 +1959,23 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             quote_usd=quote_usd_pre,
         )
         if not ok_sanity:
-            print(f"[screener] rejected onchain candidate {sym} ({addr[:8]}): {sanity_reason}")
+            print(f"[screener] rejected onchain candidate {sym} ({chain}:{addr[:8]}): {sanity_reason}")
             continue
 
-        # 5 Mandatory Rule-of-Thumb Forensic Gates
-        gate1 = smart >= 5
-        gate2 = hp == 0 and rug <= 0.20
-        gate3 = top10 <= (28.0 if (liq >= 80000 and cto == 1) else 25.0)
-        gate4 = dev_hold <= 2.5 or cc
-        gate5 = liq >= 22000 and mc >= 60000
+        # Chain-aware Forensic Gates (GMGN Smart Money OR Cloud RugCheck/GoPlus Real Audit)
+        is_cloud_audit = ("RugCheck" in fsrc_pre or "GoPlus" in fsrc_pre) and smart == 0
+        if is_cloud_audit:
+            gate1 = holders >= 150 and buys >= 40
+            gate2 = hp == 0 and rug <= 0.35
+            gate3 = top10 <= 35.0
+            gate4 = dev_hold <= 5.0 or cc
+            gate5 = liq >= 22000 and mc >= 60000
+        else:
+            gate1 = smart >= 5
+            gate2 = hp == 0 and rug <= 0.20
+            gate3 = top10 <= (28.0 if (liq >= 80000 and cto == 1) else 25.0)
+            gate4 = dev_hold <= 2.5 or cc
+            gate5 = liq >= 22000 and mc >= 60000
 
         if not (gate1 and gate2 and gate3 and gate4 and gate5):
             continue
@@ -1605,23 +1985,45 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         if ath_dd > 75.0 and not (ch1h >= 20.0 and buy_ratio >= 0.54):
             continue
 
-        # Score composite
+        # Calibrated Score composite (0..94, anti-inflation + regime + anti-chasing)
+        vol_mc_loc = vol24 / max(mc, 1.0)
+        smart_pts = (min(smart, 220) * 0.08 + min(renowned, 20) * 0.5) if smart > 0 else (min(holders / 1500.0, 12.0) + (6.0 if tok.get("lp_locked_pct", 0.0) >= 60.0 else 2.0))
+        knife_pen = -10.0 if ch1h < -10.0 else (-4.0 if ch1h < -4.0 else 0.0)
+        chase_pen = -8.0 if ch24h > 150.0 else (-4.0 if ch24h > 80.0 else 0.0)
         score_val = (
-            min(smart, 300) * 0.22
-            + min(renowned, 30) * 1.4
-            + min(liq / 10000.0, 15.0) * 1.6
-            + (12.0 if cc or dev_hold == 0 else 4.0)
-            + (8.0 if cto == 1 else 0.0)
-            + (8.0 if buy_ratio >= 0.52 else 0.0)
-            + max(-10.0, min(20.0, ch1h * 0.25))
-            - (ath_dd * 0.18)
+            48.0
+            + smart_pts
+            + min(liq / 15000.0, 10.0) * 1.1
+            + min(vol_mc_loc, 2.0) * 5.0
+            + (6.0 if cc or dev_hold == 0 else 1.5)
+            + (4.0 if cto == 1 else 0.0)
+            + (5.0 if buy_ratio >= 0.52 else 0.0)
+            + max(-4.0, min(8.0, ch1h * 0.25))
+            + knife_pen
+            + chase_pen
+            - (ath_dd * 0.14)
+            + regime_mod
         )
         onchain_pool.append((score_val, tok))
 
     onchain_pool.sort(key=lambda x: x[0], reverse=True)
 
+    # Multi-chain diversity pass: cap single chain if other chains have qualifying candidates
+    max_per_chain = max(4, max_onchain - 3)
+    chain_counts: Dict[str, int] = {}
+    diverse_pool: List[Tuple[float, Dict[str, Any]]] = []
+    overflow_pool: List[Tuple[float, Dict[str, Any]]] = []
+    for item in onchain_pool:
+        ch_k = str(item[1].get("chain") or "sol").lower()
+        if chain_counts.get(ch_k, 0) < max_per_chain:
+            chain_counts[ch_k] = chain_counts.get(ch_k, 0) + 1
+            diverse_pool.append(item)
+        else:
+            overflow_pool.append(item)
+    ordered_pool = diverse_pool + overflow_pool
+
     onchain_candidates: List[Dict[str, Any]] = []
-    for raw_sc, tok in onchain_pool:
+    for raw_sc, tok in ordered_pool:
         if len(onchain_candidates) >= max_onchain:
             break
         chain = str(tok.get("chain") or "sol").lower()
@@ -1661,6 +2063,17 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 lp_locked = rc.get("lp_locked_pct", 0.0)
                 rc_risks = rc.get("risks_count", 0)
                 rc_risk_names = list(rc.get("risk_names") or [])
+                if holders <= 0:
+                    holders = safe_int(rc.get("holder_count"), 0)
+        elif rc_score < 0 and chain in GOPLUS_CHAIN_IDS:
+            gp = fetch_goplus_evm_security(chain, addr)
+            if gp:
+                rc_score = gp.get("rugcheck_score", 0)
+                lp_locked = gp.get("lp_locked_pct", 0.0)
+                rc_risks = gp.get("risks_count", 0)
+                rc_risk_names = list(gp.get("risk_names") or [])
+                if holders <= 0:
+                    holders = safe_int(gp.get("holder_count"), 0)
 
         ok_rc, rc_reason = check_onchain_sanity_and_spoof(
             ch1h=ch1h_tok,
@@ -1711,6 +2124,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             tw_url = f"https://x.com/{tw_url.lstrip('@')}"
 
         metrics_info = {
+            "chain": chain,
             "vol_mc_ratio": round(vol24 / max(mc, 1.0), 3),
             "smart_wallets": smart,
             "renowned_wallets": renowned,
@@ -1721,6 +2135,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "cto_flag": cto,
         }
         narasi, catalysts = build_narrative_summary(sym, name, "onchain_alpha", metrics_info)
+        oc_score = int(max(50, min(94, round(raw_sc))))
 
         onchain_candidates.append({
             "id": addr,
@@ -1732,7 +2147,8 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "symbol": sym,
             "name": name,
             "image": tok.get("logo", ""),
-            "score": int(max(55, min(99, 55 + raw_sc * 0.45))),
+            "score": oc_score,
+            "grade": grade_from_score(oc_score),
             "price_usd": p_usd,
             "price_idr": p_usd * usdt_idr,
             "market_cap": mc,
@@ -1812,6 +2228,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         "elapsed_sec": round(time.time() - started, 2),
         "usdt_idr": round(usdt_idr, 2),
         "market_pulse": market_pulse,
+        "market_regime": market_regime,
         "reku_overnight": reku_candidates,
         "reku_top_gainers": reku_gainers_pool[:15],
         "reku_universe": {
