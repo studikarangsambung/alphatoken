@@ -112,6 +112,7 @@ def _build_signal_record(coin: Dict[str, Any], gen_dt: datetime, track_name: str
         "tp2": tp2,
         "tp3": tp3,
         "pattern": str(lv.get("pattern") or "STRUKTUR AKUMULASI"),
+        "waktu_entry_wib": str(lv.get("waktu_entry_wib") or ""),
         "score": int(coin.get("score") or 75),
         "in_reku": bool(coin.get("in_reku")),
         "smart_wallets": int(coin.get("smart_wallets") or 0),

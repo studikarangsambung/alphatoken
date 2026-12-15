@@ -246,6 +246,8 @@ def _build_tracked_record(coin: Dict[str, Any], usdt_idr: float, now_dt: Optiona
         "rr3": se.safe_float(lv.get("rr3"), 5.2),
         "risk_pct": se.safe_float(lv.get("risk_pct"), round(((e_mid - sl) / max(e_mid, 1e-12)) * 100.0, 2)),
         "pattern": str(lv.get("pattern") or "STRUKTUR AKUMULASI"),
+        "waktu_entry_wib": str(lv.get("waktu_entry_wib") or ""),
+        "in_reku": bool(coin.get("in_reku")),
         "score": se.safe_int(coin.get("score"), 78),
         "float_pct": se.safe_float(coin.get("float_pct"), 100.0),
         "vol_mc_ratio": se.safe_float(coin.get("vol_mc_ratio"), 0.0),
