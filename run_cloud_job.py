@@ -226,7 +226,7 @@ def main() -> None:
     parser.add_argument("--notify-telegram", action="store_true", help="Kirim laporan ke bot Telegram")
     parser.add_argument(
         "--notify-type",
-        choices=["auto", "screen", "evaluate", "both"],
+        choices=["auto", "screen", "evaluate", "both", "weekly"],
         default="auto",
         help="Jenis broadcast Telegram (default auto berdasarkan mode)",
     )
@@ -278,6 +278,10 @@ def main() -> None:
             msgs = tb.build_0900_telegram_report(ledger_payload, mb_tracker=mb_tracker, screen_payload=screen_payload)
             res = tb.send_html_messages(msgs)
             print(f"[telegram] Morning 07:35 WIB Evaluation & Watchlist broadcast: {res}")
+        if nt == "weekly":
+            msgs = tb.build_weekly_telegram_report(ledger_payload, mb_tracker=mb_tracker, screen_payload=screen_payload)
+            res = tb.send_html_messages(msgs)
+            print(f"[telegram] Weekly Recap broadcast: {res}")
 
 
 if __name__ == "__main__":

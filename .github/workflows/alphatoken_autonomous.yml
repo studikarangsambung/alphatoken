@@ -8,6 +8,8 @@ on:
     - cron: "13 11 * * *"
     # 23:43 WIB = 16:43 UTC (Off-peak: Refresh Web Malam Pasca NY Open tanpa broadcast)
     - cron: "43 16 * * *"
+    # Minggu 20:03 WIB = Minggu 13:03 UTC (Off-peak: Rapor Rekap Mingguan 7 Hari -> Kirim Telegram + Update CSV)
+    - cron: "3 13 * * 0"
   workflow_dispatch:
     inputs:
       mode:
@@ -49,6 +51,8 @@ jobs:
             python run_cloud_job.py --mode all --notify-telegram --notify-type evaluate
           elif [ "${{ github.event.schedule }}" = "13 11 * * *" ]; then
             python run_cloud_job.py --mode screen --notify-telegram --notify-type screen
+          elif [ "${{ github.event.schedule }}" = "3 13 * * 0" ]; then
+            python run_cloud_job.py --mode evaluate --notify-telegram --notify-type weekly
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.notify_telegram }}" = "true" ]; then
             python run_cloud_job.py --mode "${{ inputs.mode }}" --notify-telegram
           else

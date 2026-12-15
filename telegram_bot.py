@@ -116,6 +116,14 @@ def fmt_idr(val: Any) -> str:
     return f"Rp {v:.6f}".replace(".", ",").rstrip("0").rstrip(",")
 
 
+def fmt_signed_idr(val: Any) -> str:
+    v = se.safe_float(val, 0.0)
+    if abs(v) < 0.5:
+        return "Rp 0"
+    sign = "+" if v > 0 else "-"
+    return f"{sign}{fmt_idr(abs(v))}"
+
+
 def fmt_compact_usd(val: Any) -> str:
     v = se.safe_float(val, 0.0)
     if v <= 0:
@@ -555,7 +563,7 @@ def build_0900_telegram_report(
         f"• Total Sinyal Terlacak: <b>{summary.get('total_signals', 0)}</b> (Evaluasi 09:00: {summary.get('evaluated_0900_count', 0)}, Aktif: {summary.get('active_tracking_count', 0)})",
         f"• Win Rate: <b>{se.safe_float(summary.get('win_rate_pct')):.1f}%</b> | Rata-Rata PnL: <b>{se.safe_float(summary.get('avg_pnl_pct')):+.2f}%</b>",
         f"• PnL Disiplin (TP1/TP2/SL): <b>{se.safe_float(summary.get('avg_disciplined_pnl_pct')):+.2f}%</b> | Puncak Terbaik: {best_txt}",
-        f"• Simulasi Modal Rp 1 Jt/koin: <b>{fmt_idr(tot_sim)}</b> (Disiplin: <b>{fmt_idr(tot_disc)}</b>)",
+        f"• Simulasi Modal Rp 1 Jt/koin: <b>{fmt_signed_idr(tot_sim)}</b> (Disiplin: <b>{fmt_signed_idr(tot_disc)}</b>)",
         f"🌐 Ledger Lengkap: {site_url}",
     ])
 
@@ -621,4 +629,100 @@ def build_0900_telegram_report(
     mb_block = format_multibagger_tracker_summary(mb_tracker)
     if mb_block:
         blocks.append(mb_block)
+    return _chunk_html_messages(blocks)
+
+
+def build_weekly_telegram_report(
+    ledger_payload: Dict[str, Any],
+    mb_tracker: Optional[Dict[str, Any]] = None,
+    screen_payload: Optional[Dict[str, Any]] = None,
+    site_url: str = DEFAULT_SITE_URL,
+) -> List[str]:
+    """Build Sunday 20:03 WIB rolling 7-day weekly recap Telegram report."""
+    import performance_tracker as pt
+
+    wk = pt.build_weekly_recap_data(ledger_payload, mb_tracker=mb_tracker, days=7)
+    ov = wk.get("overall") or {}
+    best = ov.get("best") or {}
+    worst = ov.get("worst") or {}
+    tr_wk = wk.get("tracker_7d") or {}
+    reg = (screen_payload or {}).get("market_regime") or {}
+    reg_line = (
+        f"🧭 <b>Rezim Makro:</b> {_esc(reg.get('label') or '-')} (F&amp;G: {reg.get('fear_greed_value', '-')})"
+        if reg else ""
+    )
+
+    sheet_url = get_sheet_url()
+    sheet_line = f"\n📊 Google Sheet (<code>Rekap_Mingguan</code>): {sheet_url}" if sheet_url else ""
+
+    best_txt = (
+        f"<b>{_esc(best.get('symbol'))}</b> ({_esc(best.get('cohort_date'))} | "
+        f"Disiplin {se.safe_float(best.get('disciplined_pnl_pct')):+.1f}%, Peak {se.safe_float(best.get('peak_pnl_pct')):+.1f}%)"
+        if best else "-"
+    )
+    worst_txt = (
+        f"<b>{_esc(worst.get('symbol'))}</b> ({_esc(worst.get('cohort_date'))} | "
+        f"Disiplin {se.safe_float(worst.get('disciplined_pnl_pct')):+.1f}%)"
+        if worst else "-"
+    )
+
+    header_lines = [
+        "📅 <b>ALPHATOKEN — RAPOR REKAP MINGGUAN (7 HARI)</b>",
+        f"🗓️ Periode: <b>{_esc(wk.get('period_start'))}</b> s/d <b>{_esc(wk.get('period_end'))}</b>",
+    ]
+    if reg_line:
+        header_lines.append(reg_line)
+    header_lines.extend([
+        f"• Total Sinyal: <b>{ov.get('count', 0)}</b> | Hit TP: <b>{ov.get('hit_tp', 0)}</b> | Kena SL: <b>{ov.get('hit_sl', 0)}</b>",
+        f"• Win Rate Disiplin: <b>{se.safe_float(ov.get('win_rate_pct')):.1f}%</b> | Rata2 Peak: <b>{se.safe_float(ov.get('avg_peak_pct')):+.2f}%</b>",
+        f"• Avg PnL Disiplin: <b>{se.safe_float(ov.get('avg_disc_pct')):+.2f}%</b> (Raw 09:00: <b>{se.safe_float(ov.get('avg_raw_pct')):+.2f}%</b>)",
+        f"• Simulasi Rp 1 Jt/koin: <b>{fmt_signed_idr(ov.get('total_disc_idr'))}</b> (Raw: {fmt_signed_idr(ov.get('total_raw_idr'))})",
+        f"• 🏆 Best Pick: {best_txt}",
+        f"• 🛑 Worst Pick: {worst_txt}",
+        f"🌐 Dashboard Web: {site_url}{sheet_line}",
+    ])
+
+    blocks: List[str] = ["\n".join(header_lines)]
+
+    cat_lines = ["━━━━━━━━━━━━━━━━━━━━\n📊 <b>PERFORMA PER KATEGORI:</b>"]
+    for c in (wk.get("by_category") or []):
+        cat_lines.append(
+            f"• <b>{_esc(c.get('label'))}</b> ({c.get('count', 0)} sinyal): "
+            f"WR <b>{se.safe_float(c.get('win_rate_pct')):.1f}%</b> | "
+            f"Disiplin <b>{se.safe_float(c.get('avg_disc_pct')):+.2f}%</b> | "
+            f"Peak {se.safe_float(c.get('avg_peak_pct')):+.1f}% | TP/SL {c.get('hit_tp', 0)}/{c.get('hit_sl', 0)}"
+        )
+    blocks.append("\n".join(cat_lines))
+
+    pat_rows = wk.get("by_pattern") or []
+    if pat_rows:
+        pat_lines = ["━━━━━━━━━━━━━━━━━━━━\n📐 <b>PERFORMA PER POLA:</b>"]
+        for p in pat_rows:
+            pat_lines.append(
+                f"• <b>{_esc(p.get('pattern'))}</b> ({p.get('count', 0)} sinyal): "
+                f"WR <b>{se.safe_float(p.get('win_rate_pct')):.1f}%</b> | "
+                f"Disiplin <b>{se.safe_float(p.get('avg_disc_pct')):+.2f}%</b> | "
+                f"Peak {se.safe_float(p.get('avg_peak_pct')):+.1f}%"
+            )
+        blocks.append("\n".join(pat_lines))
+
+    day_rows = wk.get("by_day") or []
+    if day_rows:
+        day_lines = ["━━━━━━━━━━━━━━━━━━━━\n🗓️ <b>RINCIAN HARIAN:</b>"]
+        for d in day_rows[:7]:
+            day_lines.append(
+                f"• <b>{_esc(d.get('date'))}</b>: {d.get('count', 0)} sinyal | "
+                f"WR {se.safe_float(d.get('win_rate_pct')):.0f}% | "
+                f"Disiplin <b>{se.safe_float(d.get('avg_disc_pct')):+.2f}%</b> | "
+                f"Peak {se.safe_float(d.get('avg_peak_pct')):+.1f}% (TP {d.get('hit_tp', 0)} / SL {d.get('hit_sl', 0)})"
+            )
+        blocks.append("\n".join(day_lines))
+
+    blocks.append(
+        "━━━━━━━━━━━━━━━━━━━━\n"
+        f"🚀 <b>TRACKER MULTIBAGGER (7 HARI):</b> {tr_wk.get('count', 0)} koin | "
+        f"Hit TP1+: <b>{tr_wk.get('hit_tp1_plus', 0)}</b> (TP3: {tr_wk.get('hit_tp3', 0)}) | "
+        f"Hit SL: {tr_wk.get('hit_sl', 0)} | Rata2 Peak: <b>{se.safe_float(tr_wk.get('avg_peak_pct')):+.1f}%</b> | "
+        f"Top: <b>{_esc(tr_wk.get('best_symbol', '-'))}</b> ({se.safe_float(tr_wk.get('best_peak_pct')):+.1f}%)"
+    )
     return _chunk_html_messages(blocks)

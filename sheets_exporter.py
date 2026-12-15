@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 Google Sheets Cloud Auto-Rekap CSV Exporter (Pure Python Stdlib)
-Generates 4 UTF-8 CSV endpoints under `docs/data/sheets/` on every GitHub Actions run
+Generates 5 UTF-8 CSV endpoints under `docs/data/sheets/` on every GitHub Actions run
 for live `=IMPORTDATA(...)` ingestion into Google Sheets:
   - dashboard_summary.csv
   - screening_latest.csv
   - evaluasi_ledger.csv (Rekap Tanggal Masuk, Jam Entry Plan, TP/SL Plan %, Hold, Sudah TP %, Kena SL & Alasan)
   - multibagger_tracker.csv (Rekap Harian Lengkap dengan Tanggal Masuk, Jam Entry Plan, TP/SL Plan %, Hold, Sudah TP %, Kena SL & Alasan)
+  - rekap_mingguan.csv (Rekap 7 Hari per Hari, per Kategori, per Pola, Best/Worst Pick & Simulasi Modal)
 
 Currency Rule:
   - IDR ONLY for coins available on REKU (`in_reku == True` or `track == "reku_overnight"`).
@@ -20,6 +21,7 @@ import json
 import os
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+import performance_tracker as pt
 import screener_engine as se
 import telegram_bot as tb
 
@@ -175,7 +177,7 @@ def export_sheets_csvs(
     social_bundle: Optional[Dict[str, Any]],
     out_dir: str,
 ) -> Dict[str, str]:
-    """Export all 4 CSV datasets into `out_dir` (docs/data/sheets/) and return file map."""
+    """Export all 5 CSV datasets into `out_dir` (docs/data/sheets/) and return file map."""
     os.makedirs(out_dir, exist_ok=True)
     usdt_idr = se.safe_float(screen_payload.get("usdt_idr"), 18464.0)
     gen_wib = str(screen_payload.get("generated_at_wib") or se.now_wib().strftime("%Y-%m-%d %H:%M:%S WIB"))
@@ -218,7 +220,7 @@ def export_sheets_csvs(
         ["Rata-Rata PnL Disiplin (TP/SL)", f"{se.safe_float(l_sum.get('avg_disciplined_pnl_pct')):+.2f}%", f"Raw PnL: {se.safe_float(l_sum.get('avg_pnl_pct')):+.2f}%"],
         ["Multibagger Aktif / Hit TP1+", f"{mb_sum.get('active', 0)} Aktif / {mb_sum.get('hit_tp1_plus', 0)} Hit TP1+", f"Hit SL: {mb_sum.get('hit_sl', 0)} | Total: {mb_sum.get('total', 0)}"],
         ["Rata-Rata Peak Tracker Bersih", f"{se.safe_float(mb_sum.get('avg_peak_pnl_pct')):+.2f}%", f"Rata2 Live: {se.safe_float(mb_sum.get('avg_live_pnl_pct')):+.2f}%"],
-        ["Jadwal Auto-Update WIB", "07:33 WIB & 18:13 WIB (+ 23:43 WIB)", "GitHub Actions Off-Peak Cron"],
+        ["Jadwal Auto-Update WIB", "07:33, 18:13, 23:43 WIB + Minggu 20:03 WIB", "GitHub Actions Off-Peak Cron"],
         ["Dashboard Web AlphaToken", tb.DEFAULT_SITE_URL, sheet_url or "Google Sheets Linked"],
     ]
     p_sum = os.path.join(out_dir, "dashboard_summary.csv")
@@ -441,9 +443,116 @@ def export_sheets_csvs(
     p_mb = os.path.join(out_dir, "multibagger_tracker.csv")
     _write_csv(p_mb, mb_headers, mb_rows)
 
+    # 5. rekap_mingguan.csv (Rekap 7 Hari per Hari, Kategori, & Pola)
+    wk = pt.build_weekly_recap_data(ledger_payload, mb_tracker=mb_tracker, days=7)
+    wk_headers = [
+        "Bagian", "Kelompok", "Jumlah_Sinyal", "Hit_TP", "Kena_SL",
+        "Win_Rate_Pct", "Avg_PnL_Disiplin_Pct", "Avg_PnL_Raw_Pct",
+        "Avg_Peak_Pct", "Simulasi_1Jt_Disiplin_dan_Highlight",
+    ]
+    wk_rows: List[List[Any]] = []
+    ov = wk.get("overall") or {}
+    best_wk = ov.get("best") or {}
+    worst_wk = ov.get("worst") or {}
+    tr_wk = wk.get("tracker_7d") or {}
+
+    wk_rows.append([
+        "RINGKASAN 7 HARI",
+        f"Total ({wk.get('period_start')} s/d {wk.get('period_end')})",
+        ov.get("count", 0),
+        ov.get("hit_tp", 0),
+        ov.get("hit_sl", 0),
+        f"{se.safe_float(ov.get('win_rate_pct')):.1f}%",
+        f"{se.safe_float(ov.get('avg_disc_pct')):+.2f}%",
+        f"{se.safe_float(ov.get('avg_raw_pct')):+.2f}%",
+        f"{se.safe_float(ov.get('avg_peak_pct')):+.2f}%",
+        f"Simulasi Rp 1 Jt/koin: {tb.fmt_signed_idr(ov.get('total_disc_idr'))} (Raw: {tb.fmt_signed_idr(ov.get('total_raw_idr'))})",
+    ])
+    if best_wk:
+        wk_rows.append([
+            "RINGKASAN 7 HARI",
+            f"Best Pick: {best_wk.get('symbol', '-')} ({best_wk.get('cohort_date', '-')})",
+            1, 1, 0, "100.0%",
+            f"{se.safe_float(best_wk.get('disciplined_pnl_pct')):+.2f}%",
+            "-",
+            f"{se.safe_float(best_wk.get('peak_pnl_pct')):+.2f}%",
+            f"Track: {best_wk.get('track', '-')}",
+        ])
+    if worst_wk:
+        wk_rows.append([
+            "RINGKASAN 7 HARI",
+            f"Worst Pick: {worst_wk.get('symbol', '-')} ({worst_wk.get('cohort_date', '-')})",
+            1, 0, 1, "0.0%",
+            f"{se.safe_float(worst_wk.get('disciplined_pnl_pct')):+.2f}%",
+            f"{se.safe_float(worst_wk.get('live_pnl_pct')):+.2f}%",
+            "-",
+            f"Track: {worst_wk.get('track', '-')}",
+        ])
+    wk_rows.append([
+        "RINGKASAN 7 HARI",
+        "Tracker Multibagger (7 Hari)",
+        tr_wk.get("count", 0),
+        f"{tr_wk.get('hit_tp1_plus', 0)} (TP3: {tr_wk.get('hit_tp3', 0)})",
+        tr_wk.get("hit_sl", 0),
+        "-",
+        "-",
+        f"{se.safe_float(tr_wk.get('avg_live_pct')):+.2f}%",
+        f"{se.safe_float(tr_wk.get('avg_peak_pct')):+.2f}%",
+        f"Top Peak: {tr_wk.get('best_symbol', '-')} ({se.safe_float(tr_wk.get('best_peak_pct')):+.2f}%)",
+    ])
+
+    for d in (wk.get("by_day") or []):
+        b = d.get("best") or {}
+        wk_rows.append([
+            "REKAP PER HARI",
+            d.get("date", "-"),
+            d.get("count", 0),
+            d.get("hit_tp", 0),
+            d.get("hit_sl", 0),
+            f"{se.safe_float(d.get('win_rate_pct')):.1f}%",
+            f"{se.safe_float(d.get('avg_disc_pct')):+.2f}%",
+            f"{se.safe_float(d.get('avg_raw_pct')):+.2f}%",
+            f"{se.safe_float(d.get('avg_peak_pct')):+.2f}%",
+            f"Best: {b.get('symbol', '-')} ({se.safe_float(b.get('disciplined_pnl_pct')):+.1f}%)",
+        ])
+
+    for c_row in (wk.get("by_category") or []):
+        b = c_row.get("best") or {}
+        wk_rows.append([
+            "REKAP PER KATEGORI",
+            c_row.get("label", "-"),
+            c_row.get("count", 0),
+            c_row.get("hit_tp", 0),
+            c_row.get("hit_sl", 0),
+            f"{se.safe_float(c_row.get('win_rate_pct')):.1f}%",
+            f"{se.safe_float(c_row.get('avg_disc_pct')):+.2f}%",
+            f"{se.safe_float(c_row.get('avg_raw_pct')):+.2f}%",
+            f"{se.safe_float(c_row.get('avg_peak_pct')):+.2f}%",
+            f"Simulasi: {tb.fmt_signed_idr(c_row.get('total_disc_idr'))} | Best: {b.get('symbol', '-')}",
+        ])
+
+    for p_row in (wk.get("by_pattern") or []):
+        b = p_row.get("best") or {}
+        wk_rows.append([
+            "REKAP PER POLA",
+            p_row.get("pattern", "-"),
+            p_row.get("count", 0),
+            p_row.get("hit_tp", 0),
+            p_row.get("hit_sl", 0),
+            f"{se.safe_float(p_row.get('win_rate_pct')):.1f}%",
+            f"{se.safe_float(p_row.get('avg_disc_pct')):+.2f}%",
+            f"{se.safe_float(p_row.get('avg_raw_pct')):+.2f}%",
+            f"{se.safe_float(p_row.get('avg_peak_pct')):+.2f}%",
+            f"Best: {b.get('symbol', '-')} ({se.safe_float(b.get('disciplined_pnl_pct')):+.1f}%)",
+        ])
+
+    p_wk = os.path.join(out_dir, "rekap_mingguan.csv")
+    _write_csv(p_wk, wk_headers, wk_rows)
+
     return {
         "dashboard_summary": p_sum,
         "screening_latest": p_scr,
         "evaluasi_ledger": p_led,
         "multibagger_tracker": p_mb,
+        "rekap_mingguan": p_wk,
     }

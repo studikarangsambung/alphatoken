@@ -28,6 +28,7 @@ TRACKER_PATH = os.path.join(DATA_DIR, "multibagger_tracker.json")
 SCREEN_PATH = os.path.join(DATA_DIR, "screening_web_latest.json")
 THROTTLE_SEC = 600  # 10 minutes
 MAX_TRACKER_SANITY_PNL_PCT = 5000.0
+MAX_TRACKED_COINS = 300
 
 
 def load_tracker() -> Dict[str, Any]:
@@ -302,7 +303,7 @@ def enroll_from_screening(screen_payload: Dict[str, Any], max_multi: int = 6, ma
                 added += 1
 
     if added > 0:
-        data["tracked"] = tracked[:60]
+        data["tracked"] = tracked[:MAX_TRACKED_COINS]
         save_tracker(data)
     return added
 
@@ -321,7 +322,7 @@ def add_manual_coin(query: str) -> Dict[str, Any]:
         if not rec:
             raise ValueError(f"Koin '{sym}' tidak valid untuk tracking.")
         tracked.insert(0, rec)
-        data["tracked"] = tracked[:60]
+        data["tracked"] = tracked[:MAX_TRACKED_COINS]
         save_tracker(data)
 
     return update_all_tracked(force=True, fetch_news=True)

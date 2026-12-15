@@ -23,6 +23,7 @@ WORKSPACE_DIR = os.path.dirname(BASE_DIR)
 DATA_DIR = os.path.join(BASE_DIR, "data")
 REPORTS_DIR = os.path.join(WORKSPACE_DIR, "reports")
 LEDGER_PATH = os.path.join(DATA_DIR, "signal_ledger.json")
+MAX_LEDGER_SIGNALS = 300
 
 
 def _ensure_dir() -> None:
@@ -157,7 +158,7 @@ def record_screening_cohort(payload: Dict[str, Any], top_n_per_track: int = 5) -
 
     if added > 0:
         signals.sort(key=lambda s: (s.get("signal_epoch", 0), s.get("score", 0)), reverse=True)
-        ledger["signals"] = signals[:60]
+        ledger["signals"] = signals[:MAX_LEDGER_SIGNALS]
         ledger["updated_at_wib"] = se.now_wib().strftime("%Y-%m-%d %H:%M:%S WIB")
         save_ledger(ledger)
     return added
@@ -238,6 +239,30 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
             )
         ref_p = se.safe_float(sig.get("signal_price_usd"), 0.0)
         if ref_p <= 0:
+            continue
+
+        # Lock finalized 09:00 WIB evaluations (>6h past target) to avoid 72h kline rollover drift
+        eval_target_ep = int(sig.get("eval_target_epoch") or 0)
+        already_finalized = (
+            sig.get("eval_status") == "EVALUATED_0900"
+            and eval_target_ep > 0
+            and now_epoch >= eval_target_ep + 6 * 3600
+            and se.safe_float(sig.get("eval_price_usd"), 0.0) > 0
+        )
+        if already_finalized:
+            evaluated_count += 1
+            locked_pnl = se.safe_float(sig.get("pnl_0900_pct"), 0.0)
+            locked_peak = se.safe_float(sig.get("peak_pnl_pct"), 0.0)
+            locked_hit = str(sig.get("hit_status") or "").upper()
+            if locked_pnl > 0 or "TP" in locked_hit:
+                wins += 1
+            pnl_list.append(locked_pnl)
+            if best_pick is None or locked_peak > best_pick["peak_pnl_pct"]:
+                best_pick = {
+                    "symbol": sig["symbol"],
+                    "peak_pnl_pct": round(locked_peak, 2),
+                    "pnl_pct": round(locked_pnl, 2),
+                }
             continue
 
         bars, live_p = _fetch_eval_bars_and_live(sig)
@@ -386,6 +411,200 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
     ledger["updated_at_wib"] = se.now_wib().strftime("%Y-%m-%d %H:%M:%S WIB")
     save_ledger(ledger)
     return ledger
+
+
+def _normalize_pattern(pattern: str) -> str:
+    pat = str(pattern or "").upper()
+    if "BREAKOUT" in pat:
+        return "BREAKOUT"
+    if "GOLDEN" in pat or "PULLBACK" in pat:
+        return "GOLDEN POCKET / PULLBACK"
+    if "BASING" in pat or "AKUMULASI" in pat or "SUPPORT" in pat:
+        return "BASING / AKUMULASI"
+    return "LAINNYA"
+
+
+def _summarize_recap_group(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    n = len(rows)
+    if n == 0:
+        return {
+            "count": 0,
+            "hit_tp": 0,
+            "hit_sl": 0,
+            "win_count": 0,
+            "win_rate_pct": 0.0,
+            "avg_disc_pct": 0.0,
+            "avg_raw_pct": 0.0,
+            "avg_peak_pct": 0.0,
+            "total_disc_idr": 0.0,
+            "total_raw_idr": 0.0,
+            "best": None,
+            "worst": None,
+        }
+
+    hit_tp = 0
+    hit_sl = 0
+    win_count = 0
+    disc_vals: List[float] = []
+    raw_vals: List[float] = []
+    peak_vals: List[float] = []
+    total_disc_idr = 0.0
+    total_raw_idr = 0.0
+
+    for r in rows:
+        hs = str(r.get("hit_status") or "").upper()
+        disc = se.safe_float(r.get("disciplined_pnl_pct"), se.safe_float(r.get("pnl_0900_pct"), 0.0))
+        raw = se.safe_float(r.get("pnl_0900_pct"), se.safe_float(r.get("live_pnl_pct"), 0.0))
+        peak = se.safe_float(r.get("peak_pnl_pct"), 0.0)
+        disc_vals.append(disc)
+        raw_vals.append(raw)
+        peak_vals.append(peak)
+        total_disc_idr += se.safe_float(r.get("disciplined_idr_1jt"), 1_000_000.0 * (disc / 100.0))
+        total_raw_idr += se.safe_float(r.get("sim_pnl_idr_1jt"), 1_000_000.0 * (raw / 100.0))
+        if "TP" in hs:
+            hit_tp += 1
+        elif "SL" in hs:
+            hit_sl += 1
+        if disc > 0 or "TP" in hs:
+            win_count += 1
+
+    best_row = max(
+        rows,
+        key=lambda r: (
+            se.safe_float(r.get("disciplined_pnl_pct"), se.safe_float(r.get("pnl_0900_pct"), 0.0)),
+            se.safe_float(r.get("peak_pnl_pct"), 0.0),
+        ),
+    )
+    worst_row = min(
+        rows,
+        key=lambda r: (
+            se.safe_float(r.get("disciplined_pnl_pct"), se.safe_float(r.get("pnl_0900_pct"), 0.0)),
+            se.safe_float(r.get("live_pnl_pct"), 0.0),
+        ),
+    )
+    return {
+        "count": n,
+        "hit_tp": hit_tp,
+        "hit_sl": hit_sl,
+        "win_count": win_count,
+        "win_rate_pct": round((win_count / n) * 100.0, 1),
+        "avg_disc_pct": round(sum(disc_vals) / n, 2),
+        "avg_raw_pct": round(sum(raw_vals) / n, 2),
+        "avg_peak_pct": round(sum(peak_vals) / n, 2),
+        "total_disc_idr": round(total_disc_idr, 0),
+        "total_raw_idr": round(total_raw_idr, 0),
+        "best": {
+            "symbol": best_row.get("symbol") or "-",
+            "track": best_row.get("track") or "-",
+            "cohort_date": best_row.get("cohort_date") or "-",
+            "disciplined_pnl_pct": round(se.safe_float(best_row.get("disciplined_pnl_pct"), se.safe_float(best_row.get("pnl_0900_pct"), 0.0)), 2),
+            "peak_pnl_pct": round(se.safe_float(best_row.get("peak_pnl_pct"), 0.0), 2),
+        },
+        "worst": {
+            "symbol": worst_row.get("symbol") or "-",
+            "track": worst_row.get("track") or "-",
+            "cohort_date": worst_row.get("cohort_date") or "-",
+            "disciplined_pnl_pct": round(se.safe_float(worst_row.get("disciplined_pnl_pct"), se.safe_float(worst_row.get("pnl_0900_pct"), 0.0)), 2),
+            "live_pnl_pct": round(se.safe_float(worst_row.get("live_pnl_pct"), 0.0), 2),
+        },
+    }
+
+
+def build_weekly_recap_data(
+    ledger_payload: Dict[str, Any],
+    mb_tracker: Optional[Dict[str, Any]] = None,
+    days: int = 7,
+) -> Dict[str, Any]:
+    """Aggregate rolling 7-day screening recap by day, category, pattern, and tracker highlights."""
+    today = se.now_wib().date()
+    start_date = (today - timedelta(days=max(1, days) - 1)).isoformat()
+    end_date = today.isoformat()
+
+    all_sigs = ledger_payload.get("signals") or []
+    weekly_sigs = []
+    for s in all_sigs:
+        cdate = str(s.get("cohort_date") or str(s.get("signal_time_wib") or "")[:10]).strip()
+        if cdate and cdate >= start_date:
+            weekly_sigs.append(s)
+
+    if not weekly_sigs and all_sigs:
+        weekly_sigs = list(all_sigs)
+        dates_avail = sorted(
+            str(s.get("cohort_date") or str(s.get("signal_time_wib") or "")[:10]).strip()
+            for s in weekly_sigs
+            if str(s.get("cohort_date") or str(s.get("signal_time_wib") or "")[:10]).strip()
+        )
+        if dates_avail:
+            start_date = dates_avail[0]
+            end_date = dates_avail[-1]
+
+    by_day_map: Dict[str, List[Dict[str, Any]]] = {}
+    for s in weekly_sigs:
+        d = str(s.get("cohort_date") or str(s.get("signal_time_wib") or "")[:10]).strip() or end_date
+        by_day_map.setdefault(d, []).append(s)
+    by_day = []
+    for d in sorted(by_day_map.keys(), reverse=True):
+        item = {"date": d}
+        item.update(_summarize_recap_group(by_day_map[d]))
+        by_day.append(item)
+
+    by_category = []
+    for tr_key, tr_lbl in (
+        ("reku_overnight", "REKU Pribadi"),
+        ("multibagger_blueprint", "Multibagger 10x-30x"),
+        ("onchain_alpha", "On-Chain Multi-Chain"),
+    ):
+        grp = [s for s in weekly_sigs if s.get("track") == tr_key]
+        item = {"track": tr_key, "label": tr_lbl}
+        item.update(_summarize_recap_group(grp))
+        by_category.append(item)
+
+    pat_map: Dict[str, List[Dict[str, Any]]] = {}
+    for s in weekly_sigs:
+        pat_lbl = _normalize_pattern(str(s.get("pattern") or ""))
+        pat_map.setdefault(pat_lbl, []).append(s)
+    by_pattern = []
+    for pat_lbl, grp in pat_map.items():
+        if not grp:
+            continue
+        item = {"pattern": pat_lbl}
+        item.update(_summarize_recap_group(grp))
+        by_pattern.append(item)
+    by_pattern.sort(key=lambda x: (x["avg_disc_pct"], x["count"]), reverse=True)
+
+    tr_items = [
+        t for t in ((mb_tracker or {}).get("tracked") or [])
+        if str(t.get("enrolled_date") or "") >= start_date
+    ]
+    if not tr_items:
+        tr_items = list((mb_tracker or {}).get("tracked") or [])
+    tr_cnt = len(tr_items)
+    tr_tp1p = sum(1 for t in tr_items if t.get("target_status") in ("HIT_TP1", "HIT_TP2", "HIT_TP3"))
+    tr_tp3 = sum(1 for t in tr_items if t.get("target_status") == "HIT_TP3")
+    tr_sl = sum(1 for t in tr_items if t.get("target_status") == "HIT_SL")
+    tr_peaks = [se.safe_float(t.get("peak_pnl_pct"), 0.0) for t in tr_items]
+    tr_lives = [se.safe_float(t.get("live_pnl_pct"), 0.0) for t in tr_items]
+    best_tr = max(tr_items, key=lambda t: se.safe_float(t.get("peak_pnl_pct"), 0.0)) if tr_items else None
+
+    return {
+        "period_start": start_date,
+        "period_end": end_date,
+        "days": days,
+        "overall": _summarize_recap_group(weekly_sigs),
+        "by_day": by_day,
+        "by_category": by_category,
+        "by_pattern": by_pattern,
+        "tracker_7d": {
+            "count": tr_cnt,
+            "hit_tp1_plus": tr_tp1p,
+            "hit_tp3": tr_tp3,
+            "hit_sl": tr_sl,
+            "avg_peak_pct": round(sum(tr_peaks) / tr_cnt, 2) if tr_cnt else 0.0,
+            "avg_live_pct": round(sum(tr_lives) / tr_cnt, 2) if tr_cnt else 0.0,
+            "best_symbol": best_tr.get("symbol") if best_tr else "-",
+            "best_peak_pct": round(se.safe_float(best_tr.get("peak_pnl_pct"), 0.0), 2) if best_tr else 0.0,
+        },
+    }
 
 
 if __name__ == "__main__":
