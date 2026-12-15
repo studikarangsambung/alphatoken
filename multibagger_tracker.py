@@ -27,6 +27,7 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 TRACKER_PATH = os.path.join(DATA_DIR, "multibagger_tracker.json")
 SCREEN_PATH = os.path.join(DATA_DIR, "screening_web_latest.json")
 THROTTLE_SEC = 600  # 10 minutes
+MAX_TRACKER_SANITY_PNL_PCT = 5000.0
 
 
 def load_tracker() -> Dict[str, Any]:
@@ -379,13 +380,24 @@ def _refresh_single_item(
         live_p = se.safe_float(item.get("current_price_usd") or item.get("entry_price_usd"), 0.0)
 
     entry_p = max(1e-12, se.safe_float(item.get("entry_price_usd"), live_p))
+    # Reject corrupted glitch price spikes (> 50x / +5000% over entry)
+    if live_p > entry_p * 51.0:
+        live_p = se.safe_float(bars[-1].get("close"), entry_p) if bars else entry_p
+        if live_p > entry_p * 51.0:
+            live_p = entry_p
+
     enr_ms = int(item.get("enrolled_epoch") or now_epoch) * 1000
     since_bars = [b for b in bars if b.get("time", 0) >= enr_ms - 3600_000] if bars else []
 
     prev_peak = se.safe_float(item.get("peak_high_usd"), entry_p)
     prev_trough = se.safe_float(item.get("trough_low_usd"), entry_p)
-    bar_high = max([se.safe_float(b.get("high"), live_p) for b in since_bars], default=live_p)
+    bar_high = max([se.safe_float(b.get("high"), live_p) for b in since_bars if se.safe_float(b.get("high"), 0.0) <= entry_p * 51.0], default=live_p)
     bar_low = min([se.safe_float(b.get("low"), live_p) for b in since_bars], default=live_p)
+
+    if prev_peak > entry_p * 51.0 or abs(se.safe_float(item.get("peak_pnl_pct"), 0.0)) > MAX_TRACKER_SANITY_PNL_PCT:
+        prev_peak = max(bar_high, live_p, entry_p)
+        item["hits"] = {"tp1": None, "tp2": None, "tp3": None, "sl": None}
+        item["closed"] = False
 
     peak_high = max(prev_peak, bar_high, live_p, entry_p)
     trough_low = min(prev_trough if prev_trough > 0 else entry_p, bar_low if bar_low > 0 else live_p, live_p, entry_p)
@@ -480,6 +492,21 @@ def update_all_tracked(
     now_dt = se.now_wib()
     now_epoch = int(now_dt.timestamp())
 
+    # Sanitize legacy glitch outliers (e.g. +1,000,000% CATE/CLAUDIA/STONK before Sanity Cap existed)
+    for t in tracked:
+        if (
+            abs(se.safe_float(t.get("peak_pnl_pct"), 0.0)) > MAX_TRACKER_SANITY_PNL_PCT
+            or abs(se.safe_float(t.get("live_pnl_pct"), 0.0)) > MAX_TRACKER_SANITY_PNL_PCT
+        ):
+            ep = max(1e-12, se.safe_float(t.get("entry_price_usd"), 0.0))
+            t["peak_high_usd"] = ep
+            t["current_price_usd"] = ep
+            t["peak_pnl_pct"] = 0.0
+            t["live_pnl_pct"] = 0.0
+            t["closed"] = False
+            t["hits"] = {"tp1": None, "tp2": None, "tp3": None, "sl": None}
+            t["target_status"] = "ACTIVE"
+
     if not force and tracked and (now_epoch - int(data.get("last_updated_epoch") or 0) < THROTTLE_SEC) and data.get("summary"):
         return data
 
@@ -507,8 +534,10 @@ def update_all_tracked(
     hit_tp1_plus = sum(1 for t in tracked if t.get("target_status") in ("HIT_TP1", "HIT_TP2", "HIT_TP3"))
     hit_tp3 = sum(1 for t in tracked if t.get("target_status") == "HIT_TP3")
     hit_sl = sum(1 for t in tracked if t.get("target_status") == "HIT_SL")
-    avg_peak = round(sum(se.safe_float(t.get("peak_pnl_pct"), 0.0) for t in tracked) / total, 2) if total else 0.0
-    avg_live = round(sum(se.safe_float(t.get("live_pnl_pct"), 0.0) for t in tracked) / total, 2) if total else 0.0
+    sane_peaks = [se.safe_float(t.get("peak_pnl_pct"), 0.0) for t in tracked if abs(se.safe_float(t.get("peak_pnl_pct"), 0.0)) <= MAX_TRACKER_SANITY_PNL_PCT]
+    sane_lives = [se.safe_float(t.get("live_pnl_pct"), 0.0) for t in tracked if abs(se.safe_float(t.get("live_pnl_pct"), 0.0)) <= MAX_TRACKER_SANITY_PNL_PCT]
+    avg_peak = round(sum(sane_peaks) / len(sane_peaks), 2) if sane_peaks else 0.0
+    avg_live = round(sum(sane_lives) / len(sane_lives), 2) if sane_lives else 0.0
 
     data["tracked"] = tracked
     data["summary"] = {

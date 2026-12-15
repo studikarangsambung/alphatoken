@@ -19,6 +19,7 @@ import shutil
 
 import performance_tracker as pt
 import screener_engine as se
+import sheets_exporter as shx
 import social_engine as soc
 import supabase_sync as sb
 import telegram_bot as tb
@@ -209,6 +210,13 @@ def export_static_docs(screen_payload: dict, ledger_payload: dict, mb_tracker: d
         json.dump(charts_bundle, f, ensure_ascii=False)
     with open(os.path.join(DOCS_DATA_DIR, "social.json"), "w", encoding="utf-8") as f:
         json.dump(social_bundle, f, ensure_ascii=False)
+    shx.export_sheets_csvs(
+        screen_payload=screen_payload,
+        ledger_payload=ledger_payload,
+        mb_tracker=mb_tracker,
+        social_bundle=social_bundle,
+        out_dir=os.path.join(DOCS_DATA_DIR, "sheets"),
+    )
     return charts_bundle, social_bundle
 
 

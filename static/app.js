@@ -208,11 +208,26 @@
     if (val === null || val === undefined || isNaN(val)) return '$--';
     const n = Number(val);
     if (n === 0) return '$0';
-    if (n >= 1000) return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 0 });
-    if (n >= 1) return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-    if (n >= 0.01) return '$' + n.toFixed(4);
-    if (n >= 0.0001) return '$' + n.toFixed(6);
-    return '$' + n.toFixed(8);
+    if (n >= 1000) return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    if (n >= 1) return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).replace(/\.?0+$/, '');
+    if (n >= 0.01) return '$' + n.toFixed(5).replace(/0+$/, '').replace(/\.$/, '');
+    if (n >= 0.0001) return '$' + n.toFixed(7).replace(/0+$/, '').replace(/\.$/, '');
+    if (n >= 1e-8) return '$' + n.toFixed(10).replace(/0+$/, '').replace(/\.$/, '');
+    const s = n.toFixed(12).replace(/0+$/, '').replace(/\.$/, '');
+    return s === '0' ? ('$' + n.toExponential(2)) : ('$' + s);
+  }
+
+  function isRekuCoin(c) {
+    return Boolean(c && (c.in_reku || c.track === 'reku_overnight'));
+  }
+
+  function fmtNative(c, usdVal, idrVal) {
+    return isRekuCoin(c) ? fmtIdr(idrVal) : fmtUsd(usdVal);
+  }
+
+  function getDexChainSlug(chain) {
+    const ch = String(chain || 'sol').toLowerCase();
+    return { sol: 'solana', base: 'base', bsc: 'bsc', eth: 'ethereum', arbitrum: 'arbitrum', arb: 'arbitrum' }[ch] || 'solana';
   }
 
   function fmtCompactUsd(val) {
@@ -702,6 +717,13 @@
             : `<span class="up">${Number(c.holder_count || 0).toLocaleString('id-ID')} Holders</span> • Dev ${c.dev_hold_pct}%`)
         : `<span class="${c.float_pct >= 70 ? 'up' : 'dn'}">${c.float_pct || 100}%</span> • ${(Number(c.vol_mc_ratio || 0) * 100).toFixed(0)}%`;
 
+      const rekuPriceCell = isRekuCoin(c)
+        ? `<strong>${fmtIdr(c.price_idr)}</strong><div class="t-name">${fmtUsd(c.price_usd)}</div>`
+        : `<strong>${fmtUsd(c.price_usd)}</strong><div class="t-name">USD Native</div>`;
+      const rekuEntryCell = isRekuCoin(c)
+        ? `${fmtIdr(idr.entry_low)}<div class="t-name up">TP2: ${fmtIdr(idr.tp2)} (-${lv.risk_pct || '--'}%)</div>`
+        : `${fmtUsd(lv.entry_low)}<div class="t-name up">TP2: ${fmtUsd(lv.tp2)} (-${lv.risk_pct || '--'}%)</div>`;
+
       return `
         <tr class="${isAct ? 'active-row' : ''}" data-idx="${idx}">
           <td><button type="button" class="pin-btn ${isPin ? 'pinned' : ''}" data-pin="${escapeHtml(c.symbol)}" title="Pin Watchlist">${isPin ? '★' : '☆'}</button></td>
@@ -716,11 +738,11 @@
             </div>
           </td>
           <td><span class="cg-badge badge-purple">${escapeHtml(c.coin_type || 'Altcoin')}</span></td>
-          <td class="num"><strong>${fmtIdr(c.price_idr)}</strong><div class="t-name">${fmtUsd(c.price_usd)}</div></td>
+          <td class="num">${rekuPriceCell}</td>
           <td class="num"><span class="${c.chg_1h >= 0 ? 'up' : 'dn'}">${fmtChg(c.chg_1h)}</span><div class="t-name ${c.chg_24h >= 0 ? 'up' : 'dn'}">24H: ${fmtChg(c.chg_24h)}</div></td>
           <td class="num">${mcLiq}</td>
           <td class="num">${midCol}</td>
-          <td class="num">${fmtIdr(idr.entry_low)}<div class="t-name up">TP2: ${fmtIdr(idr.tp2)} (-${lv.risk_pct || '--'}%)</div></td>
+          <td class="num">${rekuEntryCell}</td>
           <td class="num"><span class="cg-badge badge-gold">${c.score}</span> <button type="button" class="cg-btn cg-btn-xs cg-btn-gold">Chart</button></td>
         </tr>
       `;
@@ -761,8 +783,13 @@
       : (coin.in_reku ? 'REKU PRIBADI' : 'GLOBAL CEX');
     document.getElementById('selTypeBadge').textContent = coin.coin_type || 'Altcoin / Ekosistem';
     document.getElementById('selPatternBadge').textContent = coin.levels?.pattern || 'ANALISA STRUKTUR';
-    document.getElementById('selPriceIdr').textContent = fmtIdr(coin.price_idr);
-    document.getElementById('selPriceUsd').textContent = `(${fmtUsd(coin.price_usd)})`;
+    if (isRekuCoin(coin)) {
+      document.getElementById('selPriceIdr').textContent = fmtIdr(coin.price_idr);
+      document.getElementById('selPriceUsd').textContent = `(${fmtUsd(coin.price_usd)})`;
+    } else {
+      document.getElementById('selPriceIdr').textContent = fmtUsd(coin.price_usd);
+      document.getElementById('selPriceUsd').textContent = '(Harga Asli USD)';
+    }
 
     const c1 = document.getElementById('selChg1h');
     c1.textContent = `1H: ${fmtChg(coin.chg_1h)}`;
@@ -776,12 +803,12 @@
     document.getElementById('catalystList').innerHTML = (coin.catalysts || []).map(x => `<li>${escapeHtml(x)}</li>`).join('');
 
     document.getElementById('tvExternalLink').href = coin.address
-      ? `https://dexscreener.com/${coin.chain === 'base' ? 'base' : 'solana'}/${coin.address}`
+      ? `https://dexscreener.com/${getDexChainSlug(coin.chain)}/${coin.address}`
       : `https://www.tradingview.com/chart/?symbol=BINANCE:${coin.symbol}USDT`;
     const dexA = document.getElementById('dexExternalLink');
     const gmgnA = document.getElementById('gmgnExternalLink');
     if (coin.address) {
-      dexA.href = `https://dexscreener.com/${coin.chain === 'base' ? 'base' : 'solana'}/${coin.address}`;
+      dexA.href = `https://dexscreener.com/${getDexChainSlug(coin.chain)}/${coin.address}`;
       dexA.classList.remove('hidden');
       gmgnA.href = `https://gmgn.ai/${coin.chain || 'sol'}/token/${coin.address}`;
       gmgnA.classList.remove('hidden');
@@ -796,26 +823,31 @@
   function renderLevelsAndCalc(coin, lv) {
     if (!lv || !lv.entry_low) return;
     const idr = lv.idr || {};
+    const useIdr = isRekuCoin(coin);
     document.getElementById('timingBanner').innerHTML = `⏱️ <strong>Kapan Entry:</strong> ${escapeHtml(lv.waktu_entry_wib || '--')}`;
     document.getElementById('beginnerGuide').innerHTML = `💡 <strong>Panduan Chart (${escapeHtml(coin.symbol)}):</strong> ${escapeHtml(lv.cara_baca_singkat || '--')}`;
 
-    document.getElementById('hudEntry').textContent = `${fmtIdr(idr.entry_low)}–${fmtIdr(idr.entry_high)}`;
-    document.getElementById('hudSl').textContent = `${fmtIdr(idr.sl)} (-${lv.risk_pct}%)`;
-    document.getElementById('hudTp2').textContent = `${fmtIdr(idr.tp2)} (1:${lv.rr2})`;
+    document.getElementById('hudEntry').textContent = useIdr
+      ? `${fmtIdr(idr.entry_low)}–${fmtIdr(idr.entry_high)}`
+      : `${fmtUsd(lv.entry_low)}–${fmtUsd(lv.entry_high)}`;
+    document.getElementById('hudSl').textContent = `${useIdr ? fmtIdr(idr.sl) : fmtUsd(lv.sl)} (-${lv.risk_pct}%)`;
+    document.getElementById('hudTp2').textContent = `${useIdr ? fmtIdr(idr.tp2) : fmtUsd(lv.tp2)} (1:${lv.rr2})`;
 
-    document.getElementById('tblEntryIdr').textContent = `${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}`;
-    document.getElementById('tblEntryUsd').textContent = `${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)}`;
-    document.getElementById('tblSlIdr').textContent = fmtIdr(idr.sl);
-    document.getElementById('tblSlUsd').textContent = fmtUsd(lv.sl);
+    document.getElementById('tblEntryIdr').textContent = useIdr
+      ? `${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}`
+      : `${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)}`;
+    document.getElementById('tblEntryUsd').textContent = useIdr ? `${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)}` : 'USD Native';
+    document.getElementById('tblSlIdr').textContent = useIdr ? fmtIdr(idr.sl) : fmtUsd(lv.sl);
+    document.getElementById('tblSlUsd').textContent = useIdr ? fmtUsd(lv.sl) : 'USD Native';
     document.getElementById('tblRiskSub').textContent = `Jarak Risiko: -${lv.risk_pct}%`;
-    document.getElementById('tblTp1Idr').textContent = fmtIdr(idr.tp1);
-    document.getElementById('tblTp1Usd').textContent = fmtUsd(lv.tp1);
+    document.getElementById('tblTp1Idr').textContent = useIdr ? fmtIdr(idr.tp1) : fmtUsd(lv.tp1);
+    document.getElementById('tblTp1Usd').textContent = useIdr ? fmtUsd(lv.tp1) : 'USD Native';
     document.getElementById('tblRr1').textContent = `R:R 1 : ${lv.rr1}`;
-    document.getElementById('tblTp2Idr').textContent = fmtIdr(idr.tp2);
-    document.getElementById('tblTp2Usd').textContent = fmtUsd(lv.tp2);
+    document.getElementById('tblTp2Idr').textContent = useIdr ? fmtIdr(idr.tp2) : fmtUsd(lv.tp2);
+    document.getElementById('tblTp2Usd').textContent = useIdr ? fmtUsd(lv.tp2) : 'USD Native';
     document.getElementById('tblRr2').textContent = `R:R 1 : ${lv.rr2}`;
-    document.getElementById('tblTp3Idr').textContent = fmtIdr(idr.tp3);
-    document.getElementById('tblTp3Usd').textContent = fmtUsd(lv.tp3);
+    document.getElementById('tblTp3Idr').textContent = useIdr ? fmtIdr(idr.tp3) : fmtUsd(lv.tp3);
+    document.getElementById('tblTp3Usd').textContent = useIdr ? fmtUsd(lv.tp3) : 'USD Native';
     document.getElementById('tblRr3').textContent = `R:R 1 : ${lv.rr3}`;
 
     updatePositionCalc();
@@ -2465,7 +2497,7 @@
           <div class="mb-progress-wrap num">
             <div style="display:flex;justify-content:space-between;font-size:11.5px;">
               <span>Entry (${t.enrolled_date}): <strong>${fmtUsd(t.entry_price_usd)}</strong></span>
-              <span>Sekarang: <strong>${fmtUsd(t.current_price_usd)}</strong> (${fmtIdr(t.current_price_idr)})</span>
+              <span>Sekarang: <strong>${fmtUsd(t.current_price_usd)}</strong>${t.in_reku ? ` (${fmtIdr(t.current_price_idr)})` : ''}</span>
             </div>
             <div class="mb-prog-track"><div class="mb-prog-fill" style="width:${progPct.toFixed(1)}%;background:${fillColor};"></div></div>
             <div class="mb-prog-labels">
@@ -2612,10 +2644,11 @@
       `${idx}. ${coin.symbol} (${coin.name}) — [${coin.coin_type || 'Altcoin'}] | Skor ${coin.score}/100`,
       `Jaringan: ${coin.network_label || (coin.chain === 'base' ? 'Base L2' : coin.chain === 'sol' ? 'Solana' : 'Spot CEX / REKU')}`,
     ];
+    const useIdr = isRekuCoin(coin);
     if (coin.address) lines.push(`Contract Address (CA): ${coin.address}`);
     lines.push(
-      `Harga Terkini: ${fmtUsd(coin.price_usd)} | ${fmtIdr(coin.price_idr)} (1H: ${fmtChg(coin.chg_1h)} | 24H: ${fmtChg(coin.chg_24h)})`,
-      `Market Cap: ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)}) | Vol 24J: ${fmtCompactUsd(coin.volume_24h)}`,
+      `Harga Terkini: ${useIdr ? `${fmtIdr(coin.price_idr)} (${fmtUsd(coin.price_usd)})` : fmtUsd(coin.price_usd)} (1H: ${fmtChg(coin.chg_1h)} | 24H: ${fmtChg(coin.chg_24h)})`,
+      `Market Cap: ${useIdr ? `${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)})` : fmtCompactUsd(coin.market_cap)} | Vol 24J: ${fmtCompactUsd(coin.volume_24h)}`,
       '',
       'A. Pantauan Narasi Sosial (Twitter/X & Reddit)',
       `- X (Twitter) (${ds.x24} post 24J): ${ds.xSummary}`,
@@ -2623,8 +2656,8 @@
       ...(ds.newsTitle ? [`- Berita Kripto: ${ds.newsTitle}`] : []),
       '',
       'C. Setup Eksekusi Trading',
-      `- Entry: ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)})`,
-      `- SL: ${fmtUsd(lv.sl)} (${fmtIdr(idr.sl)}) | TP1: ${fmtIdr(idr.tp1)} | TP2: ${fmtIdr(idr.tp2)} | TP3: ${fmtIdr(idr.tp3)}`
+      `- Entry: ${useIdr ? `${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}` : `${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)}`}`,
+      `- SL: ${useIdr ? fmtIdr(idr.sl) : fmtUsd(lv.sl)} | TP1: ${useIdr ? fmtIdr(idr.tp1) : fmtUsd(lv.tp1)} | TP2: ${useIdr ? fmtIdr(idr.tp2) : fmtUsd(lv.tp2)} | TP3: ${useIdr ? fmtIdr(idr.tp3) : fmtUsd(lv.tp3)}`
     );
     return lines.join('\n');
   }
@@ -2676,8 +2709,8 @@
             <div class="dc-meta-item"><strong>Jenis Koin:</strong> ${escapeHtml(coin.coin_type || 'Altcoin')}</div>
             <div class="dc-meta-item"><strong>Jaringan:</strong> ${escapeHtml(netLbl)}</div>
             ${coin.address ? `<div class="dc-ca-row"><strong>CA:</strong> <code>${escapeHtml(coin.address)}</code></div>` : ''}
-            <div class="dc-meta-item"><strong>Harga Live:</strong> ${fmtUsd(coin.price_usd)} | ${fmtIdr(coin.price_idr)}</div>
-            <div class="dc-meta-item"><strong>Market Cap:</strong> ${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)})</div>
+            <div class="dc-meta-item"><strong>Harga Live:</strong> ${isRekuCoin(coin) ? `${fmtIdr(coin.price_idr)} | ${fmtUsd(coin.price_usd)}` : fmtUsd(coin.price_usd)}</div>
+            <div class="dc-meta-item"><strong>Market Cap:</strong> ${isRekuCoin(coin) ? `${fmtCompactUsd(coin.market_cap)} (${fmtMcMiliarIdr(coin)})` : fmtCompactUsd(coin.market_cap)}</div>
             <div class="dc-meta-item"><strong>${coin.track === 'onchain_alpha' ? 'Likuiditas Pool' : 'Float'}:</strong> ${coin.track === 'onchain_alpha' ? fmtCompactUsd(coin.liquidity) : `${coin.float_pct || 100}%`}</div>
             <div class="dc-meta-item"><strong>Vol 24J / 1J:</strong> ${fmtCompactUsd(coin.volume_24h)} / ${vol1hTxt}</div>
           </div>
@@ -2704,9 +2737,9 @@
           <div class="dc-sec sec-setup num">
             <div class="dc-sec-title">C. Setup Eksekusi Trading</div>
             <ul class="dc-bullets">
-              <li><strong>Kapan Entry:</strong> ${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)} (${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)})</li>
-              <li><strong>Stop Loss (SL):</strong> <span class="dn">${fmtUsd(lv.sl)} (${fmtIdr(idr.sl)})</span> — Risiko: ~${lv.risk_pct || '--'}%</li>
-              <li><strong>TP1 / TP2 / TP3:</strong> <span class="up">${fmtIdr(idr.tp1)} (1:${lv.rr1}) • ${fmtIdr(idr.tp2)} (1:${lv.rr2}) • ${fmtIdr(idr.tp3)} (1:${lv.rr3})</span></li>
+              <li><strong>Kapan Entry:</strong> ${isRekuCoin(coin) ? `${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)} (${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)})` : `${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)}`}</li>
+              <li><strong>Stop Loss (SL):</strong> <span class="dn">${isRekuCoin(coin) ? `${fmtIdr(idr.sl)} (${fmtUsd(lv.sl)})` : fmtUsd(lv.sl)}</span> — Risiko: ~${lv.risk_pct || '--'}%</li>
+              <li><strong>TP1 / TP2 / TP3:</strong> <span class="up">${fmtNative(coin, lv.tp1, idr.tp1)} (1:${lv.rr1}) • ${fmtNative(coin, lv.tp2, idr.tp2)} (1:${lv.rr2}) • ${fmtNative(coin, lv.tp3, idr.tp3)} (1:${lv.rr3})</span></li>
             </ul>
           </div>
         </article>
@@ -2765,9 +2798,9 @@
           <td class="num">${escapeHtml(s.signal_time_wib)}</td>
           <td><strong>${escapeHtml(s.symbol)}</strong><div class="t-name">${s.track === 'onchain_alpha' ? `${String(s.chain || 'sol').toUpperCase()} On-Chain` : (s.in_reku ? 'REKU IDR' : 'Global CEX')}</div></td>
           <td><span class="cg-badge badge-purple">${escapeHtml(s.coin_type || (s.track === 'onchain_alpha' ? 'Memecoin On-Chain' : 'Altcoin'))}</span></td>
-          <td class="num">${fmtIdr(s.signal_price_idr)}<div class="t-name">${fmtUsd(s.signal_price_usd)}</div></td>
+          <td class="num">${isRekuCoin(s) ? `${fmtIdr(s.signal_price_idr)}<div class="t-name">${fmtUsd(s.signal_price_usd)}</div>` : fmtUsd(s.signal_price_usd)}</td>
           <td class="num">${escapeHtml(s.eval_target_wib)}<div>${statusBadge}</div></td>
-          <td class="num">${fmtIdr(s.eval_price_idr)}<div class="t-name">${fmtUsd(s.eval_price_usd)}</div></td>
+          <td class="num">${isRekuCoin(s) ? `${fmtIdr(s.eval_price_idr)}<div class="t-name">${fmtUsd(s.eval_price_usd)}</div>` : fmtUsd(s.eval_price_usd)}</td>
           <td class="num up">+${Number(s.peak_pnl_pct || 0).toFixed(2)}%</td>
           <td class="num"><span class="${rawPnl >= 0 ? 'up' : 'dn'}">Raw: ${fmtChg(rawPnl)}</span><div class="t-name ${discPnl >= 0 ? 'up' : 'dn'}">Disiplin: ${fmtChg(discPnl)}</div></td>
           <td><span class="cg-badge badge-gold">${escapeHtml(s.hit_status)}</span></td>
@@ -2950,7 +2983,7 @@
           <span class="cg-badge badge-purple">${escapeHtml(c.coin_type || 'Altcoin')}</span>
           <span class="cg-badge badge-gold">${c.track === 'reku_overnight' ? 'REKU' : c.track === 'onchain_alpha' ? 'ON-CHAIN' : 'MULTI'}</span>
         </div>
-        <div class="num">${fmtIdr(c.price_idr)} <span class="${c.chg_24h >= 0 ? 'up' : 'dn'}">(${fmtChg(c.chg_24h)})</span></div>
+        <div class="num">${fmtNative(c, c.price_usd, c.price_idr)} <span class="${c.chg_24h >= 0 ? 'up' : 'dn'}">(${fmtChg(c.chg_24h)})</span></div>
       </div>
     `).join('');
 
@@ -2977,12 +3010,13 @@
   function formatCoinWa(coin) {
     const lv = coin.levels || {};
     const idr = lv.idr || {};
+    const useIdr = isRekuCoin(coin);
     return [
       `*🚀 ${coin.symbol} (${coin.name})* [${coin.coin_type || 'Altcoin'}] — Skor ${coin.score}/100`,
-      `• Harga: *${fmtIdr(coin.price_idr)}* (${fmtUsd(coin.price_usd)}) | 1H: ${fmtChg(coin.chg_1h)} | 24H: ${fmtChg(coin.chg_24h)}`,
+      `• Harga: *${useIdr ? `${fmtIdr(coin.price_idr)}* (${fmtUsd(coin.price_usd)})` : `${fmtUsd(coin.price_usd)}*`} | 1H: ${fmtChg(coin.chg_1h)} | 24H: ${fmtChg(coin.chg_24h)}`,
       coin.address ? `• CA: \`${coin.address}\`` : `• Status: ${coin.in_reku ? 'REKU IDR' : 'Global CEX'} | Float: ${coin.float_pct || 100}%`,
-      `• Entry: ${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)} | SL: ${fmtIdr(idr.sl)} (-${lv.risk_pct}%)`,
-      `• TP1: ${fmtIdr(idr.tp1)} | TP2: ${fmtIdr(idr.tp2)} (1:${lv.rr2}) | TP3: ${fmtIdr(idr.tp3)}`,
+      `• Entry: ${useIdr ? `${fmtIdr(idr.entry_low)} – ${fmtIdr(idr.entry_high)}` : `${fmtUsd(lv.entry_low)} – ${fmtUsd(lv.entry_high)}`} | SL: ${useIdr ? fmtIdr(idr.sl) : fmtUsd(lv.sl)} (-${lv.risk_pct}%)`,
+      `• TP1: ${fmtNative(coin, lv.tp1, idr.tp1)} | TP2: ${fmtNative(coin, lv.tp2, idr.tp2)} (1:${lv.rr2}) | TP3: ${fmtNative(coin, lv.tp3, idr.tp3)}`,
     ].join('\n');
   }
 

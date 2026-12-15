@@ -16,7 +16,22 @@ import screener_engine as se
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_SITE_URL = "https://studikarangsambung.github.io/alphatoken/"
+SHEET_META_PATH = os.path.join(BASE_DIR, "data", "sheet_meta.json")
 MAX_TG_LEN = 3850
+
+
+def get_sheet_url() -> str:
+    try:
+        if os.path.exists(SHEET_META_PATH):
+            with open(SHEET_META_PATH, "r", encoding="utf-8") as f:
+                return str(json.load(f).get("url") or "").strip()
+    except Exception:
+        pass
+    return ""
+
+
+def is_reku_coin(coin: Dict[str, Any]) -> bool:
+    return bool(coin.get("in_reku")) or str(coin.get("track") or "") == "reku_overnight"
 
 
 def load_dotenv_if_present(env_path: Optional[str] = None) -> None:
@@ -65,7 +80,27 @@ def fmt_usd(val: Any) -> str:
         return f"${v:,.4f}".rstrip("0").rstrip(".")
     if v >= 0.01:
         return f"${v:.5f}".rstrip("0").rstrip(".")
-    return f"${v:.8f}".rstrip("0").rstrip(".")
+    if v >= 0.0001:
+        return f"${v:.7f}".rstrip("0").rstrip(".")
+    if v >= 1e-8:
+        return f"${v:.10f}".rstrip("0").rstrip(".")
+    out = f"${v:.12f}".rstrip("0").rstrip(".")
+    if out in {"$", "$0", "$0."}:
+        return f"${v:.2e}"
+    return out
+
+
+def fmt_native(
+    coin: Dict[str, Any],
+    usd_val: Any,
+    idr_val: Any = None,
+    usdt_idr: float = 18450.0,
+) -> str:
+    """Use IDR only for coins available on REKU; use native USD for all other coins."""
+    if is_reku_coin(coin):
+        val = idr_val if idr_val not in (None, "", 0) else se.safe_float(usd_val, 0.0) * usdt_idr
+        return fmt_idr(val)
+    return fmt_usd(usd_val)
 
 
 def fmt_idr(val: Any) -> str:
@@ -242,19 +277,29 @@ def format_coin_dossier_html(
     if addr:
         lines.append(f"• <b>CA:</b> <code>{_esc(addr)}</code>")
 
-    lines.append(
-        f"• <b>Harga Live:</b> {fmt_usd(p_usd)} | {fmt_idr(p_idr)} "
-        f"(1J: {ch1h:+.2f}% | 24J: {ch24:+.2f}%)"
-    )
-    if track == "onchain_alpha":
+    is_reku = is_reku_coin(coin)
+    if is_reku:
         lines.append(
-            f"• <b>Market Cap:</b> {fmt_compact_usd(mc)} ({fmt_mc_idr_miliar(mc, usdt_idr)}) "
+            f"• <b>Harga Live (REKU IDR):</b> {fmt_idr(p_idr)} | {fmt_usd(p_usd)} "
+            f"(1J: {ch1h:+.2f}% | 24J: {ch24:+.2f}%)"
+        )
+    else:
+        lines.append(
+            f"• <b>Harga Live (USD):</b> {fmt_usd(p_usd)} "
+            f"(1J: {ch1h:+.2f}% | 24J: {ch24:+.2f}%)"
+        )
+
+    if track == "onchain_alpha":
+        mc_str = f"{fmt_compact_usd(mc)} ({fmt_mc_idr_miliar(mc, usdt_idr)})" if is_reku else fmt_compact_usd(mc)
+        lines.append(
+            f"• <b>Market Cap:</b> {mc_str} "
             f"| <b>Likuiditas Pool:</b> {fmt_compact_usd(liq)}"
         )
     else:
         flt = se.safe_float(coin.get("float_pct"), 100.0)
+        mc_str = f"{fmt_compact_usd(mc)} ({fmt_mc_idr_miliar(mc, usdt_idr)})" if is_reku else fmt_compact_usd(mc)
         lines.append(
-            f"• <b>Market Cap:</b> {fmt_compact_usd(mc)} ({fmt_mc_idr_miliar(mc, usdt_idr)}) "
+            f"• <b>Market Cap:</b> {mc_str} "
             f"| <b>Float Beredar:</b> {flt:.1f}%"
         )
 
@@ -334,7 +379,7 @@ def format_coin_dossier_html(
             f"• <b>Pola Teknikal 1H:</b> {_esc(lv.get('pattern', '-'))} | Rasio Volume vs Rata-Rata: {se.safe_float(lv.get('vol_ratio'), 1):.2f}x.",
         ])
 
-    # C. Setup Eksekusi Trading
+    # C. Setup Eksekusi Trading (IDR khusus REKU, selain itu USD asli)
     el_idr = idr_lv.get("entry_low") or se.safe_float(lv.get("entry_low")) * usdt_idr
     eh_idr = idr_lv.get("entry_high") or se.safe_float(lv.get("entry_high")) * usdt_idr
     sl_idr = idr_lv.get("sl") or se.safe_float(lv.get("sl")) * usdt_idr
@@ -342,15 +387,28 @@ def format_coin_dossier_html(
     tp2_idr = idr_lv.get("tp2") or se.safe_float(lv.get("tp2")) * usdt_idr
     tp3_idr = idr_lv.get("tp3") or se.safe_float(lv.get("tp3")) * usdt_idr
 
+    if is_reku:
+        entry_txt = f"{fmt_idr(el_idr)} – {fmt_idr(eh_idr)} ({fmt_usd(lv.get('entry_low'))} – {fmt_usd(lv.get('entry_high'))})"
+        sl_txt = f"{fmt_idr(sl_idr)} ({fmt_usd(lv.get('sl'))})"
+        tp1_txt = f"{fmt_idr(tp1_idr)} ({fmt_usd(lv.get('tp1'))})"
+        tp2_txt = f"{fmt_idr(tp2_idr)} ({fmt_usd(lv.get('tp2'))})"
+        tp3_txt = f"{fmt_idr(tp3_idr)} ({fmt_usd(lv.get('tp3'))})"
+    else:
+        entry_txt = f"{fmt_usd(lv.get('entry_low'))} – {fmt_usd(lv.get('entry_high'))}"
+        sl_txt = fmt_usd(lv.get("sl"))
+        tp1_txt = fmt_usd(lv.get("tp1"))
+        tp2_txt = fmt_usd(lv.get("tp2"))
+        tp3_txt = fmt_usd(lv.get("tp3"))
+
     lines.extend([
         "",
         "<b>C. Setup Eksekusi Trading</b>",
-        f"• <b>Kapan Entry:</b> {fmt_usd(lv.get('entry_low'))} – {fmt_usd(lv.get('entry_high'))} ({fmt_idr(el_idr)} – {fmt_idr(eh_idr)})",
-        f"  <i>Waktu: {_esc(lv.get('waktu_entry_wib', '19:30–22:00 WIB'))}</i>",
-        f"• <b>Stop Loss (SL):</b> {fmt_usd(lv.get('sl'))} ({fmt_idr(sl_idr)}) — Risiko: ~{se.safe_float(lv.get('risk_pct'), 0):.1f}%",
-        f"• <b>TP 1 (40% posisi):</b> {fmt_usd(lv.get('tp1'))} ({fmt_idr(tp1_idr)}) | R:R = 1 : {se.safe_float(lv.get('rr1'), 1.6):.1f}",
-        f"• <b>TP 2 (40% posisi):</b> {fmt_usd(lv.get('tp2'))} ({fmt_idr(tp2_idr)}) | R:R = 1 : {se.safe_float(lv.get('rr2'), 3.2):.1f}",
-        f"• <b>TP 3 (20% moonbag):</b> {fmt_usd(lv.get('tp3'))} ({fmt_idr(tp3_idr)}) | R:R = 1 : {se.safe_float(lv.get('rr3'), 5.2):.1f}",
+        f"• <b>Kapan Entry:</b> {entry_txt}",
+        f"  <i>Waktu: {_esc(lv.get('waktu_entry_wib', '07:35–08:45 / 18:15–19:30 WIB'))}</i>",
+        f"• <b>Stop Loss (SL):</b> {sl_txt} — Risiko: ~{se.safe_float(lv.get('risk_pct'), 0):.1f}%",
+        f"• <b>TP 1 (40% posisi):</b> {tp1_txt} | R:R = 1 : {se.safe_float(lv.get('rr1'), 1.6):.1f}",
+        f"• <b>TP 2 (40% posisi):</b> {tp2_txt} | R:R = 1 : {se.safe_float(lv.get('rr2'), 3.2):.1f}",
+        f"• <b>TP 3 (20% moonbag):</b> {tp3_txt} | R:R = 1 : {se.safe_float(lv.get('rr3'), 5.2):.1f}",
     ])
     return "\n".join(lines)
 
@@ -417,16 +475,19 @@ def build_1500_telegram_report(
     for idx, c in enumerate(top_picks, start=1):
         lv = c.get("levels") or {}
         idr_lv = lv.get("idr") or {}
-        el = idr_lv.get("entry_low") or se.safe_float(lv.get("entry_low")) * usdt_idr
-        eh = idr_lv.get("entry_high") or se.safe_float(lv.get("entry_high")) * usdt_idr
-        tp1 = idr_lv.get("tp1") or se.safe_float(lv.get("tp1")) * usdt_idr
-        sl = idr_lv.get("sl") or se.safe_float(lv.get("sl")) * usdt_idr
+        el_s = fmt_native(c, lv.get("entry_low"), idr_lv.get("entry_low"), usdt_idr)
+        eh_s = fmt_native(c, lv.get("entry_high"), idr_lv.get("entry_high"), usdt_idr)
+        tp1_s = fmt_native(c, lv.get("tp1"), idr_lv.get("tp1"), usdt_idr)
+        sl_s = fmt_native(c, lv.get("sl"), idr_lv.get("sl"), usdt_idr)
         ch_tag = "REKU" if c.get("track") != "onchain_alpha" else str(c.get("chain") or "SOL").upper()
         exec_lines.append(
             f"{idx}. <b>{_esc(c.get('symbol'))}</b> [{ch_tag} · Grade {_esc(c.get('grade') or se.grade_from_score(int(c.get('score') or 0)))} {int(c.get('score') or 0)}] "
-            f"→ Entry {fmt_idr(el)}–{fmt_idr(eh)} | SL {fmt_idr(sl)} | TP1 {fmt_idr(tp1)}"
+            f"→ Entry {el_s}–{eh_s} | SL {sl_s} | TP1 {tp1_s}"
         )
     exec_block = "\n".join(exec_lines) if exec_lines else "• Belum ada sinyal memenuhi ambang skor."
+
+    sheet_url = get_sheet_url()
+    sheet_line = [f"📊 Google Sheets Auto-Rekap: {sheet_url}"] if sheet_url else []
 
     header = "\n".join([
         "🚀 <b>ALPHATOKEN — RINGKASAN EKSEKUTIF &amp; SCREENING KOIN</b>",
@@ -440,6 +501,7 @@ def build_1500_telegram_report(
         "🏆 <b>TOP 3 CONVICTION PICK SESI INI:</b>",
         exec_block,
         f"🌐 Dashboard &amp; Chart Interaktif: {site_url}",
+        *sheet_line,
     ])
 
     soc_map = social_bundle or {}
@@ -514,8 +576,8 @@ def build_0900_telegram_report(
         track_lbl = f"On-Chain {ch_u}" if s.get("track") == "onchain_alpha" else ("REKU IDR" if s.get("track") == "reku_overnight" else "Multibagger")
         pnl = se.safe_float(s.get("pnl_0900_pct"), 0.0)
         peak = se.safe_float(s.get("peak_pnl_pct"), 0.0)
-        ref_p = se.safe_float(s.get("signal_price_usd"), 0.0)
-        eval_p = se.safe_float(s.get("eval_price_usd"), ref_p)
+        ref_s = fmt_native(s, s.get("signal_price_usd"), s.get("signal_price_idr"))
+        eval_s = fmt_native(s, s.get("eval_price_usd") or s.get("signal_price_usd"), s.get("eval_price_idr"))
         hit = _esc(s.get("hit_status", "-"))
         verdict = _esc(s.get("verdict", "-"))
         reason = _esc(s.get("verdict_reason", ""))
@@ -523,7 +585,7 @@ def build_0900_telegram_report(
 
         row_lines.append(
             f"\n{idx}. <b>{sym}</b> [{ctype}] • {track_lbl} ({cohort})\n"
-            f"• Harga Sinyal: {fmt_usd(ref_p)} → Audit: {fmt_usd(eval_p)} (<b>{pnl:+.2f}%</b> | Peak: <b>{peak:+.2f}%</b>)\n"
+            f"• Harga Sinyal: {ref_s} → Audit: {eval_s} (<b>{pnl:+.2f}%</b> | Peak: <b>{peak:+.2f}%</b>)\n"
             f"• Status: {hit} | Keputusan: <b>{verdict}</b> — <i>{reason}</i>"
         )
 
@@ -545,14 +607,14 @@ def build_0900_telegram_report(
             for idx, c in enumerate(morning_pool, start=1):
                 lv = c.get("levels") or {}
                 idr_lv = lv.get("idr") or {}
-                el = idr_lv.get("entry_low") or se.safe_float(lv.get("entry_low")) * usdt_idr
-                eh = idr_lv.get("entry_high") or se.safe_float(lv.get("entry_high")) * usdt_idr
-                tp1 = idr_lv.get("tp1") or se.safe_float(lv.get("tp1")) * usdt_idr
-                sl = idr_lv.get("sl") or se.safe_float(lv.get("sl")) * usdt_idr
+                el_s = fmt_native(c, lv.get("entry_low"), idr_lv.get("entry_low"), usdt_idr)
+                eh_s = fmt_native(c, lv.get("entry_high"), idr_lv.get("entry_high"), usdt_idr)
+                tp1_s = fmt_native(c, lv.get("tp1"), idr_lv.get("tp1"), usdt_idr)
+                sl_s = fmt_native(c, lv.get("sl"), idr_lv.get("sl"), usdt_idr)
                 ch_tag = "REKU" if c.get("track") != "onchain_alpha" else str(c.get("chain") or "SOL").upper()
                 m_lines.append(
                     f"{idx}. <b>{_esc(c.get('symbol'))}</b> [{ch_tag} · Grade {_esc(c.get('grade') or '-')} {int(c.get('score') or 0)}] "
-                    f"→ Entry {fmt_idr(el)}–{fmt_idr(eh)} | SL {fmt_idr(sl)} | TP1 {fmt_idr(tp1)}"
+                    f"→ Entry {el_s}–{eh_s} | SL {sl_s} | TP1 {tp1_s}"
                 )
             blocks.append("\n".join(m_lines))
 
