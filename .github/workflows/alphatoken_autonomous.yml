@@ -21,6 +21,10 @@ on:
         type: boolean
         required: false
         default: false
+      notify_type:
+        description: "Jenis notifikasi Telegram (auto / evaluate / screen / weekly / both)"
+        required: false
+        default: "auto"
 
 permissions:
   contents: write
@@ -48,13 +52,13 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           if [ "${{ github.event.schedule }}" = "33 0 * * *" ]; then
-            python run_cloud_job.py --mode all --notify-telegram --notify-type evaluate
+            python run_cloud_job.py --mode all --notify-telegram --notify-type evaluate --from-schedule
           elif [ "${{ github.event.schedule }}" = "13 11 * * *" ]; then
-            python run_cloud_job.py --mode screen --notify-telegram --notify-type screen
+            python run_cloud_job.py --mode screen --notify-telegram --notify-type screen --from-schedule
           elif [ "${{ github.event.schedule }}" = "3 13 * * 0" ]; then
-            python run_cloud_job.py --mode evaluate --notify-telegram --notify-type weekly
+            python run_cloud_job.py --mode evaluate --notify-telegram --notify-type weekly --from-schedule
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.notify_telegram }}" = "true" ]; then
-            python run_cloud_job.py --mode "${{ inputs.mode }}" --notify-telegram
+            python run_cloud_job.py --mode "${{ inputs.mode }}" --notify-telegram --notify-type "${{ inputs.notify_type || 'auto' }}"
           else
             python run_cloud_job.py --mode "${{ inputs.mode || 'screen' }}"
           fi
@@ -63,5 +67,5 @@ jobs:
         run: |
           git config user.name "alphatoken-bot"
           git config user.email "alphatoken-bot@users.noreply.github.com"
-          git add data/signal_ledger.json data/screening_web_latest.json data/multibagger_tracker.json docs
+          git add data/signal_ledger.json data/screening_web_latest.json data/multibagger_tracker.json data/telegram_dispatch_log.json docs
           git diff --cached --quiet || (git commit -m "chore(alphatoken): auto screen & 09:00 eval $(date -u +%FT%TZ)" && git pull --rebase && git push)

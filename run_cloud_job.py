@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+from datetime import datetime
 import json
 import os
 import re
 import shutil
+from typing import Any, Dict
 
 import performance_tracker as pt
 import screener_engine as se
@@ -31,6 +33,40 @@ DOCS_DIR = os.path.join(BASE_DIR, "docs")
 DOCS_DATA_DIR = os.path.join(DOCS_DIR, "data")
 SCREEN_PATH = os.path.join(DATA_DIR, "screening_web_latest.json")
 LEGACY_SCREEN_PATH = os.path.join(os.path.dirname(BASE_DIR), "reports", "screening_web_latest.json")
+DISPATCH_LOG_PATH = os.path.join(DATA_DIR, "telegram_dispatch_log.json")
+
+
+def _load_dispatch_log() -> Dict[str, Any]:
+    if os.path.exists(DISPATCH_LOG_PATH):
+        try:
+            with open(DISPATCH_LOG_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict) and isinstance(data.get("sent"), dict):
+                    return data
+        except Exception:
+            pass
+    return {"sent": {}}
+
+
+def _save_dispatch_log(log: Dict[str, Any]) -> None:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    sent = log.get("sent") or {}
+    if len(sent) > 90:
+        keys = sorted(sent.keys())[-90:]
+        sent = {k: sent[k] for k in keys}
+    with open(DISPATCH_LOG_PATH, "w", encoding="utf-8") as f:
+        json.dump({"sent": sent}, f, indent=2, ensure_ascii=False)
+
+
+def _is_stale_schedule_window(nt: str, now_wib: datetime) -> bool:
+    """Return True if a delayed GitHub schedule trigger fired outside its valid WIB window."""
+    if nt == "evaluate":
+        return not (6 <= now_wib.hour <= 11)
+    if nt == "screen":
+        return not (16 <= now_wib.hour <= 22)
+    if nt == "weekly":
+        return not (now_wib.weekday() == 6 and 18 <= now_wib.hour <= 23)
+    return False
 
 
 def _safe_sym_slug(symbol: str) -> str:
@@ -230,10 +266,17 @@ def main() -> None:
         default="auto",
         help="Jenis broadcast Telegram (default auto berdasarkan mode)",
     )
+    parser.add_argument(
+        "--from-schedule",
+        action="store_true",
+        help="Tandai run berasal dari GitHub schedule cron",
+    )
     args = parser.parse_args()
 
     tb.load_dotenv_if_present()
     os.makedirs(DATA_DIR, exist_ok=True)
+    if not os.path.exists(DISPATCH_LOG_PATH):
+        _save_dispatch_log({"sent": {}})
     if not os.path.exists(SCREEN_PATH) and os.path.exists(LEGACY_SCREEN_PATH):
         shutil.copy2(LEGACY_SCREEN_PATH, SCREEN_PATH)
 
@@ -270,18 +313,46 @@ def main() -> None:
             else:
                 nt = "screen" if se.now_wib().hour >= 12 else "evaluate"
 
+        now_wib = se.now_wib()
+        today_str = now_wib.strftime("%Y-%m-%d")
+        slot_key = f"{today_str}:{nt}"
+        dlog = _load_dispatch_log()
+
+        if args.from_schedule:
+            if slot_key in dlog.get("sent", {}):
+                print(
+                    f"[telegram] Skipped duplicate scheduled slot {slot_key} "
+                    f"(already sent at {dlog['sent'][slot_key]})"
+                )
+                return
+            if _is_stale_schedule_window(nt, now_wib):
+                print(
+                    f"[telegram] Skipped stale delayed GitHub schedule "
+                    f"({nt} fired at {now_wib.strftime('%Y-%m-%d %H:%M WIB')})"
+                )
+                return
+
         if nt in {"screen", "both"}:
             msgs = tb.build_1500_telegram_report(screen_payload, social_bundle, mb_tracker=mb_tracker)
             res = tb.send_html_messages(msgs)
             print(f"[telegram] 15:00 Screening broadcast: {res}")
+            if res.get("ok"):
+                dlog.setdefault("sent", {})[f"{today_str}:screen"] = now_wib.strftime("%Y-%m-%d %H:%M:%S WIB")
+                _save_dispatch_log(dlog)
         if nt in {"evaluate", "both"}:
             msgs = tb.build_0900_telegram_report(ledger_payload, mb_tracker=mb_tracker, screen_payload=screen_payload)
             res = tb.send_html_messages(msgs)
             print(f"[telegram] Morning 07:35 WIB Evaluation & Watchlist broadcast: {res}")
+            if res.get("ok"):
+                dlog.setdefault("sent", {})[f"{today_str}:evaluate"] = now_wib.strftime("%Y-%m-%d %H:%M:%S WIB")
+                _save_dispatch_log(dlog)
         if nt == "weekly":
             msgs = tb.build_weekly_telegram_report(ledger_payload, mb_tracker=mb_tracker, screen_payload=screen_payload)
             res = tb.send_html_messages(msgs)
             print(f"[telegram] Weekly Recap broadcast: {res}")
+            if res.get("ok"):
+                dlog.setdefault("sent", {})[f"{today_str}:weekly"] = now_wib.strftime("%Y-%m-%d %H:%M:%S WIB")
+                _save_dispatch_log(dlog)
 
 
 if __name__ == "__main__":
