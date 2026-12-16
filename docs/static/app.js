@@ -5,7 +5,7 @@
   const TRACK_DESC = {
     onchain_alpha: 'Token On-Chain Multi-Chain (Solana, Base, BSC, ETH, Arbitrum) lolos Audit Forensik & Anti-Spoof.',
     multibagger_blueprint: 'Mid-Cap Cetak Biru "Next HYPE": Float >= 68% + Volume Velocity tinggi untuk target 10x–30x.',
-    pins: 'Koin favorit yang Anda sematkan (⭐) dari seluruh pasar REKU, On-Chain, dan Multibagger.',
+    pins: 'Koin favorit yang Anda sematkan dari seluruh pasar REKU, On-Chain, dan Multibagger.',
   };
 
   const IS_STATIC_CLOUD = window.location.protocol === 'file:' || window.location.hostname.endsWith('github.io');
@@ -15,12 +15,13 @@
   const WATCHLIST_PINS_KEY = 'alphatoken_pins_v1';
   const CUSTOM_MB_KEY = 'alphatoken_custom_mb_v1';
   const THEME_KEY = 'alphatoken_theme_v1';
+  const FLOW_HIDDEN_KEY = 'alphatoken_flow_hidden_v1';
 
   let screenData = null;
   let ledgerData = null;
   let mbTrackerData = null;
 
-  let activeWorkspace = 'terminal'; // 'terminal' | 'reku' | 'multibagger' | 'dossier' | 'evalbuzz'
+  let activeWorkspace = 'terminal'; // 'terminal' | 'macro' | 'reku' | 'multibagger' | 'dossier' | 'evalbuzz' | 'flow'
   let activeTrack = 'onchain_alpha'; // 'onchain_alpha' | 'multibagger_blueprint' | 'pins'
   let activeCoinTypeFilter = 'all';
   let activeDossierTrack = 'onchain_alpha';
@@ -116,12 +117,12 @@
     }, durationMs);
   }
 
-  // ---- THEME (SOFT SLATE DARK / WARM PAPER LIGHT) ----
+  // ---- THEME (CARBON DARK / WARM PAPER LIGHT) ----
   function getThemeColors() {
     const isLight = document.documentElement.dataset.theme === 'light';
     return isLight
-      ? { bg: '#ffffff', text: '#64748b', grid: 'rgba(148,163,184,0.18)', border: '#dce3ec', up: '#0d9468', dn: '#dc3545', gold: '#ca8a04' }
-      : { bg: '#11161f', text: '#94a3b8', grid: 'rgba(44,55,72,0.45)', border: '#2c3748', up: '#22c58b', dn: '#ef6475', gold: '#eab308' };
+      ? { bg: '#ffffff', text: '#6b7280', grid: 'rgba(203,198,184,0.35)', border: '#dfdcd3', up: '#147a54', dn: '#c43643', gold: '#a67412' }
+      : { bg: '#0c0d10', text: '#858c9b', grid: 'rgba(37,41,50,0.65)', border: '#252932', up: '#26a675', dn: '#d95360', gold: '#d4a038' };
   }
 
   function applyChartTheme() {
@@ -176,22 +177,27 @@
     scheduleMacroSvgOverlay();
   }
 
+  function setBtnLabel(btn, txt) {
+    if (!btn) return;
+    const lbl = btn.querySelector('.btn-lbl');
+    if (lbl) lbl.textContent = txt;
+    else btn.textContent = txt;
+  }
+
   function initTheme() {
     const saved = localStorage.getItem(THEME_KEY) || 'dark';
     document.documentElement.dataset.theme = saved;
-    const btn = document.getElementById('themeToggleBtn');
-    if (btn) btn.textContent = saved === 'light' ? '🌙' : '☀️';
+    setBtnLabel(document.getElementById('themeToggleBtn'), saved === 'light' ? 'Gelap' : 'Terang');
   }
 
   function toggleTheme() {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
     localStorage.setItem(THEME_KEY, next);
-    const btn = document.getElementById('themeToggleBtn');
-    if (btn) btn.textContent = next === 'light' ? '🌙' : '☀️';
+    setBtnLabel(document.getElementById('themeToggleBtn'), next === 'light' ? 'Gelap' : 'Terang');
     applyChartTheme();
     if (activeSocialData) renderBuzzChart();
-    showToast(next === 'light' ? 'Mode Terang (Warm Paper) aktif' : 'Mode Gelap (Soft Slate) aktif', 'ok', 2000);
+    showToast(next === 'light' ? 'Mode Terang (Warm Paper) aktif' : 'Mode Gelap (Carbon Desk) aktif', 'ok', 2000);
   }
 
   // ---- FORMATTERS ----
@@ -505,11 +511,40 @@
     };
   }
 
+  function updateFlowStrip() {
+    const reg = screenData?.market_regime || {};
+    const m1 = document.getElementById('flowMeta1');
+    const m2 = document.getElementById('flowMeta2');
+    const m4 = document.getElementById('flowMeta4');
+    const m5 = document.getElementById('flowMeta5');
+    if (m1 && screenData) {
+      m1.textContent = `${reg.status || 'ACTIVE'} · F&G ${reg.fear_greed_value ?? '-'}`;
+    }
+    if (m2 && screenData) {
+      const rk = (screenData.reku_overnight || []).length;
+      const oc = (screenData.onchain_alpha || []).length;
+      const mb = (screenData.multibagger_blueprint || []).length;
+      m2.textContent = `${rk} REKU · ${oc} On-Chain · ${mb} MB`;
+    }
+    if (m4 && mbTrackerData) {
+      const sm = mbTrackerData.summary || {};
+      m4.textContent = `${sm.active ?? 0} aktif · ${sm.hit_tp1_plus ?? 0} TP1+`;
+    }
+    if (m5 && ledgerData) {
+      const sum = ledgerData.summary || {};
+      m5.textContent = `WR ${sum.win_rate_pct ?? '--'}% · ${sum.total_signals ?? 0} sinyal`;
+    }
+  }
+
   // ---- WORKSPACE SWITCHING ----
   function switchWorkspace(viewName) {
     activeWorkspace = viewName;
     document.querySelectorAll('.nav-pill[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
     document.querySelectorAll('.workspace-pane').forEach(p => p.classList.toggle('hidden', p.id !== `view-${viewName}`));
+    const flowTarget = viewName === 'macro' ? 'terminal' : viewName;
+    document.querySelectorAll('.flow-step[data-flow-view]').forEach(s => {
+      s.classList.toggle('is-current', s.dataset.flowView === flowTarget);
+    });
     if (viewName === 'terminal') {
       setTimeout(resizeCharts, 40);
     } else if (viewName === 'macro') {
@@ -560,7 +595,7 @@
   async function loadScreening(force = false) {
     const btn = document.getElementById('refreshBtn');
     btn.disabled = true;
-    btn.textContent = '⏳...';
+    setBtnLabel(btn, 'Memuat...');
     try {
       if (IS_STATIC_CLOUD && force) {
         staticChartsBundle = null;
@@ -606,7 +641,7 @@
       showToast(`Gagal memuat screening: ${err.message}`, 'err');
     } finally {
       btn.disabled = false;
-      btn.textContent = '🔄 Scan';
+      setBtnLabel(btn, 'Refresh');
     }
   }
 
@@ -676,8 +711,21 @@
 
   // ---- PULSE & TERMINAL SCREENER ----
   function renderPulse(data) {
-    document.getElementById('lastUpdated').textContent = `Update: ${data.generated_at_wib} • 09:00/15:00/19:30`;
+    document.getElementById('lastUpdated').textContent = `Update: ${data.generated_at_wib} · 07:30 / 18:15 / 23:45 WIB`;
     document.getElementById('usdtRatePill').textContent = `Kurs USDT: ${fmtIdr(data.usdt_idr)}`;
+
+    const reg = data.market_regime || {};
+    const regEl = document.getElementById('pulseRegime');
+    const regSub = document.getElementById('pulseRegimeSub');
+    if (regEl) {
+      const st = String(reg.status || 'NORMAL').toUpperCase();
+      regEl.textContent = `${reg.label || st} (F&G ${reg.fear_greed_value ?? '-'})`;
+      regEl.className = `k-val num ${st === 'RISK_OFF' ? 'dn' : st === 'RISK_ON' ? 'up' : ''}`;
+    }
+    if (regSub) {
+      regSub.textContent = reg.sizing_guidance || reg.fear_greed_label || 'Mode Normal';
+    }
+
     const pulse = data.market_pulse || {};
     ['BTC', 'ETH', 'SOL'].forEach(sym => {
       const p = pulse[sym];
@@ -686,6 +734,7 @@
       document.getElementById(`pulse${sym}Sub`).innerHTML =
         `${fmtUsd(p.price_usd)} • 1H <span class="${p.chg_1h >= 0 ? 'up' : 'dn'}">${fmtChg(p.chg_1h)}</span> • 24H <span class="${p.chg_24h >= 0 ? 'up' : 'dn'}">${fmtChg(p.chg_24h)}</span>`;
     });
+    updateFlowStrip();
   }
 
   function renderScreenerTable() {
@@ -698,7 +747,7 @@
     const list = getTerminalCoins().filter(c => matchesCoinTypeFilter(c.coin_type, activeCoinTypeFilter));
     const tbody = document.getElementById('screenerTableBody');
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Belum ada koin di jalur &amp; filter jenis ini (REKU tersedia di tab 🇮🇩 REKU Pribadi).</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Belum ada koin di jalur &amp; filter jenis ini (REKU tersedia di tab REKU Pribadi).</td></tr>';
       return;
     }
 
@@ -707,7 +756,7 @@
       const isPin = pins.has(String(c.symbol || '').toUpperCase());
       const lv = c.levels || {};
       const idr = lv.idr || {};
-      const pat = lv.pattern_code === 'BREAKOUT' ? '🚀 BREAKOUT' : lv.pattern_code === 'GOLDEN_POCKET' ? '🎯 GOLDEN' : '🧱 BASING';
+      const pat = lv.pattern_code === 'BREAKOUT' ? 'BREAKOUT' : lv.pattern_code === 'GOLDEN_POCKET' ? 'GOLDEN' : 'BASING';
       const mcLiq = c.track === 'onchain_alpha'
         ? `${fmtCompactUsd(c.market_cap)} / ${fmtCompactUsd(c.liquidity)}`
         : `${fmtCompactUsd(c.market_cap)} / ${fmtCompactUsd(c.volume_24h)}`;
@@ -2431,6 +2480,7 @@
     pkEl.textContent = fmtChg(avgPeak);
     pkEl.className = `lk-v ${avgPeak >= 0 ? 'up' : 'dn'}`;
     document.getElementById('mbUpdatedText').textContent = `Update harian: ${mbTrackerData.updated_at_wib || '--'}`;
+    updateFlowStrip();
 
     let items = mbTrackerData.tracked || [];
     if (activeMbFilter === 'ACTIVE') items = items.filter(t => t.target_status === 'ACTIVE');
@@ -2753,7 +2803,7 @@
     grid.querySelectorAll('.btn-dos-copy').forEach(b => b.addEventListener('click', () => {
       const idx = Number(b.dataset.didx);
       const c = list[idx];
-      if (c) copyText(formatCoinDossierText(c, idx + 1, getSocialForDossier(c)), b, '📋 Salin');
+      if (c) copyText(formatCoinDossierText(c, idx + 1, getSocialForDossier(c)), b, 'Salin');
     }));
   }
 
@@ -2779,6 +2829,7 @@
     discIdrEl.className = `lk-v ${discIdr >= 0 ? 'up' : 'dn'}`;
 
     document.getElementById('lkBest').textContent = sum.best_pick ? `${sum.best_pick.symbol} (+${sum.best_pick.peak_pnl_pct}%)` : '--';
+    updateFlowStrip();
 
     const filtered = activeLedgerFilter === 'all' ? signals : signals.filter(s => s.eval_status === activeLedgerFilter);
     const tbody = document.getElementById('ledgerTableBody');
@@ -3024,7 +3075,7 @@
     try {
       await navigator.clipboard.writeText(text);
       if (btn) {
-        btn.textContent = '✅ Disalin';
+        btn.textContent = 'Disalin';
         setTimeout(() => { btn.textContent = orig; }, 1800);
       }
       showToast('Teks berhasil disalin ke clipboard', 'ok', 2000);
@@ -3038,6 +3089,23 @@
   updatePinBadge();
 
   document.querySelectorAll('.nav-pill[data-view]').forEach(b => b.addEventListener('click', () => switchWorkspace(b.dataset.view)));
+  document.querySelectorAll('.flow-step[data-flow-view]').forEach(b => b.addEventListener('click', () => switchWorkspace(b.dataset.flowView)));
+  document.querySelectorAll('.flow-jump-btn[data-jump-view]').forEach(b => b.addEventListener('click', () => switchWorkspace(b.dataset.jumpView)));
+  document.getElementById('openFullFlowBtn')?.addEventListener('click', () => switchWorkspace('flow'));
+
+  const flowBarEl = document.getElementById('alphaFlowBar');
+  const toggleFlowBtn = document.getElementById('toggleFlowBarBtn');
+  if (flowBarEl && toggleFlowBtn) {
+    if (localStorage.getItem(FLOW_HIDDEN_KEY) === '1') {
+      flowBarEl.classList.add('flow-collapsed');
+      toggleFlowBtn.textContent = 'Tampilkan Alur';
+    }
+    toggleFlowBtn.addEventListener('click', () => {
+      const collapsed = flowBarEl.classList.toggle('flow-collapsed');
+      localStorage.setItem(FLOW_HIDDEN_KEY, collapsed ? '1' : '0');
+      toggleFlowBtn.textContent = collapsed ? 'Tampilkan Alur' : 'Sembunyikan';
+    });
+  }
   document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
   document.getElementById('openSearchModalBtn').addEventListener('click', () => openQuickSearch('all'));
   document.getElementById('quickPinsBtn').addEventListener('click', () => openQuickSearch('pins'));
@@ -3291,35 +3359,35 @@
     if (activeCoin?.address) copyText(activeCoin.address, e.target, 'Salin');
   });
   document.getElementById('copyCoinWaBtn').addEventListener('click', e => {
-    if (activeCoin) copyText(formatCoinWa(activeCoin), e.target, '📋 WA');
+    if (activeCoin) copyText(formatCoinWa(activeCoin), e.target, 'Salin WA');
   });
   document.getElementById('copyAllWaBtn')?.addEventListener('click', e => {
     if (!screenData) return;
     const msg = `*🇮🇩 REKU PRIBADI — ALPHATOKEN (${screenData.generated_at_wib})*\n\n` +
       (screenData.reku_overnight || []).slice(0, 5).map(formatCoinWa).join('\n\n');
-    copyText(msg, e.target, '📲 Salin WA REKU');
+    copyText(msg, e.target, 'Salin WA REKU');
   });
 
   document.getElementById('sendTelegramBtn')?.addEventListener('click', async ev => {
     const btn = ev.currentTarget;
     if (IS_STATIC_CLOUD) {
-      showToast('Bot Telegram aktif otomatis di Cloud pukul 09:00 & 15:00 WIB. Membuka GitHub Actions untuk trigger manual...', 'info', 4500);
+      showToast('Bot Telegram aktif otomatis pukul 07:30, 18:15 & Minggu 20:00 WIB. Membuka GitHub Actions...', 'info', 4500);
       window.open(ACTIONS_WORKFLOW_URL, '_blank', 'noopener');
       return;
     }
-    const orig = btn.textContent;
-    btn.disabled = true; btn.textContent = '⏳';
+    setBtnLabel(btn, 'Mengirim...');
+    btn.disabled = true;
     try {
       const resp = await fetch('/api/telegram/send', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'screen' })
       });
       const json = await resp.json();
-      if (json.ok) showToast(`✈️ Terkirim ke Telegram (${json.sent} pesan)`, 'ok');
+      if (json.ok) showToast(`Terkirim ke Telegram (${json.sent} pesan)`, 'ok');
       else showToast(`Gagal kirim Telegram: ${json.error || 'Error'}`, 'err');
     } catch (err) {
       showToast(`Error Telegram: ${err.message}`, 'err');
     } finally {
-      btn.disabled = false; btn.textContent = orig;
+      btn.disabled = false; setBtnLabel(btn, 'Telegram');
     }
   });
 
@@ -3385,7 +3453,7 @@
     } catch (err) {
       showToast(err.message, 'err');
     } finally {
-      btn.disabled = false; btn.textContent = '➕ Track';
+      btn.disabled = false; btn.textContent = '+ Track';
     }
   });
 
@@ -3472,11 +3540,11 @@
       }
       await selectCoin(coin);
       inp.value = '';
-      showToast(`🔬 Audit ${coin.symbol} selesai!`, 'ok');
+      showToast(`Audit ${coin.symbol} selesai`, 'ok');
     } catch (err) {
       showToast(err.message, 'err');
     } finally {
-      btn.disabled = false; btn.textContent = '🔬 Audit Live';
+      btn.disabled = false; btn.textContent = 'Audit Live';
     }
   });
 
