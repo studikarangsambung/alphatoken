@@ -1,14 +1,14 @@
 Metrik,Nilai,Keterangan
-Update Terakhir (WIB),2026-12-17 03:15:42 WIB,Sinkronisasi Otomatis Cloud 24/7
+Update Terakhir (WIB),2026-12-17 06:16:00 WIB,Sinkronisasi Otomatis Cloud 24/7
 Rezim Makro Saat Ini,RISK-OFF / DEFENSIF,Status: RISK_OFF
 Fear & Greed Index,6 (Extreme Fear),25%–35% (Defensif · Wajib Limit Buy Zona Diskon)
-Kurs USDT / IDR,Rp 18.478,Live REKU FX (IDR hanya untuk koin REKU)
-BTC Live,"$43,730.00",24H: -3.47%
-ETH Live,"$1,351.10",24H: -3.84%
-SOL Live,$53.87,24H: -3.88%
-Win Rate Sinyal 24J,41.7%,Total Sinyal: 108
-Rata-Rata PnL Disiplin (TP/SL),-1.68%,Raw PnL: -3.76%
-Multibagger Aktif / Hit TP1+,36 Aktif / 19 Hit TP1+,Hit SL: 37 | Total: 79
-Rata-Rata Peak Tracker Bersih,+28.49%,Rata2 Live: -10.96%
+Kurs USDT / IDR,Rp 18.472,Live REKU FX (IDR hanya untuk koin REKU)
+BTC Live,"$43,906.00",24H: -1.96%
+ETH Live,"$1,354.27",24H: -2.92%
+SOL Live,$54.31,24H: -2.14%
+Win Rate Sinyal 24J,39.3%,Total Sinyal: 112
+Rata-Rata PnL Disiplin (TP/SL),-1.88%,Raw PnL: -4.24%
+Multibagger Aktif / Hit TP1+,37 Aktif / 19 Hit TP1+,Hit SL: 37 | Total: 80
+Rata-Rata Peak Tracker Bersih,+28.18%,Rata2 Live: -11.27%
 Jadwal Auto-Update WIB,"07:33, 18:13, 23:43 WIB + Minggu 20:03 WIB",GitHub Actions Off-Peak Cron
 Dashboard Web AlphaToken,https://studikarangsambung.github.io/alphatoken/,https://docs.google.com/spreadsheets/d/1_IYbxQb1FK2j0q7erFy8FzAZrgIKH6S82KEmLnk3tLQ/edit
