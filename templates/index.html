@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css?v=13">
+  <link rel="stylesheet" href="/static/styles.css?v=14">
   <script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -21,7 +21,6 @@
         <span class="cg-logo-icon">α</span>
         <div>
           <span class="cg-logo-text">AlphaToken</span>
-          <span class="cg-tag-gold" id="runtimeModeBadge">CLOUD 24/7</span>
         </div>
       </div>
       <nav class="cg-nav-links" role="tablist">
@@ -31,7 +30,6 @@
         <button type="button" class="nav-pill" data-view="multibagger" role="tab">Tracker <span class="nav-cnt" id="cntMbTab">0</span></button>
         <button type="button" class="nav-pill" data-view="dossier" role="tab">Dossier A/B/C</button>
         <button type="button" class="nav-pill" data-view="evalbuzz" role="tab">Evaluasi &amp; Buzz</button>
-        <button type="button" class="nav-pill" data-view="flow" role="tab">Alur Sistem</button>
       </nav>
     </div>
 
@@ -52,11 +50,6 @@
       <button id="themeToggleBtn" class="cg-btn cg-btn-ghost" type="button" title="Ganti Mode Gelap / Terang">
         <span class="btn-lbl">Terang</span>
       </button>
-      <button id="sendTelegramBtn" class="cg-btn cg-btn-ghost" type="button" title="Trigger Bot Telegram via GitHub Actions">
-        <svg class="ico" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-        <span class="btn-lbl">Telegram</span>
-      </button>
-      <button id="cloudInfoBtn" class="cg-btn cg-btn-ghost" type="button" title="Info Cloud &amp; Jadwal 24/7">Cloud</button>
     </div>
   </header>
 
@@ -88,7 +81,7 @@
       <div class="k-sub" id="kpiAvgPnl">Disiplin SL/TP: --</div>
     </div>
     <div class="cg-kpi-tile cg-kpi-clock">
-      <div class="k-lbl">Jadwal Cloud (WIB)</div>
+      <div class="k-lbl">Waktu Pasar (WIB)</div>
       <div class="k-val num" id="sessionClock">--:--:-- WIB</div>
       <div class="k-sub" id="lastUpdated">Memuat sinkronisasi...</div>
     </div>
@@ -98,22 +91,21 @@
   <section id="alphaFlowBar" class="flow-wrap">
     <div class="flow-head">
       <div class="flow-head-left">
-        <span class="flow-title">Alur Kerja AlphaToken</span>
-        <span class="flow-hint">Klik langkah mana saja untuk langsung masuk ke tahap tersebut</span>
+        <span class="flow-title">Alur Kerja Trading</span>
+        <span class="flow-hint">Klik langkah mana saja untuk langsung berpindah ruang kerja</span>
       </div>
       <div class="flow-head-actions">
-        <button type="button" id="openFullFlowBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Diagram Lengkap</button>
         <button type="button" id="toggleFlowBarBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Sembunyikan</button>
       </div>
     </div>
     <div class="flow-track">
       <button type="button" class="flow-step is-current" data-flow-view="terminal">
-        <div class="flow-step-top"><span class="flow-num">01</span><span class="flow-time">18:15 WIB</span></div>
-        <div class="flow-name">Filter Rezim &amp; Screening</div>
+        <div class="flow-step-top"><span class="flow-num">01</span><span class="flow-time">Screening</span></div>
+        <div class="flow-name">Filter Rezim &amp; Chart</div>
         <div class="flow-meta num" id="flowMeta1">Gate anti-spoof + audit kontrak</div>
       </button>
       <button type="button" class="flow-step" data-flow-view="reku">
-        <div class="flow-step-top"><span class="flow-num">02</span><span class="flow-time">Pilih Jalur</span></div>
+        <div class="flow-step-top"><span class="flow-num">02</span><span class="flow-time">Jalur Aset</span></div>
         <div class="flow-name">REKU / Multibagger / On-Chain</div>
         <div class="flow-meta num" id="flowMeta2">-- REKU · -- On-Chain · -- MB</div>
       </button>
@@ -123,14 +115,14 @@
         <div class="flow-meta" id="flowMeta3">Narasi X/Reddit + Limit Buy &amp; SL</div>
       </button>
       <button type="button" class="flow-step" data-flow-view="multibagger">
-        <div class="flow-step-top"><span class="flow-num">04</span><span class="flow-time">Harian</span></div>
-        <div class="flow-name">Pantau Tracker &amp; TP/SL</div>
+        <div class="flow-step-top"><span class="flow-num">04</span><span class="flow-time">Pantau</span></div>
+        <div class="flow-name">Tracker &amp; Target TP/SL</div>
         <div class="flow-meta num" id="flowMeta4">-- aktif · -- hit TP1+</div>
       </button>
       <button type="button" class="flow-step" data-flow-view="evalbuzz">
-        <div class="flow-step-top"><span class="flow-num">05</span><span class="flow-time">07:30 / Mgg 20:00</span></div>
-        <div class="flow-name">Evaluasi &amp; Rekap Sheets</div>
-        <div class="flow-meta num" id="flowMeta5">WR --% · Rekap 7 Hari</div>
+        <div class="flow-step-top"><span class="flow-num">05</span><span class="flow-time">Evaluasi</span></div>
+        <div class="flow-name">Evaluasi 09:00 &amp; Buzz</div>
+        <div class="flow-meta num" id="flowMeta5">WR --% · Rekap Hasil</div>
       </button>
     </div>
   </section>
@@ -198,6 +190,7 @@
                 <span id="selBadge" class="cg-badge badge-gold">--</span>
                 <span id="selTypeBadge" class="cg-badge badge-purple">--</span>
                 <span id="selPatternBadge" class="cg-badge badge-cyan">--</span>
+                <span id="selClassicalBadge" class="cg-badge badge-gold hidden">--</span>
                 <span id="selHarmonicBadge" class="cg-badge badge-green hidden">--</span>
                 <span id="selElliottBadge" class="cg-badge badge-cyan hidden">--</span>
                 <span id="selConfluenceBadge" class="cg-badge badge-gold hidden">--</span>
@@ -233,16 +226,21 @@
         </div>
 
         <div class="ind-bar" id="indBar">
-          <span class="ind-lbl">Overlay:</span>
-          <button type="button" class="ind-btn active" data-ind="ema20">EMA 20</button>
-          <button type="button" class="ind-btn active" data-ind="ema50">EMA 50</button>
-          <button type="button" class="ind-btn active" data-ind="vwap">VWAP</button>
-          <button type="button" class="ind-btn active" data-ind="supertrend">SuperTrend</button>
-          <button type="button" class="ind-btn active" data-ind="harmonic">Harmonic PRZ</button>
-          <button type="button" class="ind-btn active" data-ind="elliott">Elliott Wave</button>
-          <button type="button" class="ind-btn active" data-ind="rsi">RSI + Stoch</button>
+          <span class="ind-lbl">Tampilan:</span>
+          <button type="button" class="ind-btn active" data-ind="volume">Volume</button>
+          <button type="button" class="ind-btn active" data-ind="patterns">Pola Grafik</button>
           <button type="button" class="ind-btn active" data-ind="levels">Entry/SL/TP</button>
-          <button type="button" class="ind-btn active" data-ind="markers">SMC (OB/FVG)</button>
+          <span class="ind-sep"></span>
+          <span class="ind-lbl">Opsional:</span>
+          <button type="button" class="ind-btn" data-ind="ema20">EMA 20</button>
+          <button type="button" class="ind-btn" data-ind="ema50">EMA 50</button>
+          <button type="button" class="ind-btn" data-ind="vwap">VWAP</button>
+          <button type="button" class="ind-btn" data-ind="supertrend">SuperTrend</button>
+          <button type="button" class="ind-btn" data-ind="harmonic">Harmonic PRZ</button>
+          <button type="button" class="ind-btn" data-ind="elliott">Elliott Wave</button>
+          <button type="button" class="ind-btn" data-ind="rsi">RSI + Stoch</button>
+          <button type="button" class="ind-btn" data-ind="markers">SMC</button>
+          <button type="button" id="btnClearInds" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bersihkan indikator opsional">Bersih</button>
           <div class="hud-quick num">
             <span class="q-entry">Entry: <strong id="hudEntry">--</strong></span>
             <span class="q-sl">SL: <strong id="hudSl">--</strong></span>
@@ -267,10 +265,11 @@
 
         <div class="chart-stage">
           <div class="lw-canvas-wrap">
+            <div id="chartOhlcvHud" class="chart-ohlcv-hud num">O -- · H -- · L -- · C -- | Vol --</div>
             <div id="tvLightweightBox" class="tv-lw-box"></div>
             <svg id="chartOverlaySvg" class="chart-overlay-svg"></svg>
           </div>
-          <div id="tvRsiWrap" class="tv-rsi-wrap">
+          <div id="tvRsiWrap" class="tv-rsi-wrap hidden">
             <div class="rsi-hud num" id="rsiHud">RSI(14): -- | SMA(14): -- | StochRSI K/D: -- / --</div>
             <div id="tvRsiBox" class="tv-rsi-box"></div>
           </div>
@@ -286,7 +285,7 @@
             <a id="gmgnExternalLink" href="#" target="_blank" rel="noopener" class="ext-chip hidden">GMGN.ai ↗</a>
           </div>
           <div class="beginner-box" id="beginnerGuide">
-            <strong>Keterangan Level:</strong> Garis biru = Zona Entry, merah = Stop Loss, hijau/amber = TP1–TP3, sub-pane bawah = RSI(14) &amp; StochRSI.
+            <strong>Keterangan Chart:</strong> Volume di bawah candle, deteksi pola otomatis (Triangle, Wedge, Double Top/Bottom, H&amp;S), serta garis biru Entry, merah SL, dan hijau TP1–TP3. Indikator tambahan di bar atas bersifat opsional.
           </div>
         </div>
       </div>
@@ -400,6 +399,7 @@
                 <h2 id="macroSymbol">BTC — Bitcoin (BTC/USD)</h2>
                 <span id="macroSourceBadge" class="cg-badge badge-gold">MACRO</span>
                 <span id="macroPatternBadge" class="cg-badge badge-cyan">--</span>
+                <span id="macroClassicalBadge" class="cg-badge badge-gold hidden">--</span>
                 <span id="macroHarmonicBadge" class="cg-badge badge-green hidden">--</span>
                 <span id="macroElliottBadge" class="cg-badge badge-cyan hidden">--</span>
                 <span id="macroConfluenceBadge" class="cg-badge badge-gold hidden">--</span>
@@ -435,16 +435,21 @@
         </div>
 
         <div class="ind-bar" id="macroIndBar">
-          <span class="ind-lbl">Overlay:</span>
-          <button type="button" class="macro-ind-btn active" data-ind="ema20">EMA 20</button>
-          <button type="button" class="macro-ind-btn active" data-ind="ema50">EMA 50</button>
-          <button type="button" class="macro-ind-btn active" data-ind="vwap">VWAP</button>
-          <button type="button" class="macro-ind-btn active" data-ind="supertrend">SuperTrend</button>
-          <button type="button" class="macro-ind-btn active" data-ind="harmonic">Harmonic PRZ</button>
-          <button type="button" class="macro-ind-btn active" data-ind="elliott">Elliott Wave</button>
-          <button type="button" class="macro-ind-btn active" data-ind="rsi">RSI + Stoch</button>
+          <span class="ind-lbl">Tampilan:</span>
+          <button type="button" class="macro-ind-btn active" data-ind="volume">Volume</button>
+          <button type="button" class="macro-ind-btn active" data-ind="patterns">Pola Grafik</button>
           <button type="button" class="macro-ind-btn active" data-ind="levels">Entry/SL/TP</button>
-          <button type="button" class="macro-ind-btn active" data-ind="markers">SMC (OB/FVG)</button>
+          <span class="ind-sep"></span>
+          <span class="ind-lbl">Opsional:</span>
+          <button type="button" class="macro-ind-btn" data-ind="ema20">EMA 20</button>
+          <button type="button" class="macro-ind-btn" data-ind="ema50">EMA 50</button>
+          <button type="button" class="macro-ind-btn" data-ind="vwap">VWAP</button>
+          <button type="button" class="macro-ind-btn" data-ind="supertrend">SuperTrend</button>
+          <button type="button" class="macro-ind-btn" data-ind="harmonic">Harmonic PRZ</button>
+          <button type="button" class="macro-ind-btn" data-ind="elliott">Elliott Wave</button>
+          <button type="button" class="macro-ind-btn" data-ind="rsi">RSI + Stoch</button>
+          <button type="button" class="macro-ind-btn" data-ind="markers">SMC</button>
+          <button type="button" id="btnMacroClearInds" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bersihkan indikator opsional">Bersih</button>
           <div class="hud-quick num">
             <span class="q-entry">Entry: <strong id="macroHudEntry">--</strong></span>
             <span class="q-sl">SL: <strong id="macroHudSl">--</strong></span>
@@ -468,10 +473,11 @@
 
         <div class="chart-stage">
           <div class="lw-canvas-wrap" id="macroLwWrap">
+            <div id="macroOhlcvHud" class="chart-ohlcv-hud num">O -- · H -- · L -- · C -- | Vol --</div>
             <div id="macroLwBox" class="tv-lw-box"></div>
             <svg id="macroOverlaySvg" class="chart-overlay-svg"></svg>
           </div>
-          <div id="macroRsiWrap" class="tv-rsi-wrap">
+          <div id="macroRsiWrap" class="tv-rsi-wrap hidden">
             <div class="rsi-hud num" id="macroRsiHud">RSI(14): -- | SMA(14): -- | StochRSI K/D: -- / --</div>
             <div id="macroRsiBox" class="tv-rsi-box"></div>
           </div>
@@ -806,175 +812,6 @@
     </div>
   </section>
 
-  <!-- =========================================================
-       WORKSPACE 6: ALUR SISTEM & PIPELINE END-TO-END
-       ========================================================= -->
-  <section id="view-flow" class="workspace-pane hidden">
-    <div class="cg-card">
-      <div class="cg-card-head">
-        <div>
-          <h3>Alur Kerja &amp; Pipeline Sistem AlphaToken (100% Cloud)</h3>
-          <p class="sec-sub">Urutan lengkap mulai dari pemicu jadwal otomatis, penyaringan kualitas koin, hingga eksekusi &amp; rekap mingguan.</p>
-        </div>
-        <div class="head-btn-row">
-          <a href="https://docs.google.com/spreadsheets/d/1_IYbxQb1FK2j0q7erFy8FzAZrgIKH6S82KEmLnk3tLQ/edit" target="_blank" rel="noopener" class="cg-btn cg-btn-sm cg-btn-gold">Buka Google Sheets ↗</a>
-          <a href="https://github.com/studikarangsambung/alphatoken/actions/workflows/alphatoken_autonomous.yml" target="_blank" rel="noopener" class="cg-btn cg-btn-sm cg-btn-ghost">GitHub Actions ↗</a>
-        </div>
-      </div>
-
-      <div class="pipeline-stages">
-        <div class="pipe-stage stage-accent">
-          <div class="pipe-stage-head">
-            <span class="pipe-stage-num">TAHAP 01</span>
-            <span class="cg-badge badge-gold">Otomatis WIB</span>
-          </div>
-          <h4>Pemicu Cloud Tanpa Laptop</h4>
-          <ul class="pipe-list">
-            <li>Google Apps Script menembak API <code>workflow_dispatch</code> tepat waktu di zona <code>Asia/Jakarta</code>.</li>
-            <li>Penjaga anti-duplikat (<code>--from-schedule</code>) menahan pesan telat/ganda dari cron GitHub.</li>
-            <li>Data pasar live (BTC, ETH, SOL, F&amp;G, Kurs REKU) ditarik ulang tiap sesi.</li>
-          </ul>
-          <div class="pipe-foot">
-            <button type="button" class="cg-btn cg-btn-xs cg-btn-ghost flow-jump-btn" data-jump-view="terminal">Buka Terminal</button>
-          </div>
-        </div>
-
-        <div class="pipe-stage">
-          <div class="pipe-stage-head">
-            <span class="pipe-stage-num">TAHAP 02</span>
-            <span class="cg-badge badge-cyan">Anti-Spoof Gate</span>
-          </div>
-          <h4>Screening &amp; Audit Keamanan</h4>
-          <ul class="pipe-list">
-            <li><strong>Market Regime Gate:</strong> atur batas risiko &amp; sizing sesuai Fear &amp; Greed + tren BTC.</li>
-            <li><strong>Sanity Cap:</strong> tolak glitch 1H &gt;5000%, 24H &gt;10000%, MC/Liq &gt;300x, dan fake LP satu sisi.</li>
-            <li><strong>Forensik Kontrak:</strong> RugCheck Full (Solana) &amp; GoPlus EVM + cek buzz X/Reddit.</li>
-          </ul>
-          <div class="pipe-foot">
-            <button type="button" class="cg-btn cg-btn-xs cg-btn-ghost flow-jump-btn" data-jump-view="dossier">Cek Dossier A/B/C</button>
-          </div>
-        </div>
-
-        <div class="pipe-stage">
-          <div class="pipe-stage-head">
-            <span class="pipe-stage-num">TAHAP 03</span>
-            <span class="cg-badge">3 Jalur Aset</span>
-          </div>
-          <h4>Pemisahan Mata Uang &amp; Setup</h4>
-          <ul class="pipe-list">
-            <li><strong>REKU Pribadi:</strong> spot IDR di aplikasi REKU (429 koin), SL ketat 3,5%–10%.</li>
-            <li><strong>Multibagger 10x–30x:</strong> mid-cap high-float (&ge;68%) untuk swing terukur.</li>
-            <li><strong>On-Chain Multi-Chain:</strong> SOL/BASE/BSC/ETH/ARB dalam harga USD native.</li>
-          </ul>
-          <div class="pipe-foot">
-            <button type="button" class="cg-btn cg-btn-xs cg-btn-ghost flow-jump-btn" data-jump-view="reku">Lihat REKU Pribadi</button>
-          </div>
-        </div>
-
-        <div class="pipe-stage stage-accent">
-          <div class="pipe-stage-head">
-            <span class="pipe-stage-num">TAHAP 04</span>
-            <span class="cg-badge badge-green">Retensi 300 Sinyal</span>
-          </div>
-          <h4>Distribusi, Tracker &amp; Rekap</h4>
-          <ul class="pipe-list">
-            <li><strong>Web &amp; Bot Telegram:</strong> ringkasan eksekutif + Top 3 conviction + chart Harmonic/Elliott.</li>
-            <li><strong>Tracker Harian:</strong> pantau progress ke TP1/TP2/TP3 atau SL + berita harian.</li>
-            <li><strong>Google Sheets 5 Tab:</strong> termasuk <code>Rekap_Mingguan</code> (7 hari per Kategori/Pola).</li>
-          </ul>
-          <div class="pipe-foot">
-            <button type="button" class="cg-btn cg-btn-xs cg-btn-ghost flow-jump-btn" data-jump-view="multibagger">Tracker</button>
-            <button type="button" class="cg-btn cg-btn-xs cg-btn-ghost flow-jump-btn" data-jump-view="evalbuzz">Evaluasi 09:00</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="pipe-split-2">
-      <div class="cg-card">
-        <div class="cg-card-head">
-          <h3>Jadwal Otomatis Harian &amp; Mingguan (WIB)</h3>
-        </div>
-        <div class="cg-table-wrap">
-          <table class="cg-table">
-            <thead>
-              <tr>
-                <th>Jam (WIB)</th>
-                <th>Pemicu</th>
-                <th>Telegram</th>
-                <th>Tujuan Utama</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td class="num"><strong>07:30 WIB</strong></td>
-                <td>Harian</td>
-                <td><span class="cg-badge badge-green">Kirim</span></td>
-                <td>Evaluasi PnL 24J + Watchlist Pra-Asia + Refresh Sheets</td>
-              </tr>
-              <tr>
-                <td class="num"><strong>18:15 WIB</strong></td>
-                <td>Harian</td>
-                <td><span class="cg-badge badge-green">Kirim</span></td>
-                <td>Screening Utama Pra-New York (REKU, Multibagger, On-Chain)</td>
-              </tr>
-              <tr>
-                <td class="num"><strong>23:45 WIB</strong></td>
-                <td>Harian</td>
-                <td><span class="cg-badge">Senyap</span></td>
-                <td>Refresh Web &amp; 5 CSV Google Sheets pasca NY Open</td>
-              </tr>
-              <tr>
-                <td class="num"><strong>Minggu 20:00 WIB</strong></td>
-                <td>Mingguan</td>
-                <td><span class="cg-badge badge-gold">Kirim</span></td>
-                <td>Rapor Rekap 7 Hari (per Hari, Kategori, Pola, &amp; Best/Worst Pick)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="cg-card">
-        <div class="cg-card-head">
-          <h3>Perbandingan 3 Kategori Sinyal</h3>
-        </div>
-        <div class="cg-table-wrap">
-          <table class="cg-table">
-            <thead>
-              <tr>
-                <th>Kategori</th>
-                <th>Bursa / Chain</th>
-                <th>Mata Uang</th>
-                <th>Karakter &amp; Aturan SL/TP</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>REKU Pribadi</strong></td>
-                <td>REKU Spot (429 koin)</td>
-                <td class="num">IDR (Rp)</td>
-                <td>Momentum semalam/swing cepat · SL ketat 3,5%–10%</td>
-              </tr>
-              <tr>
-                <td><strong>Multibagger</strong></td>
-                <td>CEX Global / REKU</td>
-                <td class="num">IDR (REKU) / USD</td>
-                <td>Mid-cap High-Float &ge;68% · Hold multi-hari bertahap</td>
-              </tr>
-              <tr>
-                <td><strong>On-Chain</strong></td>
-                <td>SOL, BASE, BSC, ETH, ARB</td>
-                <td class="num">USD Native</td>
-                <td>Volatilitas tinggi · SL 12%–24% · TP1 +18%–45% kunci profit</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <footer class="cg-footer">
     <strong>AlphaToken</strong> — Terminal riset kuantitatif, tracking harian &amp; forensik on-chain (bukan saran finansial mutlak). Disiplin gunakan Limit Buy &amp; Stop Loss otomatis.
   </footer>
@@ -999,28 +836,6 @@
       <button type="button" class="qs-chip" data-qs="pins">Terpin</button>
     </div>
     <div id="quickSearchList" class="qs-list"></div>
-  </div>
-</div>
-
-<!-- CLOUD & BOT SCHEDULE MODAL -->
-<div id="cloudInfoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-  <div class="modal-box modal-box-sm">
-    <div class="modal-head">
-      <strong>Arsitektur Cloud 24/7 &amp; Bot Telegram</strong>
-      <button type="button" id="closeCloudModalBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Tutup</button>
-    </div>
-    <div class="cloud-grid">
-      <div class="cloud-box">
-        <h4>1. Otomatis Tanpa Laptop (Google Apps Script + GitHub Actions)</h4>
-        <p>Pipeline berjalan otomatis pada <strong>07:30 WIB</strong> (evaluasi 24J + watchlist pagi ke Telegram), <strong>18:15 WIB</strong> (screening utama multi-chain &amp; REKU ke Telegram), <strong>23:45 WIB</strong> (refresh web &amp; Google Sheets senyap), serta <strong>Minggu 20:00 WIB</strong> (rapor rekap 7 hari ke Telegram).</p>
-        <p style="margin-top:6px;"><a href="https://github.com/studikarangsambung/alphatoken/actions/workflows/alphatoken_autonomous.yml" target="_blank" rel="noopener">Buka Panel GitHub Actions ↗</a></p>
-      </div>
-      <div class="cloud-box">
-        <h4>2. Persistensi Data &amp; Google Sheets Auto-Rekap</h4>
-        <p>Retensi menyimpan hingga <strong>300 sinyal</strong> &amp; <strong>300 koin tracker</strong> (<code>signal_ledger.json</code>, <code>multibagger_tracker.json</code>) plus 5 CSV live termasuk <code>rekap_mingguan.csv</code>. Pencarian ticker/CA di web ini juga berjalan langsung via API DexScreener &amp; RugCheck.</p>
-        <p style="margin-top:6px;"><a href="https://docs.google.com/spreadsheets/d/1_IYbxQb1FK2j0q7erFy8FzAZrgIKH6S82KEmLnk3tLQ/edit" target="_blank" rel="noopener">Buka Google Sheets Auto-Rekap (5 Tab) ↗</a></p>
-      </div>
-    </div>
   </div>
 </div>
 
@@ -1099,7 +914,7 @@
 <!-- NON-BLOCKING TOAST STACK -->
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-<script src="/static/chart_analytics.js?v=12"></script>
-<script src="/static/app.js?v=12"></script>
+<script src="/static/chart_analytics.js?v=14"></script>
+<script src="/static/app.js?v=14"></script>
 </body>
 </html>

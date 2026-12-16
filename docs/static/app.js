@@ -10,7 +10,6 @@
 
   const IS_STATIC_CLOUD = window.location.protocol === 'file:' || window.location.hostname.endsWith('github.io');
   const GH_RAW_BASE = 'https://raw.githubusercontent.com/studikarangsambung/alphatoken/main/docs/data/';
-  const ACTIONS_WORKFLOW_URL = 'https://github.com/studikarangsambung/alphatoken/actions/workflows/alphatoken_autonomous.yml';
   const LOCAL_PINS_KEY = 'alphatoken_custom_pins_v1';
   const WATCHLIST_PINS_KEY = 'alphatoken_pins_v1';
   const CUSTOM_MB_KEY = 'alphatoken_custom_mb_v1';
@@ -21,7 +20,7 @@
   let ledgerData = null;
   let mbTrackerData = null;
 
-  let activeWorkspace = 'terminal'; // 'terminal' | 'macro' | 'reku' | 'multibagger' | 'dossier' | 'evalbuzz' | 'flow'
+  let activeWorkspace = 'terminal'; // 'terminal' | 'macro' | 'reku' | 'multibagger' | 'dossier' | 'evalbuzz'
   let activeTrack = 'onchain_alpha'; // 'onchain_alpha' | 'multibagger_blueprint' | 'pins'
   let activeCoinTypeFilter = 'all';
   let activeDossierTrack = 'onchain_alpha';
@@ -68,7 +67,7 @@
   let stochDSeries = null;
   let isSyncingRange = false;
 
-  const activeOverlays = new Set(['ema20', 'ema50', 'vwap', 'supertrend', 'harmonic', 'elliott', 'rsi', 'levels', 'markers']);
+  const activeOverlays = new Set(['volume', 'patterns', 'levels']);
 
   // Bar Replay State
   let replayActive = false;
@@ -79,7 +78,9 @@
   let activeMacroSym = 'BTC';
   let activeMacroTf = '1d';
   let activeMacroMode = 'lw';
-  const macroOverlays = new Set(['ema20', 'ema50', 'vwap', 'supertrend', 'harmonic', 'elliott', 'rsi', 'levels', 'markers']);
+  const macroOverlays = new Set(['volume', 'patterns', 'levels']);
+  let lastOhlcvBars = [];
+  let macroOhlcvBars = [];
   let macroLwChart = null;
   let macroCandleSeries = null;
   let macroVolumeSeries = null;
@@ -121,8 +122,8 @@
   function getThemeColors() {
     const isLight = document.documentElement.dataset.theme === 'light';
     return isLight
-      ? { bg: '#ffffff', text: '#6b7280', grid: 'rgba(203,198,184,0.35)', border: '#dfdcd3', up: '#147a54', dn: '#c43643', gold: '#a67412' }
-      : { bg: '#0c0d10', text: '#858c9b', grid: 'rgba(37,41,50,0.65)', border: '#252932', up: '#26a675', dn: '#d95360', gold: '#d4a038' };
+      ? { bg: '#ffffff', text: '#6b7280', grid: 'rgba(17,17,19,0.045)', border: '#dfdcd3', up: '#147a54', dn: '#c43643', gold: '#a67412' }
+      : { bg: '#0c0d10', text: '#858c9b', grid: 'rgba(255,255,255,0.035)', border: '#252932', up: '#26a675', dn: '#d95360', gold: '#d4a038' };
   }
 
   function applyChartTheme() {
@@ -306,11 +307,6 @@
   setInterval(updateClock, 1000);
   updateClock();
 
-  const runtimeBadge = document.getElementById('runtimeModeBadge');
-  if (runtimeBadge) {
-    runtimeBadge.textContent = IS_STATIC_CLOUD ? 'CLOUD 24/7' : 'SERVER LOKAL';
-  }
-
   // ---- 2-TIER STATIC CLOUD FETCH ----
   async function fetchStaticJson(filename) {
     const bust = `t=${Date.now()}`;
@@ -490,15 +486,15 @@
       is_honeypot: 0,
       rugcheck_score: rcScore,
       lp_locked_pct: lpLocked,
-      forensic_source: rcScore >= 0 ? 'DexScreener + RugCheck Live (Cloud)' : 'DexScreener Live (Cloud)',
+      forensic_source: rcScore >= 0 ? 'DexScreener + RugCheck Live' : 'DexScreener Live',
       in_reku: false,
-      narasi: `Audit Live Cloud (${chainId.toUpperCase()}) — ${name} (${sym})`,
+      narasi: `Audit Live (${chainId.toUpperCase()}) — ${name} (${sym})`,
       catalysts: [
         `Likuiditas Pool ${fmtCompactUsd(liq)} | Vol 24J ${fmtCompactUsd(vol24)} | Buy/Sell 24J: ${buys}/${sells}`,
       ],
       levels: {
         pattern_code: 'BASING',
-        pattern: 'STRUKTUR LIVE CLOUD (DEXSCREENER)',
+        pattern: 'STRUKTUR LIVE (DEXSCREENER)',
         entry_low: entryLow, entry_high: entryHigh, entry_mid: entryMid, sl, tp1, tp2, tp3,
         risk_pct: 15.0, rr1: 1.6, rr2: 3.2, rr3: 5.2,
         waktu_entry_wib: 'Antri bertahap di Zona Entry (pantau volume & breakout candle 1H).',
@@ -711,7 +707,7 @@
 
   // ---- PULSE & TERMINAL SCREENER ----
   function renderPulse(data) {
-    document.getElementById('lastUpdated').textContent = `Update: ${data.generated_at_wib} · 07:30 / 18:15 / 23:45 WIB`;
+    document.getElementById('lastUpdated').textContent = `Update: ${data.generated_at_wib}`;
     document.getElementById('usdtRatePill').textContent = `Kurs USDT: ${fmtIdr(data.usdt_idr)}`;
 
     const reg = data.market_regime || {};
@@ -1150,33 +1146,48 @@
       return { symbol: coin.symbol, timeframe: tf, bars: cached.tfs[tf], levels: cached.levels || coin.levels || {} };
     }
 
-    // 2. Live GeckoTerminal client-side fallback for dynamically searched DEX coins
-    if (coin.pool_address && coin.chain) {
+    // 2. Live GeckoTerminal client-side fallback for DEX coins (auto-resolve pool_address via DexScreener if needed)
+    if (coin.address) {
       try {
-        const gtNet = coin.chain === 'base' ? 'base' : (coin.chain === 'sol' ? 'solana' : coin.chain);
-        const wantDay = (tf === '1d' || tf === '1w' || tf === '1M');
-        const gtGran = wantDay ? 'day' : 'hour';
-        const gtLimit = wantDay ? 365 : 240;
-        const gtR = await fetch(`https://api.geckoterminal.com/api/v2/networks/${gtNet}/pools/${encodeURIComponent(coin.pool_address)}/ohlcv/${gtGran}?limit=${gtLimit}`);
-        if (gtR.ok) {
-          const gtJ = await gtR.json();
-          const list = gtJ?.data?.attributes?.ohlcv_list || [];
-          const liveBars = list.map(x => ({
-            time: Number(x[0]) * 1000, open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]), volume: Number(x[5] || 0),
-          })).sort((a, b) => a.time - b.time);
-          if (liveBars.length) {
-            cached.tfs = cached.tfs || {};
-            if (wantDay) {
-              cached.tfs['1d'] = liveBars;
-              cached.tfs['1w'] = aggregateBars(liveBars, '1w');
-              cached.tfs['1M'] = aggregateBars(liveBars, '1M');
-            } else {
-              cached.tfs['1h'] = liveBars;
-              cached.tfs['4h'] = aggregateBars(liveBars, '4h');
+        if (!coin.pool_address) {
+          const dsR = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(coin.address)}`);
+          if (dsR.ok) {
+            const dsJ = await dsR.json();
+            const pairs = (dsJ.pairs || []).slice().sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0));
+            if (pairs[0]?.pairAddress) {
+              coin.pool_address = pairs[0].pairAddress;
+              if (!coin.chain && pairs[0].chainId) coin.chain = pairs[0].chainId;
             }
-            const outBars = cached.tfs[tf] || aggregateBars(liveBars, tf);
-            if (outBars.length) {
-              return { symbol: coin.symbol, timeframe: tf, bars: outBars, levels: cached.levels || coin.levels || {} };
+          }
+        }
+        if (coin.pool_address) {
+          const chRaw = String(coin.chain || 'sol').toLowerCase();
+          const gtNetMap = { sol: 'solana', solana: 'solana', base: 'base', bsc: 'bsc', eth: 'eth', ethereum: 'eth', arb: 'arbitrum', arbitrum: 'arbitrum' };
+          const gtNet = gtNetMap[chRaw] || chRaw;
+          const wantDay = (tf === '1d' || tf === '1w' || tf === '1M');
+          const gtGran = wantDay ? 'day' : 'hour';
+          const gtLimit = wantDay ? 365 : 240;
+          const gtR = await fetch(`https://api.geckoterminal.com/api/v2/networks/${gtNet}/pools/${encodeURIComponent(coin.pool_address)}/ohlcv/${gtGran}?limit=${gtLimit}`);
+          if (gtR.ok) {
+            const gtJ = await gtR.json();
+            const list = gtJ?.data?.attributes?.ohlcv_list || [];
+            const liveBars = list.map(x => ({
+              time: Number(x[0]) * 1000, open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]), volume: Number(x[5] || 0),
+            })).sort((a, b) => a.time - b.time);
+            if (liveBars.length) {
+              cached.tfs = cached.tfs || {};
+              if (wantDay) {
+                cached.tfs['1d'] = liveBars;
+                cached.tfs['1w'] = aggregateBars(liveBars, '1w');
+                cached.tfs['1M'] = aggregateBars(liveBars, '1M');
+              } else {
+                cached.tfs['1h'] = liveBars;
+                cached.tfs['4h'] = aggregateBars(liveBars, '4h');
+              }
+              const outBars = cached.tfs[tf] || aggregateBars(liveBars, tf);
+              if (outBars.length) {
+                return { symbol: coin.symbol, timeframe: tf, bars: outBars, levels: cached.levels || coin.levels || {} };
+              }
             }
           }
         }
@@ -1254,6 +1265,33 @@
     emBox.innerHTML = `<iframe src="${tvUrl}"></iframe>`;
   }
 
+  function fmtVolCompact(val) {
+    const n = Number(val || 0);
+    if (!(n > 0)) return '0';
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return n.toFixed(0);
+  }
+
+  function updateOhlcvHud(hudEl, bar, barsSec) {
+    if (!hudEl || !bar) return;
+    const fmt = window.AlphaChartAnalytics?.fmtPx || (v => String(v));
+    const o = Number(bar.open), h = Number(bar.high), l = Number(bar.low), c = Number(bar.close), v = Number(bar.volume || 0);
+    const chgPct = o > 0 ? ((c - o) / o) * 100 : 0;
+    const cls = c >= o ? 'up' : 'dn';
+    let rvolTxt = '';
+    if (Array.isArray(barsSec) && barsSec.length > 5 && v > 0) {
+      const sl = barsSec.slice(-21, -1);
+      const avg = sl.reduce((s, x) => s + Number(x.volume || 0), 0) / Math.max(1, sl.length);
+      if (avg > 0) rvolTxt = ` · RVOL <strong>${(v / avg).toFixed(2)}x</strong>`;
+    }
+    hudEl.innerHTML =
+      `O <strong>${fmt(o)}</strong> · H <strong>${fmt(h)}</strong> · L <strong>${fmt(l)}</strong> · ` +
+      `C <strong class="${cls}">${fmt(c)} (${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%)</strong> | ` +
+      `Vol <strong>${fmtVolCompact(v)}</strong>${rvolTxt}`;
+  }
+
   function renderLightweightChart() {
     const box = document.getElementById('tvLightweightBox');
     const rbox = document.getElementById('tvRsiBox');
@@ -1274,6 +1312,7 @@
 
     if (!cleanFull.length) return;
     const cleanBars = replayActive ? cleanFull.slice(0, Math.max(10, replayIndex)) : cleanFull;
+    lastOhlcvBars = cleanBars;
     const seen = new Set(cleanBars.map(b => b.time));
     if (replayActive) {
       const infoEl = document.getElementById('rpBarInfo');
@@ -1286,11 +1325,11 @@
     if (!lwChart) {
       const { createChart, CrosshairMode, LineStyle } = window.LightweightCharts;
       lwChart = createChart(box, {
-        width: box.clientWidth || 760, height: box.clientHeight || 420,
+        width: box.clientWidth || 760, height: box.clientHeight || 460,
         layout: { background: { color: tc.bg }, textColor: tc.text },
         grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
         crosshair: { mode: CrosshairMode.Normal },
-        rightPriceScale: { borderColor: tc.border, scaleMargins: { top: 0.1, bottom: 0.2 } },
+        rightPriceScale: { borderColor: tc.border, scaleMargins: { top: 0.08, bottom: 0.24 } },
         timeScale: { borderColor: tc.border, timeVisible: true, secondsVisible: false },
         localization: {
           timeFormatter: (ts) => new Date(ts * 1000).toLocaleString('id-ID', {
@@ -1302,13 +1341,25 @@
       candleSeries = lwChart.addCandlestickSeries({
         upColor: tc.up, downColor: tc.dn, borderUpColor: tc.up, borderDownColor: tc.dn, wickUpColor: tc.up, wickDownColor: tc.dn, priceFormat: pf,
       });
-      volumeSeries = lwChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
-      lwChart.priceScale('').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+      volumeSeries = lwChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '', lastValueVisible: false, priceLineVisible: false });
+      lwChart.priceScale('').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
 
-      ema20Series = lwChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
-      ema50Series = lwChart.addLineSeries({ color: '#eab308', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
-      vwapSeries = lwChart.addLineSeries({ color: '#b794f4', lineWidth: 1.5, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
-      stSeries = lwChart.addLineSeries({ color: tc.up, lineWidth: 2, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      ema20Series = lwChart.addLineSeries({ color: '#5b9bd5', lineWidth: 1.4, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      ema50Series = lwChart.addLineSeries({ color: '#d4a038', lineWidth: 1.4, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      vwapSeries = lwChart.addLineSeries({ color: '#9a86c8', lineWidth: 1.3, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      stSeries = lwChart.addLineSeries({ color: tc.up, lineWidth: 1.8, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+
+      lwChart.subscribeCrosshairMove(param => {
+        const hud = document.getElementById('chartOhlcvHud');
+        if (!hud || !lastOhlcvBars.length) return;
+        const barData = param?.time && candleSeries ? param.seriesData?.get(candleSeries) : null;
+        if (barData) {
+          const volMatch = lastOhlcvBars.find(x => x.time === param.time);
+          updateOhlcvHud(hud, { ...barData, volume: volMatch?.volume || 0 }, lastOhlcvBars);
+        } else {
+          updateOhlcvHud(hud, lastOhlcvBars[lastOhlcvBars.length - 1], lastOhlcvBars);
+        }
+      });
 
       // Synchronized RSI(14) & StochRSI Sub-Pane
       rsiChart = createChart(rbox, {
@@ -1350,8 +1401,9 @@
     }
 
     candleSeries.setData(cleanBars);
+    updateOhlcvHud(document.getElementById('chartOhlcvHud'), cleanBars[cleanBars.length - 1], cleanBars);
     volumeSeries.setData(activeOverlays.has('volume') ? cleanBars.map(b => ({
-      time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(34,197,139,0.28)' : 'rgba(239,100,117,0.28)',
+      time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(38,166,117,0.42)' : 'rgba(217,83,96,0.42)',
     })) : []);
 
     ema20Series.setData(activeOverlays.has('ema20') ? computeEmaArray(cleanBars, 20) : []);
@@ -1433,14 +1485,30 @@
   }
 
   function applyWaveHarmonicBadgesAndStrip(suite, overlaySet, ids) {
+    const clBadge = document.getElementById(ids.clBadge);
     const hBadge = document.getElementById(ids.hBadge);
     const eBadge = document.getElementById(ids.eBadge);
     const cBadge = document.getElementById(ids.cBadge);
     const strip = document.getElementById(ids.strip);
 
+    const cp = overlaySet.has('patterns') ? (suite?.classical || null) : null;
+    const pa = overlaySet.has('patterns') ? (suite?.priceAction || null) : null;
     const hm = overlaySet.has('harmonic') ? (suite?.harmonics?.[0] || null) : null;
     const ew = overlaySet.has('elliott') ? (suite?.elliott || null) : null;
     const conf = (hm && ew) ? (suite?.confluence || null) : null;
+
+    if (clBadge) {
+      if (cp) {
+        const arrow = cp.bias === 'BULLISH' ? '▲' : (cp.bias === 'BEARISH' ? '▼' : '◆');
+        clBadge.textContent = `${arrow} ${cp.name} [${cp.state}]`;
+        clBadge.className = `cg-badge ${cp.bias === 'BULLISH' ? 'badge-green' : (cp.bias === 'BEARISH' ? 'badge-red' : 'badge-gold')}`;
+      } else if (pa) {
+        clBadge.textContent = `${pa.label} (${pa.score})`;
+        clBadge.className = 'cg-badge badge-cyan';
+      } else {
+        clBadge.classList.add('hidden');
+      }
+    }
 
     if (hBadge) {
       if (hm) {
@@ -1473,6 +1541,27 @@
     if (!strip) return;
     const pills = [];
     const fmt = window.AlphaChartAnalytics?.fmtPx || (v => String(v));
+    if (cp) {
+      const biasCls = cp.bias === 'BULLISH' ? 'up' : (cp.bias === 'BEARISH' ? 'dn' : '');
+      pills.push(`
+        <div class="wh-pill">
+          <strong>Pola ${escapeHtml(cp.name)}</strong>
+          <span>· <b class="${biasCls}">${escapeHtml(cp.state)}</b> (${cp.score}/100)</span>
+          ${cp.targetPrice > 0 ? `<span>· Target: <b class="${biasCls}">${fmt(cp.targetPrice)}</b></span>` : ''}
+          ${cp.volRatio > 0 ? `<span>· RVOL: <b>${cp.volRatio.toFixed(2)}x</b></span>` : ''}
+        </div>
+      `);
+    }
+    if (pa) {
+      pills.push(`
+        <div class="wh-pill">
+          <strong>Price Action</strong>
+          <span>· ${escapeHtml(pa.label)} (Skor ${pa.score}/100)</span>
+          <span>· Slope ${pa.slopePct >= 0 ? '+' : ''}${pa.slopePct}%</span>
+          <span>· Drawdown ${pa.drawdownPct}%</span>
+        </div>
+      `);
+    }
     if (hm) {
       const lv = hm.levels || {};
       const przLow = hm.prz?.low;
@@ -1513,6 +1602,7 @@
 
   function updateWaveHarmonicUi(suite) {
     applyWaveHarmonicBadgesAndStrip(suite, activeOverlays, {
+      clBadge: 'selClassicalBadge',
       hBadge: 'selHarmonicBadge',
       eBadge: 'selElliottBadge',
       cBadge: 'selConfluenceBadge',
@@ -1528,6 +1618,7 @@
       return;
     }
     const suite = window.AlphaChartAnalytics.renderSvgOverlays(svg, lwChart, candleSeries, barsMs, {
+      showPatterns: activeOverlays.has('patterns'),
       showHarmonic: activeOverlays.has('harmonic'),
       showElliott: activeOverlays.has('elliott'),
       swingStrength: 3,
@@ -1557,11 +1648,9 @@
     if (!bars || bars.length < 24 || !window.AlphaChartAnalytics) return 'Klik untuk analisis struktur 1H–1M';
     const suite = window.AlphaChartAnalytics.analyzeStructureSuite(bars, { swingStrength: 3, minScore: 70 });
     const parts = [];
+    if (suite.classical) parts.push(`${suite.classical.name} [${suite.classical.state}]`);
+    else if (suite.priceAction) parts.push(suite.priceAction.label);
     if (suite.harmonics?.[0]) parts.push(suite.harmonics[0].name);
-    if (suite.elliott) {
-      const ewShort = suite.elliott.kind === 'IMPULSE_5' ? 'EW5' : (suite.elliott.kind === 'FORMING_W5' ? 'W5 Proj' : 'ABC');
-      parts.push(`${ewShort} ${suite.elliott.direction}`);
-    }
     return parts.length ? parts.join(' + ') : 'Konsolidasi Struktur';
   }
 
@@ -1706,10 +1795,34 @@
   function renderMacroStructureDetail(suite) {
     const box = document.getElementById('macroStructureDetail');
     if (!box) return;
+    const cp = macroOverlays.has('patterns') ? (suite?.classical || null) : null;
+    const pa = macroOverlays.has('patterns') ? (suite?.priceAction || null) : null;
     const hm = macroOverlays.has('harmonic') ? (suite?.harmonics?.[0] || null) : null;
     const ew = macroOverlays.has('elliott') ? (suite?.elliott || null) : null;
     const fmt = window.AlphaChartAnalytics?.fmtPx || (v => String(v));
     const blocks = [];
+
+    if (cp) {
+      blocks.push(`
+        <div class="ms-box">
+          <h4>Pola Grafik: ${escapeHtml(cp.name)} <span class="cg-badge ${cp.bias === 'BULLISH' ? 'badge-green' : (cp.bias === 'BEARISH' ? 'badge-red' : 'badge-gold')}">${escapeHtml(cp.state)} · ${cp.score}/100</span></h4>
+          <div class="ms-kv"><span class="ms-k">Arah / Bias</span><span class="ms-v">${escapeHtml(cp.bias)}</span></div>
+          <div class="ms-kv"><span class="ms-k">Target Terukur</span><span class="ms-v ${cp.bias === 'BEARISH' ? 'dn' : 'up'}">$${fmt(cp.targetPrice)}</span></div>
+          <div class="ms-kv"><span class="ms-k">Batas Invalidation</span><span class="ms-v dn">$${fmt(cp.invalidationPrice)}</span></div>
+          <div class="ms-kv"><span class="ms-k">Rasio Volume (RVOL)</span><span class="ms-v">${cp.volRatio}x</span></div>
+        </div>
+      `);
+    }
+    if (pa) {
+      blocks.push(`
+        <div class="ms-box">
+          <h4>Price Action <span class="cg-badge badge-cyan">${escapeHtml(pa.label)} · ${pa.score}/100</span></h4>
+          <div class="ms-kv"><span class="ms-k">Slope (20 Bar)</span><span class="ms-v ${pa.slopePct >= 0 ? 'up' : 'dn'}">${pa.slopePct >= 0 ? '+' : ''}${pa.slopePct}%</span></div>
+          <div class="ms-kv"><span class="ms-k">Volatilitas (14 Bar)</span><span class="ms-v">${pa.volatilityPct}%</span></div>
+          <div class="ms-kv"><span class="ms-k">Drawdown dari High</span><span class="ms-v">${pa.drawdownPct}%</span></div>
+        </div>
+      `);
+    }
 
     if (hm) {
       const lv = hm.levels || {};
@@ -1812,19 +1925,20 @@
     if (!svg || !window.AlphaChartAnalytics || !macroLwChart || !macroCandleSeries || !barsMs?.length) {
       if (svg) svg.innerHTML = '';
       applyWaveHarmonicBadgesAndStrip(null, macroOverlays, {
-        hBadge: 'macroHarmonicBadge', eBadge: 'macroElliottBadge', cBadge: 'macroConfluenceBadge', strip: 'macroWaveHarmonicStrip',
+        clBadge: 'macroClassicalBadge', hBadge: 'macroHarmonicBadge', eBadge: 'macroElliottBadge', cBadge: 'macroConfluenceBadge', strip: 'macroWaveHarmonicStrip',
       });
       renderMacroStructureDetail(null);
       return;
     }
     const suite = window.AlphaChartAnalytics.renderSvgOverlays(svg, macroLwChart, macroCandleSeries, barsMs, {
+      showPatterns: macroOverlays.has('patterns'),
       showHarmonic: macroOverlays.has('harmonic'),
       showElliott: macroOverlays.has('elliott'),
       swingStrength: 3,
       minScore: 70,
     });
     applyWaveHarmonicBadgesAndStrip(suite, macroOverlays, {
-      hBadge: 'macroHarmonicBadge', eBadge: 'macroElliottBadge', cBadge: 'macroConfluenceBadge', strip: 'macroWaveHarmonicStrip',
+      clBadge: 'macroClassicalBadge', hBadge: 'macroHarmonicBadge', eBadge: 'macroElliottBadge', cBadge: 'macroConfluenceBadge', strip: 'macroWaveHarmonicStrip',
     });
     renderMacroStructureDetail(suite);
   }
@@ -1858,6 +1972,7 @@
 
     if (!cleanFull.length) return;
     const cleanBars = macroReplayActive ? cleanFull.slice(0, Math.max(10, macroReplayIndex)) : cleanFull;
+    macroOhlcvBars = cleanBars;
     const seen = new Set(cleanBars.map(b => b.time));
     if (macroReplayActive) {
       const infoEl = document.getElementById('macroRpBarInfo');
@@ -1870,11 +1985,11 @@
     if (!macroLwChart) {
       const { createChart, CrosshairMode, LineStyle } = window.LightweightCharts;
       macroLwChart = createChart(box, {
-        width: box.clientWidth || 760, height: box.clientHeight || 420,
+        width: box.clientWidth || 760, height: box.clientHeight || 460,
         layout: { background: { color: tc.bg }, textColor: tc.text },
         grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
         crosshair: { mode: CrosshairMode.Normal },
-        rightPriceScale: { borderColor: tc.border, scaleMargins: { top: 0.1, bottom: 0.2 } },
+        rightPriceScale: { borderColor: tc.border, scaleMargins: { top: 0.08, bottom: 0.24 } },
         timeScale: { borderColor: tc.border, timeVisible: true, secondsVisible: false },
         localization: {
           timeFormatter: (ts) => new Date(ts * 1000).toLocaleString('id-ID', {
@@ -1886,13 +2001,25 @@
       macroCandleSeries = macroLwChart.addCandlestickSeries({
         upColor: tc.up, downColor: tc.dn, borderUpColor: tc.up, borderDownColor: tc.dn, wickUpColor: tc.up, wickDownColor: tc.dn, priceFormat: pf,
       });
-      macroVolumeSeries = macroLwChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '' });
-      macroLwChart.priceScale('').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+      macroVolumeSeries = macroLwChart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '', lastValueVisible: false, priceLineVisible: false });
+      macroLwChart.priceScale('').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
 
-      macroEma20Series = macroLwChart.addLineSeries({ color: '#38bdf8', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
-      macroEma50Series = macroLwChart.addLineSeries({ color: '#eab308', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
-      macroVwapSeries = macroLwChart.addLineSeries({ color: '#b794f4', lineWidth: 1.5, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
-      macroStSeries = macroLwChart.addLineSeries({ color: tc.up, lineWidth: 2, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      macroEma20Series = macroLwChart.addLineSeries({ color: '#5b9bd5', lineWidth: 1.4, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      macroEma50Series = macroLwChart.addLineSeries({ color: '#d4a038', lineWidth: 1.4, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      macroVwapSeries = macroLwChart.addLineSeries({ color: '#9a86c8', lineWidth: 1.3, lineStyle: LineStyle.Dashed, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+      macroStSeries = macroLwChart.addLineSeries({ color: tc.up, lineWidth: 1.8, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, priceFormat: pf });
+
+      macroLwChart.subscribeCrosshairMove(param => {
+        const hud = document.getElementById('macroOhlcvHud');
+        if (!hud || !macroOhlcvBars.length) return;
+        const barData = param?.time && macroCandleSeries ? param.seriesData?.get(macroCandleSeries) : null;
+        if (barData) {
+          const volMatch = macroOhlcvBars.find(x => x.time === param.time);
+          updateOhlcvHud(hud, { ...barData, volume: volMatch?.volume || 0 }, macroOhlcvBars);
+        } else {
+          updateOhlcvHud(hud, macroOhlcvBars[macroOhlcvBars.length - 1], macroOhlcvBars);
+        }
+      });
 
       macroRsiChart = createChart(rbox, {
         width: rbox.clientWidth || 760, height: rbox.clientHeight || 120,
@@ -1931,8 +2058,9 @@
     }
 
     macroCandleSeries.setData(cleanBars);
+    updateOhlcvHud(document.getElementById('macroOhlcvHud'), cleanBars[cleanBars.length - 1], cleanBars);
     macroVolumeSeries.setData(macroOverlays.has('volume') ? cleanBars.map(b => ({
-      time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(34,197,139,0.28)' : 'rgba(239,100,117,0.28)',
+      time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(38,166,117,0.42)' : 'rgba(217,83,96,0.42)',
     })) : []);
 
     macroEma20Series.setData(macroOverlays.has('ema20') ? computeEmaArray(cleanBars, 20) : []);
@@ -3090,8 +3218,6 @@
 
   document.querySelectorAll('.nav-pill[data-view]').forEach(b => b.addEventListener('click', () => switchWorkspace(b.dataset.view)));
   document.querySelectorAll('.flow-step[data-flow-view]').forEach(b => b.addEventListener('click', () => switchWorkspace(b.dataset.flowView)));
-  document.querySelectorAll('.flow-jump-btn[data-jump-view]').forEach(b => b.addEventListener('click', () => switchWorkspace(b.dataset.jumpView)));
-  document.getElementById('openFullFlowBtn')?.addEventListener('click', () => switchWorkspace('flow'));
 
   const flowBarEl = document.getElementById('alphaFlowBar');
   const toggleFlowBtn = document.getElementById('toggleFlowBarBtn');
@@ -3110,8 +3236,6 @@
   document.getElementById('openSearchModalBtn').addEventListener('click', () => openQuickSearch('all'));
   document.getElementById('quickPinsBtn').addEventListener('click', () => openQuickSearch('pins'));
   document.getElementById('closeSearchModalBtn').addEventListener('click', () => document.getElementById('quickSearchModal').classList.add('hidden'));
-  document.getElementById('cloudInfoBtn').addEventListener('click', () => document.getElementById('cloudInfoModal').classList.remove('hidden'));
-  document.getElementById('closeCloudModalBtn').addEventListener('click', () => document.getElementById('cloudInfoModal').classList.add('hidden'));
 
   document.querySelectorAll('.modal-backdrop').forEach(m => m.addEventListener('click', ev => {
     if (ev.target === m) m.classList.add('hidden');
@@ -3127,7 +3251,6 @@
       openQuickSearch();
     } else if (ev.key === 'Escape') {
       document.getElementById('quickSearchModal').classList.add('hidden');
-      document.getElementById('cloudInfoModal').classList.add('hidden');
       document.getElementById('backtestModal')?.classList.add('hidden');
       const card = document.getElementById('chartCardEl');
       if (card?.classList.contains('chart-fullscreen')) {
@@ -3214,6 +3337,14 @@
     else { activeOverlays.add(ind); b.classList.add('active'); }
     renderLightweightChart();
   }));
+  document.getElementById('btnClearInds')?.addEventListener('click', () => {
+    activeOverlays.clear();
+    ['volume', 'patterns'].forEach(k => activeOverlays.add(k));
+    document.querySelectorAll('#indBar .ind-btn[data-ind]').forEach(b => {
+      b.classList.toggle('active', activeOverlays.has(b.dataset.ind));
+    });
+    renderLightweightChart();
+  });
 
   // Replay, Backtest & Chart Tools
   document.getElementById('btnOpenBacktest')?.addEventListener('click', () => openBacktestStudio());
@@ -3244,6 +3375,14 @@
     else { macroOverlays.add(ind); b.classList.add('active'); }
     renderMacroLightweightChart();
   }));
+  document.getElementById('btnMacroClearInds')?.addEventListener('click', () => {
+    macroOverlays.clear();
+    ['volume', 'patterns'].forEach(k => macroOverlays.add(k));
+    document.querySelectorAll('#macroIndBar .macro-ind-btn[data-ind]').forEach(b => {
+      b.classList.toggle('active', macroOverlays.has(b.dataset.ind));
+    });
+    renderMacroLightweightChart();
+  });
   document.getElementById('btnMacroBacktest')?.addEventListener('click', () => openBacktestStudio(activeMacroSym, activeMacroTf));
   document.getElementById('btnMacroReplay')?.addEventListener('click', toggleMacroReplayMode);
   document.getElementById('macroRpExitBtn')?.addEventListener('click', () => { stopMacroReplay(true); renderMacroLightweightChart(); });
@@ -3368,29 +3507,6 @@
     copyText(msg, e.target, 'Salin WA REKU');
   });
 
-  document.getElementById('sendTelegramBtn')?.addEventListener('click', async ev => {
-    const btn = ev.currentTarget;
-    if (IS_STATIC_CLOUD) {
-      showToast('Bot Telegram aktif otomatis pukul 07:30, 18:15 & Minggu 20:00 WIB. Membuka GitHub Actions...', 'info', 4500);
-      window.open(ACTIONS_WORKFLOW_URL, '_blank', 'noopener');
-      return;
-    }
-    setBtnLabel(btn, 'Mengirim...');
-    btn.disabled = true;
-    try {
-      const resp = await fetch('/api/telegram/send', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'screen' })
-      });
-      const json = await resp.json();
-      if (json.ok) showToast(`Terkirim ke Telegram (${json.sent} pesan)`, 'ok');
-      else showToast(`Gagal kirim Telegram: ${json.error || 'Error'}`, 'err');
-    } catch (err) {
-      showToast(`Error Telegram: ${err.message}`, 'err');
-    } finally {
-      btn.disabled = false; setBtnLabel(btn, 'Telegram');
-    }
-  });
-
   document.getElementById('mbAddForm')?.addEventListener('submit', async ev => {
     ev.preventDefault();
     const inp = document.getElementById('mbAddInput');
@@ -3423,7 +3539,7 @@
           pillars: coin.pillars || { float_pass: true, velocity_pass: (coin.vol_mc_ratio || 0) >= 0.08 },
           target_status: 'ACTIVE', closed: false, hits: { tp1: null, tp2: null, tp3: null, sl: null },
           wallet_accumulation: {
-            mode: coin.address ? 'DexScreener + RugCheck (Cloud)' : 'CEX Flow Proxy',
+            mode: coin.address ? 'DexScreener + RugCheck Live' : 'CEX Flow Proxy',
             status_label: (coin.buys || 0) >= (coin.sells || 0) ? 'AKUMULASI BELI' : 'KONSOLIDASI',
             tone: (coin.buys || 0) >= (coin.sells || 0) ? 'green' : 'amber',
             summary_text: `Likuiditas ${fmtCompactUsd(coin.liquidity)} • Vol 24J ${fmtCompactUsd(coin.volume_24h)} • Buy/Sell: ${coin.buys || 0}/${coin.sells || 0}`,
@@ -3438,7 +3554,7 @@
         document.getElementById('cntMbTab').textContent = mbTrackerData?.summary?.total ?? mbTrackerData.tracked.length;
         renderMultibaggerTracker();
         inp.value = '';
-        showToast(`✅ ${coin.symbol} ditambahkan ke Tracker Cloud Anda!`, 'ok');
+        showToast(`${coin.symbol} ditambahkan ke Tracker Anda`, 'ok');
         return;
       }
       const resp = await fetch('/api/multibagger-tracker/add', {

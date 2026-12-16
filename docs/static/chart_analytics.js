@@ -420,10 +420,378 @@
     return null;
   }
 
+  // ---- GMGN KLINE PRICE-ACTION ENGINE (6-Metric Classification & Score) ----
+  function computePriceActionMetrics(bars) {
+    if (!Array.isArray(bars) || bars.length < 8) return null;
+    const valid = bars
+      .map(b => ({
+        open: Number(b.open), high: Number(b.high), low: Number(b.low), close: Number(b.close),
+        volume: Number(b.volume || 0),
+      }))
+      .filter(b => b.close > 0 && b.high > 0 && b.low > 0);
+    const N = valid.length;
+    if (N < 8) return null;
+
+    const mean = arr => arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0;
+    const closes = valid.map(b => b.close);
+    const vols = valid.map(b => b.volume);
+
+    const m9 = mean(closes.slice(-9));
+    const m21 = mean(closes.slice(-Math.min(21, N)));
+    const trendUp = m9 > m21 * 1.0005 ? 'up' : (m9 < m21 * 0.9995 ? 'down' : 'flat');
+
+    let slope = 0;
+    if (N >= 24) {
+      const base = mean(closes.slice(-24, -19));
+      slope = base > 0 ? (mean(closes.slice(-5)) - base) / base : 0;
+    } else {
+      slope = closes[0] > 0 ? (closes[N - 1] - closes[0]) / closes[0] : 0;
+    }
+
+    const last14 = valid.slice(-Math.min(14, N));
+    const volatility = mean(last14.map(b => (b.high - b.low) / b.close));
+    const maxHigh = Math.max(...valid.map(b => b.high));
+    const minLow = Math.min(...valid.map(b => b.low));
+    const lastClose = closes[N - 1];
+    const drawdown = maxHigh > 0 ? (maxHigh - lastClose) / maxHigh : 0;
+    const upFromLow = minLow > 0 ? (lastClose - minLow) / minLow : 0;
+
+    const prevVols = vols.slice(Math.max(0, N - 21), Math.max(1, N - 1));
+    const avgVol20 = mean(prevVols);
+    const volRatio = avgVol20 > 0 ? vols[N - 1] / avgVol20 : null;
+
+    let label = 'Sideways Consolidation';
+    if (slope > 0.25 && drawdown < 0.12) label = 'Vertical Run-Up';
+    else if (slope > 0.08 && drawdown < 0.25) label = 'Uptrend Channel';
+    else if (drawdown > 0.55 && slope < -0.10) label = 'Breakdown';
+    else if (drawdown > 0.55 && slope > 0.02) label = 'Bounce off Lows';
+    else if (drawdown > 0.35 && Math.abs(slope) < 0.08) label = 'Distribution at Highs';
+    else if (slope < -0.20) label = 'Slow Bleed';
+    else if (Math.abs(slope) < 0.05 && volatility < 0.05 && upFromLow < 0.20) label = 'Basing at Lows';
+    else if (Math.abs(slope) < 0.08 && volatility > 0.08) label = 'Wide Chop';
+    else if (trendUp === 'up') label = 'Bullish Consolidation';
+    else if (trendUp === 'down') label = 'Bearish Consolidation';
+
+    let score = 50;
+    if (trendUp === 'up') score += 12;
+    else if (trendUp === 'down') score -= 12;
+    if (slope > 0.15) score += 15;
+    else if (slope > 0.02) score += 6;
+    else if (slope < -0.15) score -= 15;
+    else if (slope < -0.02) score -= 6;
+    if (volRatio !== null) {
+      const greenBar = lastClose >= valid[N - 1].open;
+      if (volRatio > 3) score += greenBar ? 8 : -10;
+      else if (volRatio < 0.3) score -= 5;
+    }
+    if (drawdown > 0.60) score -= 15;
+    else if (drawdown > 0.30) score -= 6;
+    else if (drawdown < 0.05) score += 8;
+
+    return {
+      label,
+      score: Math.max(0, Math.min(100, Math.round(score))),
+      trendUp,
+      slopePct: Number((slope * 100).toFixed(2)),
+      volatilityPct: Number((volatility * 100).toFixed(2)),
+      drawdownPct: Number((drawdown * 100).toFixed(1)),
+      upFromLowPct: Number((upFromLow * 100).toFixed(1)),
+      volRatio: volRatio !== null ? Number(volRatio.toFixed(2)) : null,
+      avgVol20,
+    };
+  }
+
+  // ---- LUXALGO CLASSICAL CHART PATTERNS (Triangles, Wedges, Double Top/Bottom, H&S, Channels) ----
+  function detectClassicalPatterns(bars, opts = {}) {
+    if (!Array.isArray(bars) || bars.length < 22) return null;
+    const sub = bars.slice(-120);
+    const n = sub.length;
+    const lastBar = sub[n - 1];
+    const lastClose = Number(lastBar.close);
+    if (!(lastClose > 0)) return null;
+
+    let pivots = extractStructuralPivots(sub, Number(opts.swingStrength || 3));
+    if (pivots.length < 3) pivots = extractStructuralPivots(sub, 2);
+    if (pivots.length < 3) return null;
+
+    const atrArr = computeATR(sub, 14);
+    const avgAtr = Math.max(lastClose * 0.004, atrArr[n - 1] || lastClose * 0.015);
+    const avgVol = sub.slice(Math.max(0, n - 21), n - 1).reduce((s, b) => s + Number(b.volume || 0), 0) / Math.max(1, Math.min(20, n - 1));
+    const volRatio = avgVol > 0 ? Number((Number(lastBar.volume || 0) / avgVol).toFixed(2)) : 1.0;
+
+    const highs = pivots.filter(p => p.kind === 'H');
+    const lows = pivots.filter(p => p.kind === 'L');
+    const candidates = [];
+
+    const fitLine = (p1, p2) => {
+      const dx = Math.max(1, p2.idx - p1.idx);
+      const slope = (p2.price - p1.price) / dx;
+      return {
+        p1, p2, slope,
+        at: idx => p1.price + slope * (idx - p1.idx),
+      };
+    };
+
+    // A. Converging Triangles, Wedges & Channels (from recent swing highs & lows)
+    if (highs.length >= 2 && lows.length >= 2) {
+      const hiPairs = highs.length >= 3
+        ? [[highs[highs.length - 2], highs[highs.length - 1]], [highs[highs.length - 3], highs[highs.length - 1]]]
+        : [[highs[highs.length - 2], highs[highs.length - 1]]];
+      const loPairs = lows.length >= 3
+        ? [[lows[lows.length - 2], lows[lows.length - 1]], [lows[lows.length - 3], lows[lows.length - 1]]]
+        : [[lows[lows.length - 2], lows[lows.length - 1]]];
+
+      for (const [h1, h2] of hiPairs) {
+        for (const [l1, l2] of loPairs) {
+          const xStart = Math.min(h1.idx, l1.idx);
+          const span = Math.max(h2.idx, l2.idx) - xStart;
+          if (span < 8 || n - 1 - Math.max(h2.idx, l2.idx) > 28) continue;
+
+          const up = fitLine(h1, h2);
+          const dn = fitLine(l1, l2);
+          const uStart = up.at(xStart);
+          const dStart = dn.at(xStart);
+          const uEnd = up.at(n - 1);
+          const dEnd = dn.at(n - 1);
+          if (!(uStart > dStart && uEnd > 0 && dEnd > 0 && uEnd > dEnd * 1.003)) continue;
+
+          const startWidth = uStart - dStart;
+          const endWidth = uEnd - dEnd;
+          if (startWidth < lastClose * 0.015) continue;
+
+          // Verify candles inside formation are mostly contained (allow breakout in final 3 bars)
+          let breaches = 0;
+          for (let k = xStart; k < n - 3; k++) {
+            const c = Number(sub[k].close);
+            if (c > up.at(k) * 1.022 || c < dn.at(k) * 0.978) breaches++;
+          }
+          if (breaches > Math.max(2, Math.floor(span * 0.14))) continue;
+
+          const hiPctSpan = Math.abs(h2.price - h1.price) / Math.max(h1.price, 1e-12);
+          const loPctSpan = Math.abs(l2.price - l1.price) / Math.max(l1.price, 1e-12);
+          const flatThresh = Math.max(0.014, (avgAtr * 0.8) / lastClose);
+          const hiFlat = hiPctSpan <= flatThresh;
+          const loFlat = loPctSpan <= flatThresh;
+          const sHi = up.slope;
+          const sLo = dn.slope;
+          const converging = endWidth < startWidth * 0.92;
+
+          let type = null, name = null, bias = 'NEUTRAL', baseScore = 72;
+          if (hiFlat && !loFlat && sLo > 0 && converging) {
+            type = 'ASC_TRIANGLE'; name = 'Ascending Triangle'; bias = 'BULLISH'; baseScore = 82;
+          } else if (loFlat && !hiFlat && sHi < 0 && converging) {
+            type = 'DESC_TRIANGLE'; name = 'Descending Triangle'; bias = 'BEARISH'; baseScore = 82;
+          } else if (sHi < 0 && sLo > 0 && converging && !hiFlat && !loFlat) {
+            type = 'SYM_TRIANGLE'; name = 'Symmetrical Triangle'; bias = 'NEUTRAL'; baseScore = 77;
+          } else if (sHi < 0 && sLo < 0 && converging && Math.abs(sHi) > Math.abs(sLo) * 1.12) {
+            type = 'FALLING_WEDGE'; name = 'Falling Wedge'; bias = 'BULLISH'; baseScore = 84;
+          } else if (sHi > 0 && sLo > 0 && converging && sLo > sHi * 1.12) {
+            type = 'RISING_WEDGE'; name = 'Rising Wedge'; bias = 'BEARISH'; baseScore = 84;
+          } else if (
+            ((sHi > 0 && sLo > 0) || (sHi < 0 && sLo < 0)) &&
+            Math.abs(sHi) > 0 && Math.abs(sLo) > 0 &&
+            (Math.max(Math.abs(sHi), Math.abs(sLo)) / Math.min(Math.abs(sHi), Math.abs(sLo))) <= 1.38
+          ) {
+            type = sHi > 0 ? 'ASC_CHANNEL' : 'DESC_CHANNEL';
+            name = sHi > 0 ? 'Ascending Channel' : 'Descending Channel';
+            bias = sHi > 0 ? 'BULLISH' : 'BEARISH';
+            baseScore = 72;
+          }
+
+          if (!type) continue;
+          let state = 'FORMING';
+          let targetPrice = bias === 'BEARISH' ? Math.max(lastClose * 0.3, dEnd - startWidth) : (uEnd + startWidth);
+          let invalidationPrice = bias === 'BEARISH' ? uEnd : dEnd;
+
+          if (lastClose > uEnd * 1.002) {
+            state = 'BREAKOUT';
+            bias = 'BULLISH';
+            targetPrice = uEnd + startWidth;
+            invalidationPrice = dEnd;
+            baseScore += volRatio >= 1.25 ? 10 : 5;
+          } else if (lastClose < dEnd * 0.998) {
+            state = 'BREAKDOWN';
+            bias = 'BEARISH';
+            targetPrice = Math.max(lastClose * 0.3, dEnd - startWidth);
+            invalidationPrice = uEnd;
+            baseScore += volRatio >= 1.25 ? 10 : 5;
+          }
+
+          const endIdxProj = Math.min(n - 1 + 4, Math.round(xStart + span * 1.12));
+          const xEndTime = sub[Math.min(n - 1, endIdxProj)].time;
+          const endBarIdx = Math.min(n - 1, Math.max(h2.idx, l2.idx));
+          candidates.push({
+            type,
+            name,
+            bias,
+            state,
+            score: Math.min(98, baseScore),
+            volRatio,
+            targetPrice,
+            invalidationPrice,
+            priority: state !== 'FORMING' ? 3 : (type.includes('TRIANGLE') || type.includes('WEDGE') ? 2 : 1),
+            geometry: {
+              kind: 'CONVERGING',
+              upperLine: [
+                { idx: xStart, time: sub[xStart].time, price: uStart },
+                { idx: n - 1, time: lastBar.time, price: uEnd, endOffset: Math.max(0, endIdxProj - (n - 1)) },
+              ],
+              lowerLine: [
+                { idx: xStart, time: sub[xStart].time, price: dStart },
+                { idx: n - 1, time: lastBar.time, price: dEnd, endOffset: Math.max(0, endIdxProj - (n - 1)) },
+              ],
+              points: [h1, h2, l1, l2].sort((a, b) => a.idx - b.idx),
+              fillPoly: [
+                { idx: xStart, time: sub[xStart].time, price: uStart },
+                { idx: n - 1, time: xEndTime, price: uEnd },
+                { idx: n - 1, time: xEndTime, price: dEnd },
+                { idx: xStart, time: sub[xStart].time, price: dStart },
+              ],
+              anchorEndIdx: endBarIdx,
+            },
+          });
+        }
+      }
+    }
+
+    // B. Double Bottom (W) & Double Top (M)
+    for (let i = Math.max(0, pivots.length - 8); i < pivots.length - 2; i++) {
+      const p1 = pivots[i], mid = pivots[i + 1], p2 = pivots[i + 2];
+      if (p2.idx - p1.idx < 5 || n - 1 - p2.idx > 26) continue;
+
+      if (p1.kind === 'L' && mid.kind === 'H' && p2.kind === 'L') {
+        const lowMin = Math.min(p1.price, p2.price);
+        const height = mid.price - lowMin;
+        const diffPct = Math.abs(p2.price - p1.price) / Math.max(p1.price, 1e-12);
+        const depthPct = height / Math.max(lowMin, 1e-12);
+        const after = sub.slice(p2.idx + 1);
+        const brokenBelow = after.some(b => Number(b.close) < lowMin * 0.985);
+        if (diffPct <= 0.036 && depthPct >= 0.025 && !brokenBelow) {
+          const isBreakout = lastClose > mid.price * 1.001;
+          candidates.push({
+            type: 'DOUBLE_BOTTOM',
+            name: 'Double Bottom (W)',
+            bias: 'BULLISH',
+            state: isBreakout ? 'BREAKOUT' : 'FORMING',
+            score: Math.min(97, 83 + (isBreakout ? (volRatio >= 1.2 ? 9 : 5) : 0)),
+            volRatio,
+            targetPrice: mid.price + height,
+            invalidationPrice: lowMin,
+            priority: isBreakout ? 3 : 2,
+            geometry: {
+              kind: 'DOUBLE',
+              neckline: [
+                { idx: p1.idx, time: p1.time, price: mid.price },
+                { idx: n - 1, time: lastBar.time, price: mid.price },
+              ],
+              points: [p1, mid, p2],
+            },
+          });
+        }
+      } else if (p1.kind === 'H' && mid.kind === 'L' && p2.kind === 'H') {
+        const highMax = Math.max(p1.price, p2.price);
+        const height = highMax - mid.price;
+        const diffPct = Math.abs(p2.price - p1.price) / Math.max(p1.price, 1e-12);
+        const depthPct = height / Math.max(mid.price, 1e-12);
+        const after = sub.slice(p2.idx + 1);
+        const brokenAbove = after.some(b => Number(b.close) > highMax * 1.015);
+        if (diffPct <= 0.036 && depthPct >= 0.025 && !brokenAbove) {
+          const isBreakdown = lastClose < mid.price * 0.999;
+          candidates.push({
+            type: 'DOUBLE_TOP',
+            name: 'Double Top (M)',
+            bias: 'BEARISH',
+            state: isBreakdown ? 'BREAKDOWN' : 'FORMING',
+            score: Math.min(97, 83 + (isBreakdown ? (volRatio >= 1.2 ? 9 : 5) : 0)),
+            volRatio,
+            targetPrice: Math.max(lastClose * 0.3, mid.price - height),
+            invalidationPrice: highMax,
+            priority: isBreakdown ? 3 : 2,
+            geometry: {
+              kind: 'DOUBLE',
+              neckline: [
+                { idx: p1.idx, time: p1.time, price: mid.price },
+                { idx: n - 1, time: lastBar.time, price: mid.price },
+              ],
+              points: [p1, mid, p2],
+            },
+          });
+        }
+      }
+    }
+
+    // C. Head & Shoulders / Inverse Head & Shoulders
+    for (let i = Math.max(0, pivots.length - 9); i < pivots.length - 4; i++) {
+      const s1 = pivots[i], t1 = pivots[i + 1], hd = pivots[i + 2], t2 = pivots[i + 3], s2 = pivots[i + 4];
+      if (n - 1 - s2.idx > 24 || s2.idx - s1.idx < 10) continue;
+      const neck = fitLine(t1, t2);
+      const neckAtHead = neck.at(hd.idx);
+      const neckNow = neck.at(n - 1);
+
+      if (s1.kind === 'H' && t1.kind === 'L' && hd.kind === 'H' && t2.kind === 'L' && s2.kind === 'H') {
+        const shSym = Math.abs(s1.price - s2.price) / Math.max(s1.price, s2.price);
+        if (hd.price > Math.max(s1.price, s2.price) * 1.015 && shSym <= 0.05 && hd.price > neckAtHead) {
+          const hgt = hd.price - neckAtHead;
+          const brk = lastClose < neckNow * 0.998;
+          candidates.push({
+            type: 'HEAD_SHOULDERS',
+            name: 'Head & Shoulders',
+            bias: 'BEARISH',
+            state: brk ? 'BREAKDOWN' : 'FORMING',
+            score: Math.min(96, 84 + (brk ? 8 : 0)),
+            volRatio,
+            targetPrice: Math.max(lastClose * 0.3, neckNow - hgt),
+            invalidationPrice: hd.price,
+            priority: brk ? 3 : 2,
+            geometry: {
+              kind: 'HNS',
+              neckline: [
+                { idx: t1.idx, time: t1.time, price: t1.price },
+                { idx: n - 1, time: lastBar.time, price: neckNow },
+              ],
+              points: [s1, t1, hd, t2, s2],
+            },
+          });
+        }
+      } else if (s1.kind === 'L' && t1.kind === 'H' && hd.kind === 'L' && t2.kind === 'H' && s2.kind === 'L') {
+        const shSym = Math.abs(s1.price - s2.price) / Math.max(s1.price, s2.price);
+        if (hd.price < Math.min(s1.price, s2.price) * 0.985 && shSym <= 0.05 && neckAtHead > hd.price) {
+          const hgt = neckAtHead - hd.price;
+          const brk = lastClose > neckNow * 1.002;
+          candidates.push({
+            type: 'INV_HEAD_SHOULDERS',
+            name: 'Inv. Head & Shoulders',
+            bias: 'BULLISH',
+            state: brk ? 'BREAKOUT' : 'FORMING',
+            score: Math.min(96, 84 + (brk ? 8 : 0)),
+            volRatio,
+            targetPrice: neckNow + hgt,
+            invalidationPrice: hd.price,
+            priority: brk ? 3 : 2,
+            geometry: {
+              kind: 'HNS',
+              neckline: [
+                { idx: t1.idx, time: t1.time, price: t1.price },
+                { idx: n - 1, time: lastBar.time, price: neckNow },
+              ],
+              points: [s1, t1, hd, t2, s2],
+            },
+          });
+        }
+      }
+    }
+
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => (b.priority - a.priority) || (b.score - a.score));
+    return candidates[0];
+  }
+
   // ---- CONFLUENCE EVALUATOR ----
   function analyzeStructureSuite(bars, opts = {}) {
     const harmonics = detectHarmonicPatterns(bars, opts);
     const elliott = detectElliottWave(bars, opts);
+    const classical = detectClassicalPatterns(bars, opts);
+    const priceAction = computePriceActionMetrics(bars);
     const lastClose = bars.length ? Number(bars[bars.length - 1].close) : 0;
 
     let confluence = null;
@@ -443,7 +811,7 @@
         };
       }
     }
-    return { harmonics, elliott, confluence, lastClose };
+    return { harmonics, elliott, classical, priceAction, confluence, lastClose };
   }
 
   // ---- NATIVE SVG OVERLAY RENDERER (ANTI-COLLISION PILLS + SHADED WINGS + ELLIOTT) ----
@@ -492,8 +860,86 @@
 
     const n = bars.length;
 
+    // 0. Draw Classical Chart Pattern (Triangles, Wedges, Double Top/Bottom, H&S, Channels)
+    if (opts.showPatterns !== false && suite.classical) {
+      const cp = suite.classical;
+      const isBull = cp.bias === 'BULLISH';
+      const isBear = cp.bias === 'BEARISH';
+      const strokeCol = isBull ? '#26a675' : (isBear ? '#d95360' : '#d4a038');
+      const fillCol = isBull ? 'rgba(38, 166, 117, 0.08)' : (isBear ? 'rgba(217, 83, 96, 0.08)' : 'rgba(212, 160, 56, 0.08)');
+      const g = cp.geometry || {};
+      const grp = svgEl('g', { class: 'alpha-classical-svg' });
+
+      const mapPt = p => {
+        const x = p.endOffset ? coordX(lwChart, p.time, p.endOffset, n) : coordX(lwChart, p.time);
+        const y = candleSeries.priceToCoordinate(p.price);
+        return (x !== null && y !== null && !Number.isNaN(x) && !Number.isNaN(y)) ? { ...p, x, y } : null;
+      };
+
+      if (Array.isArray(g.fillPoly) && g.fillPoly.length >= 3) {
+        const polyPts = g.fillPoly.map(mapPt).filter(Boolean);
+        if (polyPts.length >= 3) {
+          grp.appendChild(svgEl('polygon', {
+            points: polyPts.map(p => `${p.x},${p.y}`).join(' '),
+            fill: fillCol,
+          }));
+        }
+      }
+
+      const drawSeg = (pair, dash = 'none', width = 1.6) => {
+        if (!Array.isArray(pair) || pair.length < 2) return null;
+        const p1 = mapPt(pair[0]), p2 = mapPt(pair[1]);
+        if (!p1 || !p2) return null;
+        grp.appendChild(svgEl('line', {
+          x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+          stroke: strokeCol, 'stroke-width': width, 'stroke-dasharray': dash,
+        }));
+        return [p1, p2];
+      };
+
+      const upPts = drawSeg(g.upperLine, 'none', 1.7);
+      const loPts = drawSeg(g.lowerLine, 'none', 1.7);
+      const nkPts = drawSeg(g.neckline, '5 3', 1.6);
+
+      if (Array.isArray(g.points)) {
+        const pivotCoords = g.points.map(mapPt).filter(Boolean);
+        if ((g.kind === 'DOUBLE' || g.kind === 'HNS') && pivotCoords.length >= 2) {
+          for (let i = 0; i < pivotCoords.length - 1; i++) {
+            grp.appendChild(svgEl('line', {
+              x1: pivotCoords[i].x, y1: pivotCoords[i].y, x2: pivotCoords[i + 1].x, y2: pivotCoords[i + 1].y,
+              stroke: strokeCol, 'stroke-width': 1.4, opacity: 0.78,
+            }));
+          }
+        }
+        pivotCoords.forEach(p => {
+          grp.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 3.3, fill: strokeCol, stroke: '#0c0d10', 'stroke-width': 1 }));
+        });
+      }
+
+      if (cp.targetPrice > 0) {
+        const yT = candleSeries.priceToCoordinate(cp.targetPrice);
+        const anchorPt = (upPts && upPts[1]) || (nkPts && nkPts[1]) || (loPts && loPts[1]);
+        if (yT !== null && !Number.isNaN(yT) && anchorPt) {
+          const x1 = Math.max(40, anchorPt.x - 30);
+          const x2 = Math.min(plotRight, anchorPt.x + 28);
+          grp.appendChild(svgEl('line', {
+            x1, y1: yT, x2, y2: yT,
+            stroke: strokeCol, 'stroke-width': 1.1, 'stroke-dasharray': '3 3', opacity: 0.8,
+          }));
+          grp.appendChild(pillLabel(x1, yT - 3, `Target ${cp.name}: ${fmtPx(cp.targetPrice)}`, strokeCol, strokeCol, plotRight));
+        }
+      }
+
+      const labelAnchor = (upPts && upPts[0]) || (nkPts && nkPts[0]) || (loPts && loPts[0]);
+      if (labelAnchor) {
+        const stateTag = cp.state === 'FORMING' ? 'Forming' : cp.state;
+        grp.appendChild(pillLabel(labelAnchor.x, Math.max(24, labelAnchor.y - 10), `${cp.name} [${stateTag}]`, strokeCol, strokeCol, plotRight));
+      }
+      svg.appendChild(grp);
+    }
+
     // 1. Draw Harmonic Pattern Wings + Fibo Guides + Dual PRZ + Right TP Ladder
-    if (opts.showHarmonic !== false && suite.harmonics.length) {
+    if (opts.showHarmonic === true && suite.harmonics.length) {
       const hm = suite.harmonics[0];
       const isBull = hm.direction === 'BULLISH';
       const mainCol = isBull ? '#22c58b' : '#ef6475';
@@ -596,7 +1042,7 @@
     }
 
     // 2. Draw Elliott Wave Zig-Zag & Wave Pills + Projected Next Wave Target
-    if (opts.showElliott !== false && suite.elliott) {
+    if (opts.showElliott === true && suite.elliott) {
       const ew = suite.elliott;
       const ewCol = ew.direction === 'BULLISH' ? '#38bdf8' : '#b794f4';
       const wPts = ew.waves.map(w => ({
@@ -821,6 +1267,8 @@
     extractStructuralPivots,
     detectHarmonicPatterns,
     detectElliottWave,
+    detectClassicalPatterns,
+    computePriceActionMetrics,
     analyzeStructureSuite,
     renderSvgOverlays,
     runBacktest,
