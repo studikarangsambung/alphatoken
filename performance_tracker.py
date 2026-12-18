@@ -89,7 +89,7 @@ def _build_signal_record(coin: Dict[str, Any], gen_dt: datetime, track_name: str
     cohort_date = gen_dt.strftime("%Y-%m-%d")
 
     return {
-        "uid": f"{cohort_date}_{track_name}_{sym}",
+        "uid": f"{gen_dt.strftime('%Y%m%d_%H%M')}_{track_name}_{sym}",
         "cohort_date": cohort_date,
         "signal_time_wib": gen_dt.strftime("%Y-%m-%d %H:%M WIB"),
         "signal_epoch": int(gen_dt.timestamp()),
@@ -97,6 +97,7 @@ def _build_signal_record(coin: Dict[str, Any], gen_dt: datetime, track_name: str
         "eval_target_epoch": int(eval_dt.timestamp()),
         "track": track_name,
         "chain": str(coin.get("chain") or ("sol" if addr else "cex")).lower(),
+        "price_source": str(coin.get("price_source") or ("DexScreener + GeckoTerminal" if addr else "Gate.io Spot")),
         "coin_type": str(coin.get("coin_type") or se.classify_coin_type(sym, str(coin.get("name") or sym), track_name, str(coin.get("chain") or ("sol" if addr else "cex")))),
         "address": addr,
         "cg_id": str(coin.get("id") or sym.lower()) if not addr else "",
@@ -120,11 +121,14 @@ def _build_signal_record(coin: Dict[str, Any], gen_dt: datetime, track_name: str
     }
 
 
-def record_screening_cohort(payload: Dict[str, Any], top_n_per_track: int = 5) -> int:
-    """Enroll top picks from a screening run into signal_ledger.json (dedup by cohort_date + symbol)."""
+def record_screening_cohort(
+    payload: Dict[str, Any],
+    top_n_per_track: int = 5,
+    only_symbols: Optional[set[str]] = None,
+) -> int:
+    """Enroll top picks into signal_ledger.json with immutable IDs (no overwrite of active/recent signals)."""
     ledger = load_ledger()
     signals = ledger.get("signals", [])
-    existing_keys = {(s.get("cohort_date"), s.get("symbol")) for s in signals}
 
     gen_str = payload.get("generated_at_wib") or se.now_wib().strftime("%Y-%m-%d %H:%M:%S WIB")
     try:
@@ -132,8 +136,22 @@ def record_screening_cohort(payload: Dict[str, Any], top_n_per_track: int = 5) -
     except Exception:
         gen_dt = se.now_wib()
 
+    gen_ep = int(gen_dt.timestamp())
+    cohort_date = gen_dt.strftime("%Y-%m-%d")
+    active_or_recent_syms = set()
+    existing_keys = set()
+    for s in signals:
+        sym_u = str(s.get("symbol") or "").upper().strip()
+        if not sym_u:
+            continue
+        existing_keys.add((s.get("cohort_date"), sym_u))
+        s_ep = int(s.get("signal_epoch") or 0)
+        if s.get("eval_status") != "EVALUATED_0900" or (gen_ep - s_ep) < 18 * 3600:
+            active_or_recent_syms.add(sym_u)
+
     usdt_idr = se.safe_float(payload.get("usdt_idr"), 18450.0)
     added = 0
+    enrolled_this_call = set()
 
     for track_key, field_candidates in [
         ("reku_overnight", ["reku_overnight", "reku_top_candidates"]),
@@ -147,13 +165,17 @@ def record_screening_cohort(payload: Dict[str, Any], top_n_per_track: int = 5) -
                 break
         for coin in items[:top_n_per_track]:
             sym = str(coin.get("symbol") or "").upper().strip()
-            key = (gen_dt.strftime("%Y-%m-%d"), sym)
-            if not sym or key in existing_keys:
+            if not sym:
+                continue
+            if only_symbols is not None and sym not in only_symbols:
+                continue
+            if sym in enrolled_this_call or sym in active_or_recent_syms or (cohort_date, sym) in existing_keys:
                 continue
             rec = _build_signal_record(coin, gen_dt, track_key, usdt_idr)
             if rec:
                 signals.append(rec)
-                existing_keys.add(key)
+                enrolled_this_call.add(sym)
+                existing_keys.add((cohort_date, sym))
                 added += 1
 
     if added > 0:
@@ -192,18 +214,7 @@ def _fetch_eval_bars_and_live(sig: Dict[str, Any]) -> tuple[list[dict[str, float
     chain = sig.get("chain", "cex")
     sym = sig.get("symbol", "")
     cg_id = sig.get("cg_id", "")
-
-    if addr:
-        bars = se.fetch_gmgn_klines(chain or "sol", addr, resolution="1h", limit=72)
-        pair = se.fetch_dexscreener_token(addr)
-        live_p = se.safe_float(pair.get("priceUsd"), 0.0)
-        if live_p <= 0 and bars:
-            live_p = bars[-1]["close"]
-        return bars, live_p
-    else:
-        bars = se.fetch_gateio_klines(sym, timeframe="1h", limit=72, coin_id=cg_id)
-        live_p = bars[-1]["close"] if bars else 0.0
-        return bars, live_p
+    return se.get_unified_bars_and_live(sym, address=addr, chain=chain, cg_id=cg_id, limit=120)
 
 
 def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
@@ -243,6 +254,7 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
 
         # Lock finalized 09:00 WIB evaluations (>6h past target) to avoid 72h kline rollover drift
         eval_target_ep = int(sig.get("eval_target_epoch") or 0)
+        sig_ep = int(sig.get("signal_epoch") or now_epoch)
         already_finalized = (
             sig.get("eval_status") == "EVALUATED_0900"
             and eval_target_ep > 0
@@ -250,11 +262,13 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
             and se.safe_float(sig.get("eval_price_usd"), 0.0) > 0
         )
         if already_finalized:
+            sig["age_hours"] = round(max(0.0, (eval_target_ep - sig_ep) / 3600.0), 2)
             evaluated_count += 1
             locked_pnl = se.safe_float(sig.get("pnl_0900_pct"), 0.0)
+            locked_disc = se.safe_float(sig.get("disciplined_pnl_pct"), locked_pnl)
             locked_peak = se.safe_float(sig.get("peak_pnl_pct"), 0.0)
             locked_hit = str(sig.get("hit_status") or "").upper()
-            if locked_pnl > 0 or "TP" in locked_hit:
+            if locked_disc > 0 or "TP" in locked_hit:
                 wins += 1
             pnl_list.append(locked_pnl)
             if best_pick is None or locked_peak > best_pick["peak_pnl_pct"]:
@@ -269,14 +283,16 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
         if live_p <= 0:
             live_p = se.safe_float(sig.get("current_price_usd"), ref_p)
 
-        sig_ms = int(sig.get("signal_epoch", 0)) * 1000
-        eval_ms = int(sig.get("eval_target_epoch", 0)) * 1000
-        is_past_0900 = now_epoch >= int(sig.get("eval_target_epoch", 0))
+        sig_ms = sig_ep * 1000
+        eval_ms = eval_target_ep * 1000
+        is_past_0900 = eval_target_ep > 0 and now_epoch >= eval_target_ep
+        age_hours = round(max(0.0, (now_epoch - sig_ep) / 3600.0), 2)
 
-        since_bars = [b for b in bars if b["time"] >= sig_ms - 3600_000] if bars else []
+        # Strict post-entry candles only (no -1h look-back bias!)
+        since_bars = [b for b in bars if b["time"] >= sig_ms] if bars else []
+        since_bars.sort(key=lambda b: b["time"])
         if is_past_0900:
             window_bars = [b for b in since_bars if b["time"] <= eval_ms + 3600_000] or since_bars
-            # Bar closest to 09:00 WIB
             if since_bars:
                 closest = min(since_bars, key=lambda b: abs(b["time"] - eval_ms))
                 eval_p = closest["close"] if abs(closest["time"] - eval_ms) <= 6 * 3600_000 else live_p
@@ -290,8 +306,17 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
             eval_status = "LIVE_TO_0900"
             active_count += 1
 
-        peak_high = max([b["high"] for b in window_bars] + [eval_p, live_p]) if window_bars else max(eval_p, live_p, ref_p)
-        trough_low = min([b["low"] for b in window_bars] + [eval_p, live_p]) if window_bars else min(eval_p, live_p, ref_p)
+        prev_peak = se.safe_float(sig.get("peak_high_usd"), 0.0)
+        prev_trough = se.safe_float(sig.get("trough_low_usd"), 0.0)
+        peak_candidates = [b["high"] for b in window_bars if b.get("high", 0.0) <= ref_p * 51.0] + [eval_p, live_p, ref_p]
+        if 0 < prev_peak <= ref_p * 51.0:
+            peak_candidates.append(prev_peak)
+        peak_high = max(peak_candidates)
+
+        trough_candidates = [b["low"] for b in window_bars if b.get("low", 0.0) > 0] + [eval_p, live_p, ref_p]
+        if 0 < prev_trough <= ref_p:
+            trough_candidates.append(prev_trough)
+        trough_low = min(trough_candidates)
 
         pnl_pct = ((eval_p - ref_p) / ref_p) * 100.0
         live_pnl_pct = ((live_p - ref_p) / ref_p) * 100.0
@@ -303,63 +328,128 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
         tp1 = se.safe_float(sig.get("tp1"), ref_p * 1.1)
         tp2 = se.safe_float(sig.get("tp2"), ref_p * 1.25)
         tp3 = se.safe_float(sig.get("tp3"), ref_p * 1.45)
-        entry_low = se.safe_float(sig.get("entry_low"), ref_p * 0.96)
+        entry_mid = se.safe_float(sig.get("entry_mid"), ref_p)
+        sl_basis = entry_mid if 0 < entry_mid <= ref_p * 1.05 else ref_p
 
-        if peak_high >= tp3:
-            hit_status = "HIT TP3 🚀"
-        elif peak_high >= tp2:
-            hit_status = "HIT TP2 🎯"
-        elif peak_high >= tp1:
-            hit_status = "HIT TP1 ✅"
-        elif trough_low <= sl and eval_p < entry_low:
-            hit_status = "HIT SL 🛑"
-        elif pnl_pct >= 0:
-            hit_status = "PROFIT (+)"
-        else:
-            hit_status = "DRAWDOWN (-)"
+        # Chronological bar-by-bar execution simulation (no look-ahead bias)
+        is_oc = sig.get("track") == "onchain_alpha" or bool(sig.get("address"))
+        bep_trigger_px = ref_p * (1.10 if is_oc else 1.06)
+        current_sl = sl
+        hit_sl = False
+        bep_moved = False
+        bep_stopped = False
+        hit_tp1 = False
+        hit_tp2 = False
+        hit_tp3 = False
 
-        # EMA20 check on recent 1H bars for 09:00 WIB Hold Verdict
-        ema20 = ref_p
-        if bars:
-            closes = [b["close"] for b in bars[-30:]]
-            ema20 = se.compute_ema(closes, min(20, len(closes)))[-1]
+        sim_ticks = list(window_bars) + [{"high": max(eval_p, live_p), "low": min(eval_p, live_p), "close": eval_p}]
+        for tb_bar in sim_ticks:
+            b_hi = se.safe_float(tb_bar.get("high"), eval_p)
+            b_lo = se.safe_float(tb_bar.get("low"), eval_p)
+            if b_lo > 0 and b_lo <= current_sl:
+                if not hit_tp1 and not bep_moved:
+                    hit_sl = True
+                else:
+                    bep_stopped = True
+                break
+            if b_hi >= tp1:
+                hit_tp1 = True
+                bep_moved = True
+                current_sl = max(current_sl, ref_p)
+            if b_hi >= tp2:
+                hit_tp2 = True
+                current_sl = max(current_sl, tp1)
+            if b_hi >= tp3:
+                hit_tp3 = True
+                break
+            if b_hi >= bep_trigger_px:
+                bep_moved = True
+                current_sl = max(current_sl, ref_p)
 
-        if trough_low <= sl and eval_p < entry_low:
-            verdict = "🛑 CUT LOSS / KELUAR"
-            verdict_tone = "red"
-            verdict_reason = "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
-        elif peak_high >= tp2 or pnl_pct >= 18.0:
-            verdict = "💰 TAKE PROFIT & TRAIL"
-            verdict_tone = "green"
-            verdict_reason = f"Puncak mencapai +{peak_pnl_pct:.1f}% (TP2). Kunci 60–80% profit di 09:00 WIB, sisakan 20% moonbag SL=BEP."
-        elif eval_p >= ref_p and eval_p >= ema20 * 0.99:
-            verdict = "💎 POTENSI HOLD LANJUT"
-            verdict_tone = "cyan"
-            verdict_reason = f"Posisi untung ({pnl_pct:+.1f}%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
-        elif eval_p >= sl:
-            verdict = "🛡️ HOLD KETAT / PANTAU"
-            verdict_tone = "amber"
-            verdict_reason = f"Masih di atas SL dalam fase konsolidasi ({pnl_pct:+.1f}%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
-        else:
-            verdict = "🛑 KURANGI RISIKO / EXIT"
-            verdict_tone = "red"
-            verdict_reason = "Momentum 1H melemah di bawah area beli."
+        # Fallback safeguard if historical window_bars missing but trough_low broke sl
+        if not (hit_tp1 or hit_tp2 or hit_tp3 or bep_moved) and (trough_low <= sl or eval_p <= sl):
+            hit_sl = True
 
         tp1_pct = ((tp1 - ref_p) / ref_p) * 100.0
         tp2_pct = ((tp2 - ref_p) / ref_p) * 100.0
-        sl_pct = ((sl - ref_p) / ref_p) * 100.0  # negative
+        tp3_pct = ((tp3 - ref_p) / ref_p) * 100.0
+        sl_pct = max(-25.0, ((sl - sl_basis) / max(sl_basis, 1e-12)) * 100.0)
 
-        # Simulate disciplined Rule-of-Thumb execution (TP1 40% + BEP, TP2 40%, SL cap)
-        if peak_high >= tp2:
-            disciplined_pnl_pct = 0.4 * tp1_pct + 0.4 * tp2_pct + 0.2 * max(0.0, pnl_pct)
-        elif peak_high >= tp1:
-            disciplined_pnl_pct = 0.4 * tp1_pct + 0.6 * max(0.0, pnl_pct)
-        elif trough_low <= sl:
+        if hit_tp3:
+            hit_status = "HIT TP3 🚀"
+            disciplined_pnl_pct = 0.4 * tp1_pct + 0.4 * tp2_pct + 0.2 * tp3_pct
+        elif hit_tp2:
+            hit_status = "HIT TP2 🎯"
+            rem = tp1_pct if bep_stopped else max(0.0, pnl_pct)
+            disciplined_pnl_pct = 0.4 * tp1_pct + 0.4 * tp2_pct + 0.2 * rem
+        elif hit_tp1:
+            hit_status = "HIT TP1 ✅"
+            rem = 0.0 if bep_stopped else max(0.0, pnl_pct)
+            disciplined_pnl_pct = 0.4 * tp1_pct + 0.6 * rem
+        elif hit_sl:
+            hit_status = "HIT SL 🛑"
             disciplined_pnl_pct = sl_pct
+        elif bep_stopped:
+            hit_status = "BEP PROTECTED 🛡️"
+            disciplined_pnl_pct = 0.0
+        elif age_hours < 1.0 and abs(pnl_pct) <= 0.5:
+            hit_status = "BARU / MENUNGGU"
+            disciplined_pnl_pct = pnl_pct
+        elif pnl_pct > 0.5:
+            hit_status = "PROFIT (+)"
+            disciplined_pnl_pct = pnl_pct
+        elif -0.5 <= pnl_pct <= 0.5:
+            hit_status = "FLAT / NETRAL"
+            disciplined_pnl_pct = pnl_pct
         else:
+            hit_status = "DRAWDOWN (-)"
             disciplined_pnl_pct = pnl_pct
 
-        is_win = pnl_pct > 0 or peak_high >= tp1
+        # Honest EMA20 check (never fabricate EMA20 when 1H candles are absent)
+        has_valid_ema = len(bars) >= 20
+        ema20 = ref_p
+        if has_valid_ema:
+            closes = [b["close"] for b in bars[-30:]]
+            ema20 = se.compute_ema(closes, min(20, len(closes)))[-1]
+
+        if hit_sl:
+            verdict = "🛑 CUT LOSS / KELUAR"
+            verdict_tone = "red"
+            verdict_reason = "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+        elif hit_tp2 or pnl_pct >= 18.0:
+            verdict = "💰 TAKE PROFIT & TRAIL"
+            verdict_tone = "green"
+            verdict_reason = f"Puncak mencapai +{peak_pnl_pct:.1f}% (TP2). Kunci 60–80% profit, sisakan 20% moonbag SL=BEP."
+        elif hit_tp1 or bep_stopped:
+            verdict = "💰 AMAN / SL=BEP"
+            verdict_tone = "green"
+            verdict_reason = f"Sudah menyentuh TP1/BEP (+{peak_pnl_pct:.1f}%). Sisa posisi dikawal SL impas tanpa risiko."
+        elif age_hours < 1.0 and abs(pnl_pct) <= 0.5:
+            verdict = "⏳ BARU MASUK / MENUNGGU"
+            verdict_tone = "amber"
+            verdict_reason = "Sinyal baru dibuka <1 jam dan belum bergerak; pantau antrian Limit Buy & patuhi SL."
+        elif pnl_pct > 0.5 and has_valid_ema and eval_p >= ema20 * 0.99:
+            verdict = "💎 POTENSI HOLD LANJUT"
+            verdict_tone = "cyan"
+            verdict_reason = f"Posisi untung ({pnl_pct:+.1f}%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+        elif pnl_pct > 0.5:
+            verdict = "💎 POTENSI HOLD (PROFIT)"
+            verdict_tone = "cyan"
+            verdict_reason = f"Posisi untung ({pnl_pct:+.1f}%); data candle 1H terbatas sehingga kawal ketat dengan SL=BEP."
+        elif -0.5 <= pnl_pct <= 0.5:
+            verdict = "⏳ FLAT / PANTAU"
+            verdict_tone = "amber"
+            verdict_reason = "Harga masih mendatar di area entry; tunggu konfirmasi candle 1H tutup di atas EMA-20."
+        elif eval_p >= sl:
+            verdict = "🛡️ HOLD KETAT / PANTAU"
+            verdict_tone = "amber"
+            verdict_reason = f"Masih di atas SL dalam fase konsolidasi ({pnl_pct:+.1f}%). Pantau volume sesi berikutnya; pangkas jika tembus SL."
+        else:
+            verdict = "🛑 KURANGI RISIKO / EXIT"
+            verdict_tone = "red"
+            verdict_reason = "Momentum 1H melemah menembus area pertahanan bawah."
+
+        is_win = disciplined_pnl_pct > 0 or hit_tp1
         if is_win:
             wins += 1
         pnl_list.append(pnl_pct)
@@ -368,6 +458,7 @@ def evaluate_all_signals(force: bool = False) -> Dict[str, Any]:
             best_pick = {"symbol": sig["symbol"], "peak_pnl_pct": round(peak_pnl_pct, 2), "pnl_pct": round(pnl_pct, 2)}
 
         sig.update({
+            "age_hours": age_hours,
             "eval_status": eval_status,
             "eval_price_usd": eval_p,
             "eval_price_idr": eval_p * usdt_idr,

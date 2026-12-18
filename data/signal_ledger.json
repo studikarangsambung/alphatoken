@@ -30,23 +30,24 @@
       "in_reku": true,
       "smart_wallets": 0,
       "eval_status": "LIVE_TO_0900",
-      "eval_price_usd": 0.06883,
-      "eval_price_idr": 1271.6686650000001,
-      "current_price_usd": 0.06883,
-      "current_price_idr": 1271.6686650000001,
-      "peak_high_usd": 0.07325,
-      "trough_low_usd": 0.06759,
-      "pnl_0900_pct": 0.15,
-      "disciplined_pnl_pct": 0.15,
-      "live_pnl_pct": 0.15,
-      "peak_pnl_pct": 6.58,
-      "trough_pnl_pct": -1.65,
-      "sim_pnl_idr_1jt": 1528.0,
-      "disciplined_idr_1jt": 1528.0,
-      "hit_status": "PROFIT (+)",
-      "verdict": "💎 POTENSI HOLD LANJUT",
-      "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "eval_price_usd": 0.08325,
+      "eval_price_idr": 1538.917875,
+      "current_price_usd": 0.08325,
+      "current_price_idr": 1538.917875,
+      "peak_high_usd": 0.08446,
+      "trough_low_usd": 0.0672,
+      "pnl_0900_pct": 21.13,
+      "disciplined_pnl_pct": 14.74,
+      "live_pnl_pct": 21.13,
+      "peak_pnl_pct": 22.9,
+      "trough_pnl_pct": -2.22,
+      "sim_pnl_idr_1jt": 211350.0,
+      "disciplined_idr_1jt": 147407.0,
+      "hit_status": "HIT TP2 🎯",
+      "verdict": "💰 TAKE PROFIT & TRAIL",
+      "verdict_tone": "green",
+      "verdict_reason": "Puncak mencapai +22.9% (TP2). Kunci 60–80% profit, sisakan 20% moonbag SL=BEP.",
+      "age_hours": 3.65
     },
     {
       "uid": "2026-12-18_reku_overnight_FLOKI",
@@ -78,23 +79,24 @@
       "in_reku": true,
       "smart_wallets": 0,
       "eval_status": "LIVE_TO_0900",
-      "eval_price_usd": 1.5605e-05,
-      "eval_price_idr": 0.2883101775,
-      "current_price_usd": 1.5605e-05,
-      "current_price_idr": 0.2883101775,
+      "eval_price_usd": 1.5471e-05,
+      "eval_price_idr": 0.2859891705,
+      "current_price_usd": 1.5471e-05,
+      "current_price_idr": 0.2859891705,
       "peak_high_usd": 1.5758e-05,
-      "trough_low_usd": 1.5563e-05,
-      "pnl_0900_pct": -0.29,
-      "disciplined_pnl_pct": -0.29,
-      "live_pnl_pct": -0.29,
+      "trough_low_usd": 1.5248e-05,
+      "pnl_0900_pct": -1.14,
+      "disciplined_pnl_pct": -1.14,
+      "live_pnl_pct": -1.14,
       "peak_pnl_pct": 0.69,
-      "trough_pnl_pct": -0.56,
-      "sim_pnl_idr_1jt": -2875.0,
-      "disciplined_idr_1jt": -2875.0,
+      "trough_pnl_pct": -2.57,
+      "sim_pnl_idr_1jt": -11438.0,
+      "disciplined_idr_1jt": -11438.0,
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.1%). Pantau volume sesi berikutnya; pangkas jika tembus SL.",
+      "age_hours": 3.65
     },
     {
       "uid": "2026-12-18_reku_overnight_KAVA",
@@ -126,23 +128,24 @@
       "in_reku": true,
       "smart_wallets": 0,
       "eval_status": "LIVE_TO_0900",
-      "eval_price_usd": 0.02607,
-      "eval_price_idr": 481.65628499999997,
-      "current_price_usd": 0.02607,
-      "current_price_idr": 481.65628499999997,
+      "eval_price_usd": 0.02549,
+      "eval_price_idr": 471.19539499999996,
+      "current_price_usd": 0.02549,
+      "current_price_idr": 471.19539499999996,
       "peak_high_usd": 0.02637,
-      "trough_low_usd": 0.02539,
-      "pnl_0900_pct": -0.26,
-      "disciplined_pnl_pct": -0.26,
-      "live_pnl_pct": -0.26,
+      "trough_low_usd": 0.02481,
+      "pnl_0900_pct": -2.48,
+      "disciplined_pnl_pct": -2.48,
+      "live_pnl_pct": -2.48,
       "peak_pnl_pct": 0.88,
-      "trough_pnl_pct": -2.86,
-      "sim_pnl_idr_1jt": -2633.0,
-      "disciplined_idr_1jt": -2633.0,
+      "trough_pnl_pct": -5.08,
+      "sim_pnl_idr_1jt": -24822.0,
+      "disciplined_idr_1jt": -24822.0,
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.5%). Pantau volume sesi berikutnya; pangkas jika tembus SL.",
+      "age_hours": 3.65
     },
     {
       "uid": "2026-12-18_reku_overnight_LISTA",
@@ -174,23 +177,24 @@
       "in_reku": true,
       "smart_wallets": 0,
       "eval_status": "LIVE_TO_0900",
-      "eval_price_usd": 0.11038,
-      "eval_price_idr": 2039.3256900000001,
-      "current_price_usd": 0.11038,
-      "current_price_idr": 2039.3256900000001,
-      "peak_high_usd": 0.11105,
+      "eval_price_usd": 0.12252,
+      "eval_price_idr": 2264.84346,
+      "current_price_usd": 0.12252,
+      "current_price_idr": 2264.84346,
+      "peak_high_usd": 0.1237,
       "trough_low_usd": 0.10973,
-      "pnl_0900_pct": -0.15,
-      "disciplined_pnl_pct": -0.15,
-      "live_pnl_pct": -0.15,
-      "peak_pnl_pct": 0.46,
+      "pnl_0900_pct": 10.83,
+      "disciplined_pnl_pct": 9.38,
+      "live_pnl_pct": 10.83,
+      "peak_pnl_pct": 11.9,
       "trough_pnl_pct": -0.74,
-      "sim_pnl_idr_1jt": -1511.0,
-      "disciplined_idr_1jt": -1511.0,
-      "hit_status": "DRAWDOWN (-)",
-      "verdict": "🛡️ HOLD KETAT / PANTAU",
-      "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "sim_pnl_idr_1jt": 108307.0,
+      "disciplined_idr_1jt": 93811.0,
+      "hit_status": "HIT TP1 ✅",
+      "verdict": "💰 AMAN / SL=BEP",
+      "verdict_tone": "green",
+      "verdict_reason": "Sudah menyentuh TP1/BEP (+11.9%). Sisa posisi dikawal SL impas tanpa risiko.",
+      "age_hours": 3.65
     },
     {
       "uid": "2026-12-18_onchain_alpha_CLAUDIA",
@@ -222,23 +226,24 @@
       "in_reku": false,
       "smart_wallets": 0,
       "eval_status": "LIVE_TO_0900",
-      "eval_price_usd": 0.01192,
-      "eval_price_idr": 220.22796,
-      "current_price_usd": 0.01192,
-      "current_price_idr": 220.22796,
-      "peak_high_usd": 0.01313,
-      "trough_low_usd": 0.01192,
-      "pnl_0900_pct": -9.22,
-      "disciplined_pnl_pct": -9.22,
-      "live_pnl_pct": -9.22,
-      "peak_pnl_pct": 0.0,
-      "trough_pnl_pct": -9.22,
-      "sim_pnl_idr_1jt": -92155.0,
-      "disciplined_idr_1jt": -92155.0,
+      "eval_price_usd": 0.01175,
+      "eval_price_idr": 217.204625,
+      "current_price_usd": 0.01175,
+      "current_price_idr": 217.204625,
+      "peak_high_usd": 0.0138198,
+      "trough_low_usd": 0.010844614,
+      "pnl_0900_pct": -10.51,
+      "disciplined_pnl_pct": -10.51,
+      "live_pnl_pct": -10.51,
+      "peak_pnl_pct": 5.25,
+      "trough_pnl_pct": -17.41,
+      "sim_pnl_idr_1jt": -105103.0,
+      "disciplined_idr_1jt": -105103.0,
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-9.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-10.5%). Pantau volume sesi berikutnya; pangkas jika tembus SL.",
+      "age_hours": 9.18
     },
     {
       "uid": "2026-12-18_multibagger_blueprint_BAT",
@@ -270,23 +275,24 @@
       "in_reku": true,
       "smart_wallets": 0,
       "eval_status": "LIVE_TO_0900",
-      "eval_price_usd": 0.06186,
-      "eval_price_idr": 1142.89443,
-      "current_price_usd": 0.06186,
-      "current_price_idr": 1142.89443,
-      "peak_high_usd": 0.06228,
+      "eval_price_usd": 0.06292,
+      "eval_price_idr": 1163.1076600000001,
+      "current_price_usd": 0.06292,
+      "current_price_idr": 1163.1076600000001,
+      "peak_high_usd": 0.06292,
       "trough_low_usd": 0.06131,
-      "pnl_0900_pct": -0.17,
-      "disciplined_pnl_pct": -0.17,
-      "live_pnl_pct": -0.17,
-      "peak_pnl_pct": 0.51,
+      "pnl_0900_pct": 1.54,
+      "disciplined_pnl_pct": 1.54,
+      "live_pnl_pct": 1.54,
+      "peak_pnl_pct": 1.54,
       "trough_pnl_pct": -1.06,
-      "sim_pnl_idr_1jt": -1695.0,
-      "disciplined_idr_1jt": -1695.0,
-      "hit_status": "DRAWDOWN (-)",
-      "verdict": "🛡️ HOLD KETAT / PANTAU",
-      "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "sim_pnl_idr_1jt": 15412.0,
+      "disciplined_idr_1jt": 15412.0,
+      "hit_status": "PROFIT (+)",
+      "verdict": "💎 POTENSI HOLD LANJUT",
+      "verdict_tone": "cyan",
+      "verdict_reason": "Posisi untung (+1.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 9.18
     },
     {
       "uid": "2026-12-18_reku_overnight_ZETA",
@@ -318,23 +324,24 @@
       "in_reku": true,
       "smart_wallets": 0,
       "eval_status": "LIVE_TO_0900",
-      "eval_price_usd": 0.02216,
-      "eval_price_idr": 409.41708,
-      "current_price_usd": 0.02216,
-      "current_price_idr": 409.41708,
+      "eval_price_usd": 0.02213,
+      "eval_price_idr": 409.084115,
+      "current_price_usd": 0.02213,
+      "current_price_idr": 409.084115,
       "peak_high_usd": 0.02356,
-      "trough_low_usd": 0.02183,
-      "pnl_0900_pct": -5.15,
-      "disciplined_pnl_pct": -5.15,
-      "live_pnl_pct": -5.15,
+      "trough_low_usd": 0.0217,
+      "pnl_0900_pct": -5.27,
+      "disciplined_pnl_pct": -5.27,
+      "live_pnl_pct": -5.27,
       "peak_pnl_pct": 0.85,
-      "trough_pnl_pct": -6.56,
-      "sim_pnl_idr_1jt": -51460.0,
-      "disciplined_idr_1jt": -51460.0,
+      "trough_pnl_pct": -7.11,
+      "sim_pnl_idr_1jt": -52744.0,
+      "disciplined_idr_1jt": -52744.0,
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-5.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-5.3%). Pantau volume sesi berikutnya; pangkas jika tembus SL.",
+      "age_hours": 9.18
     },
     {
       "uid": "2026-12-18_onchain_alpha_BROK",
@@ -382,7 +389,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 1.57
     },
     {
       "uid": "2026-12-18_onchain_alpha_LIZ",
@@ -430,7 +438,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 1.57
     },
     {
       "uid": "2026-12-18_reku_overnight_DEGEN",
@@ -478,7 +487,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 1.57
     },
     {
       "uid": "2026-12-18_reku_overnight_PNUT",
@@ -526,7 +536,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 1.57
     },
     {
       "uid": "2026-12-18_multibagger_blueprint_FARTCOIN",
@@ -574,7 +585,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 5.22
     },
     {
       "uid": "2026-12-18_multibagger_blueprint_USELESS",
@@ -622,7 +634,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 5.22
     },
     {
       "uid": "2026-12-18_onchain_alpha_ACHI",
@@ -670,7 +683,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 5.22
     },
     {
       "uid": "2026-12-18_onchain_alpha_VVV",
@@ -718,7 +732,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 5.22
     },
     {
       "uid": "2026-12-18_reku_overnight_SYN",
@@ -766,7 +781,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+0.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.22
     },
     {
       "uid": "2026-12-18_reku_overnight_COOKIE",
@@ -814,7 +830,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+0.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.22
     },
     {
       "uid": "2026-12-18_multibagger_blueprint_EGLD",
@@ -862,7 +879,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+3.3%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+3.3%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_onchain_alpha_NVDAC",
@@ -910,7 +928,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_multibagger_blueprint_JELLYJELLY",
@@ -958,7 +977,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-8.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-8.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_onchain_alpha_TWO",
@@ -1006,7 +1026,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-18.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-18.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_multibagger_blueprint_PONS",
@@ -1054,7 +1075,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_onchain_alpha_AGENC",
@@ -1102,7 +1124,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+2.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+2.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_multibagger_blueprint_WIF",
@@ -1150,7 +1173,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_onchain_alpha_RATS",
@@ -1198,7 +1222,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-7.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-7.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_onchain_alpha_DRB",
@@ -1246,7 +1271,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.5%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.5%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_reku_overnight_MOVR",
@@ -1294,7 +1320,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_reku_overnight_HEI",
@@ -1342,7 +1369,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_reku_overnight_NOT",
@@ -1390,7 +1418,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_reku_overnight_ORDI",
@@ -1438,7 +1467,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-18_reku_overnight_FET",
@@ -1486,7 +1516,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 8.8
     },
     {
       "uid": "2026-12-17_onchain_alpha_DRB",
@@ -1534,7 +1565,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 14.71
     },
     {
       "uid": "2026-12-17_onchain_alpha_JOB",
@@ -1582,7 +1614,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-7.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-7.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 14.71
     },
     {
       "uid": "2026-12-17_reku_overnight_EGLD",
@@ -1630,7 +1663,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+4.7%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+4.7%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 14.71
     },
     {
       "uid": "2026-12-17_reku_overnight_TAO",
@@ -1678,7 +1712,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.9%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.9%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 14.71
     },
     {
       "uid": "2026-12-17_onchain_alpha_BROK",
@@ -1726,7 +1761,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 19.63
     },
     {
       "uid": "2026-12-17_onchain_alpha_ACHI",
@@ -1774,7 +1810,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 19.63
     },
     {
       "uid": "2026-12-17_multibagger_blueprint_BAT",
@@ -1822,7 +1859,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+5.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+5.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 19.63
     },
     {
       "uid": "2026-12-17_reku_overnight_DOGS",
@@ -1870,7 +1908,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 19.63
     },
     {
       "uid": "2026-12-17_reku_overnight_NOT",
@@ -1918,7 +1957,8 @@
       "hit_status": "HIT TP2 🎯",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 19.63
     },
     {
       "uid": "2026-12-17_reku_overnight_COOKIE",
@@ -1966,7 +2006,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+3.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+3.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 19.63
     },
     {
       "uid": "2026-12-17_multibagger_blueprint_KAIA",
@@ -2014,7 +2055,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 1.57
     },
     {
       "uid": "2026-12-17_reku_overnight_PNUT",
@@ -2062,7 +2104,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+5.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+5.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 1.57
     },
     {
       "uid": "2026-12-17_reku_overnight_HEI",
@@ -2110,7 +2153,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 1.57
     },
     {
       "uid": "2026-12-17_onchain_alpha_TWO",
@@ -2158,7 +2202,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-13.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-13.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.73
     },
     {
       "uid": "2026-12-17_onchain_alpha_SPCXC",
@@ -2206,7 +2251,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+0.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 2.73
     },
     {
       "uid": "2026-12-17_reku_overnight_BOME",
@@ -2254,7 +2300,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 2.73
     },
     {
       "uid": "2026-12-17_reku_overnight_MOVR",
@@ -2302,7 +2349,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 2.73
     },
     {
       "uid": "2026-12-17_onchain_alpha_AGENC",
@@ -2350,7 +2398,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+3.6%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+3.6%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_multibagger_blueprint_JELLYJELLY",
@@ -2398,7 +2447,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_onchain_alpha_XDP",
@@ -2446,7 +2496,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_multibagger_blueprint_CFX",
@@ -2494,7 +2545,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_multibagger_blueprint_PONS",
@@ -2542,7 +2594,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_onchain_alpha_NVDAC",
@@ -2590,7 +2643,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+3.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+3.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_multibagger_blueprint_FARTCOIN",
@@ -2638,7 +2692,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+4.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+4.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_multibagger_blueprint_USELESS",
@@ -2686,7 +2741,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+2.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+2.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_onchain_alpha_ARK",
@@ -2734,7 +2790,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+0.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_onchain_alpha_DMR",
@@ -2782,7 +2839,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_reku_overnight_SYN",
@@ -2830,7 +2888,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.7%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+0.7%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_reku_overnight_RUNE",
@@ -2878,7 +2937,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+4.3%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+4.3%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_reku_overnight_EDEN",
@@ -2926,7 +2986,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_reku_overnight_PORTAL",
@@ -2974,7 +3035,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-17_reku_overnight_JOE",
@@ -3022,7 +3084,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 5.74
     },
     {
       "uid": "2026-12-16_reku_overnight_SYN",
@@ -3070,7 +3133,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+6.8%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+6.8%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 9.11
     },
     {
       "uid": "2026-12-16_reku_overnight_FLOKI",
@@ -3118,7 +3182,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+2.6%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+2.6%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 9.11
     },
     {
       "uid": "2026-12-16_onchain_alpha_NVDAC",
@@ -3166,7 +3231,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+4.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+4.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 12.77
     },
     {
       "uid": "2026-12-16_onchain_alpha_JOB",
@@ -3214,7 +3280,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+8.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+8.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 12.77
     },
     {
       "uid": "2026-12-16_reku_overnight_DODO",
@@ -3262,7 +3329,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 12.77
     },
     {
       "uid": "2026-12-16_multibagger_blueprint_WOO",
@@ -3310,7 +3378,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 14.12
     },
     {
       "uid": "2026-12-16_onchain_alpha_AGENC",
@@ -3358,7 +3427,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+10.6%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+10.6%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 14.12
     },
     {
       "uid": "2026-12-16_onchain_alpha_ARK",
@@ -3406,7 +3476,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 14.12
     },
     {
       "uid": "2026-12-16_onchain_alpha_GEN",
@@ -3454,7 +3525,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-8.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-8.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 14.12
     },
     {
       "uid": "2026-12-16_reku_overnight_WIF",
@@ -3502,7 +3574,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.3%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.3%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 14.12
     },
     {
       "uid": "2026-12-16_reku_overnight_ASP",
@@ -3550,7 +3623,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 14.12
     },
     {
       "uid": "2026-12-16_reku_overnight_TAO",
@@ -3598,7 +3672,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.6%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.6%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 14.12
     },
     {
       "uid": "2026-12-16_multibagger_blueprint_CFX",
@@ -3646,7 +3721,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 18.22
     },
     {
       "uid": "2026-12-16_reku_overnight_MEME",
@@ -3694,7 +3770,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 18.22
     },
     {
       "uid": "2026-12-16_reku_overnight_MUBARAK",
@@ -3742,7 +3819,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 18.22
     },
     {
       "uid": "2026-12-16_onchain_alpha_WQBT",
@@ -3790,7 +3868,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 22.54
     },
     {
       "uid": "2026-12-16_onchain_alpha_DMR",
@@ -3838,7 +3917,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 22.54
     },
     {
       "uid": "2026-12-16_reku_overnight_WEMIX",
@@ -3886,7 +3966,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 22.54
     },
     {
       "uid": "2026-12-16_reku_overnight_FARTCOIN",
@@ -3934,7 +4015,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+5.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+5.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 22.54
     },
     {
       "uid": "2026-12-16_multibagger_blueprint_SKYAI",
@@ -3982,7 +4064,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_multibagger_blueprint_PONS",
@@ -4030,7 +4113,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.7%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.7%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_reku_overnight_LUMIA",
@@ -4078,7 +4162,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_multibagger_blueprint_JELLYJELLY",
@@ -4126,7 +4211,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (+14.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (+14.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_multibagger_blueprint_KAIA",
@@ -4174,7 +4260,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.0%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.0%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_onchain_alpha_RATS",
@@ -4222,7 +4309,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-16.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-16.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_onchain_alpha_TWO",
@@ -4270,7 +4358,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_onchain_alpha_BROK",
@@ -4318,7 +4407,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_onchain_alpha_BANK",
@@ -4366,7 +4456,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_onchain_alpha_XDP",
@@ -4414,7 +4505,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_reku_overnight_ACT",
@@ -4462,7 +4554,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+2.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+2.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_reku_overnight_RUNE",
@@ -4510,7 +4603,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+6.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+6.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_reku_overnight_S",
@@ -4558,7 +4652,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-7.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-7.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-16_reku_overnight_ZRX",
@@ -4606,7 +4701,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 23.96
     },
     {
       "uid": "2026-12-15_onchain_alpha_SANTAHAT",
@@ -4653,7 +4749,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 10.92
     },
     {
       "uid": "2026-12-15_reku_overnight_THE",
@@ -4700,7 +4797,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 10.92
     },
     {
       "uid": "2026-12-15_onchain_alpha_RATS",
@@ -4747,7 +4845,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_multibagger_blueprint_KAIA",
@@ -4794,7 +4893,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+0.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_onchain_alpha_KTA",
@@ -4841,7 +4941,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_onchain_alpha_DRB",
@@ -4888,7 +4989,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_onchain_alpha_TWO",
@@ -4935,7 +5037,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_multibagger_blueprint_SYN",
@@ -4982,7 +5085,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+8.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+8.1%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_multibagger_blueprint_JELLYJELLY",
@@ -5029,7 +5133,8 @@
       "hit_status": "HIT TP2 🎯",
       "verdict": "💰 TAKE PROFIT & TRAIL",
       "verdict_tone": "green",
-      "verdict_reason": "Puncak mencapai +19.5% (TP2). Kunci 60–80% profit di 09:00 WIB, sisakan 20% moonbag SL=BEP."
+      "verdict_reason": "Puncak mencapai +19.5% (TP2). Kunci 60–80% profit di 09:00 WIB, sisakan 20% moonbag SL=BEP.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_reku_overnight_MEME",
@@ -5076,7 +5181,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_reku_overnight_BANK",
@@ -5123,7 +5229,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_reku_overnight_MANTRA",
@@ -5170,7 +5277,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_reku_overnight_RUNE",
@@ -5217,7 +5325,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+2.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+2.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_reku_overnight_PONS",
@@ -5264,7 +5373,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 11.29
     },
     {
       "uid": "2026-12-15_reku_overnight_AT",
@@ -5311,7 +5421,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 15.73
     },
     {
       "uid": "2026-12-15_reku_overnight_ERA",
@@ -5358,7 +5469,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 15.73
     },
     {
       "uid": "2026-12-15_multibagger_blueprint_USELESS",
@@ -5405,7 +5517,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 15.73
     },
     {
       "uid": "2026-12-15_onchain_alpha_JOB",
@@ -5452,7 +5565,8 @@
       "hit_status": "HIT TP2 🎯",
       "verdict": "💰 TAKE PROFIT & TRAIL",
       "verdict_tone": "green",
-      "verdict_reason": "Puncak mencapai +75.7% (TP2). Kunci 60–80% profit di 09:00 WIB, sisakan 20% moonbag SL=BEP."
+      "verdict_reason": "Puncak mencapai +75.7% (TP2). Kunci 60–80% profit di 09:00 WIB, sisakan 20% moonbag SL=BEP.",
+      "age_hours": 15.73
     },
     {
       "uid": "2026-12-15_reku_overnight_FHE",
@@ -5499,7 +5613,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_reku_overnight_EDEN",
@@ -5546,7 +5661,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_reku_overnight_TOWNS",
@@ -5593,7 +5709,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_reku_overnight_INIT",
@@ -5640,7 +5757,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_multibagger_blueprint_RUNE",
@@ -5687,7 +5805,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+2.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+2.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_multibagger_blueprint_MEME",
@@ -5734,7 +5853,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-5.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-5.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_multibagger_blueprint_SKYAI",
@@ -5781,7 +5901,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.3%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_multibagger_blueprint_MAGIC",
@@ -5828,7 +5949,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_onchain_alpha_PUNCH",
@@ -5875,7 +5997,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-12.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-12.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_onchain_alpha_PENGUIN",
@@ -5922,7 +6045,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_onchain_alpha_FLOAT",
@@ -5969,7 +6093,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+12.3%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+12.3%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_onchain_alpha_ETCHY",
@@ -6016,7 +6141,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+15.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+15.2%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-15_onchain_alpha_CLAUDIA",
@@ -6063,7 +6189,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.75
     },
     {
       "uid": "2026-12-14_reku_overnight_SAPIEN",
@@ -6110,7 +6237,8 @@
       "hit_status": "HIT TP2 🎯",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 22.05
     },
     {
       "uid": "2026-12-14_reku_overnight_STRK",
@@ -6157,7 +6285,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.5%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.5%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 22.05
     },
     {
       "uid": "2026-12-14_reku_overnight_TAIKO",
@@ -6204,7 +6333,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 22.05
     },
     {
       "uid": "2026-12-14_multibagger_blueprint_CFX",
@@ -6251,7 +6381,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 22.05
     },
     {
       "uid": "2026-12-14_onchain_alpha_FLOAT",
@@ -6298,7 +6429,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 22.05
     },
     {
       "uid": "2026-12-14_reku_overnight_EDEN",
@@ -6345,7 +6477,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.7%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.7%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_reku_overnight_INIT",
@@ -6392,7 +6525,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_reku_overnight_SHELL",
@@ -6439,7 +6573,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-2.7%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_reku_overnight_HEI",
@@ -6486,7 +6621,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.4%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_reku_overnight_JOE",
@@ -6533,7 +6669,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+0.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_multibagger_blueprint_EUL",
@@ -6580,7 +6717,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_multibagger_blueprint_SKYAI",
@@ -6627,7 +6765,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (+1.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (+1.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_multibagger_blueprint_PONS",
@@ -6674,7 +6813,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-6.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_multibagger_blueprint_MOG",
@@ -6721,7 +6861,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_multibagger_blueprint_KAIA",
@@ -6768,7 +6909,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (+4.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (+4.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_onchain_alpha_PUNCH",
@@ -6815,7 +6957,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-10.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-10.1%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_onchain_alpha_JOB",
@@ -6862,7 +7005,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+2.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+2.9%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_onchain_alpha_PENGUIN",
@@ -6909,7 +7053,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-4.6%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_onchain_alpha_ETCHY",
@@ -6956,7 +7101,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-1.0%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-14_onchain_alpha_AGENC",
@@ -7003,7 +7149,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (+14.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (+14.8%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.63
     },
     {
       "uid": "2026-12-13_reku_overnight_MOG",
@@ -7050,7 +7197,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.9%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.9%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.19
     },
     {
       "uid": "2026-12-13_reku_overnight_DYM",
@@ -7097,7 +7245,8 @@
       "hit_status": "HIT SL 🛑",
       "verdict": "🛑 CUT LOSS / KELUAR",
       "verdict_tone": "red",
-      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru."
+      "verdict_reason": "Harga menembus batas Stop Loss. Disiplin keluar & tunggu struktur support baru.",
+      "age_hours": 21.19
     },
     {
       "uid": "2026-12-13_multibagger_blueprint_KAIA",
@@ -7144,7 +7293,8 @@
       "hit_status": "HIT TP1 ✅",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.2%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.19
     },
     {
       "uid": "2026-12-13_multibagger_blueprint_YFI",
@@ -7191,7 +7341,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.5%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-0.5%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.19
     },
     {
       "uid": "2026-12-13_onchain_alpha_JOB",
@@ -7238,7 +7389,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.9%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.9%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 21.19
     },
     {
       "uid": "2026-12-13_onchain_alpha_PENGUIN",
@@ -7285,7 +7437,8 @@
       "hit_status": "HIT TP2 🎯",
       "verdict": "💰 TAKE PROFIT & TRAIL",
       "verdict_tone": "green",
-      "verdict_reason": "Puncak mencapai +149.3% (TP2). Kunci 60–80% profit di 09:00 WIB, sisakan 20% moonbag SL=BEP."
+      "verdict_reason": "Puncak mencapai +149.3% (TP2). Kunci 60–80% profit di 09:00 WIB, sisakan 20% moonbag SL=BEP.",
+      "age_hours": 21.19
     },
     {
       "uid": "2026-12-13_multibagger_blueprint_BANANAS31",
@@ -7332,7 +7485,8 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+0.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+0.4%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 2.49
     },
     {
       "uid": "2026-12-13_onchain_alpha_MIHAO",
@@ -7379,7 +7533,8 @@
       "hit_status": "DRAWDOWN (-)",
       "verdict": "🛡️ HOLD KETAT / PANTAU",
       "verdict_tone": "amber",
-      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.9%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20."
+      "verdict_reason": "Masih di atas SL dalam fase konsolidasi (-3.9%). Pantau volume sesi pagi; pangkas jika gagal tembus EMA-20.",
+      "age_hours": 2.49
     },
     {
       "uid": "2026-12-13_onchain_alpha_TRIPLET",
@@ -7426,24 +7581,25 @@
       "hit_status": "PROFIT (+)",
       "verdict": "💎 POTENSI HOLD LANJUT",
       "verdict_tone": "cyan",
-      "verdict_reason": "Posisi untung (+1.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP."
+      "verdict_reason": "Posisi untung (+1.5%) & candle 1H bertahan di atas EMA-20. Layak HOLD ke TP1/TP2 dengan SL=BEP.",
+      "age_hours": 2.49
     }
   ],
   "summary": {
     "total_signals": 156,
     "evaluated_0900_count": 149,
     "active_tracking_count": 7,
-    "win_rate_pct": 37.8,
-    "avg_pnl_pct": -5.95,
-    "avg_disciplined_pnl_pct": -2.57,
-    "total_sim_profit_idr": -9285240.0,
-    "total_disciplined_profit_idr": -4010581.0,
+    "win_rate_pct": 38.5,
+    "avg_pnl_pct": -5.76,
+    "avg_disciplined_pnl_pct": -2.43,
+    "total_sim_profit_idr": -8993477.0,
+    "total_disciplined_profit_idr": -3797257.0,
     "best_pick": {
       "symbol": "PENGUIN",
       "peak_pnl_pct": 149.28,
       "pnl_pct": 85.31
     }
   },
-  "updated_at_wib": "2026-12-18 18:17:32 WIB",
-  "last_eval_epoch": 1797592646
+  "updated_at_wib": "2026-12-18 21:56:27 WIB",
+  "last_eval_epoch": 1797605783
 }

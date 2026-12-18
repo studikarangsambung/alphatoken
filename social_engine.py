@@ -53,7 +53,17 @@ GENERIC_ENGLISH_NAMES = {
     "trust", "init", "eden", "portal", "prom", "rune", "sand", "ape", "act", "poppy", "santa hat",
     "cat", "dog", "hot", "sun", "comp", "bb", "es", "one", "flow", "near", "link", "mask", "safe",
     "time", "s", "a", "h", "m", "x", "zero", "pain", "bitcoiner", "jesus", "uranus", "trump", "meme",
+    "not", "two", "drb", "rat", "rats", "bat", "hei", "syn", "ai", "op", "ar", "ton", "mana", "gala",
+    "lit", "gen", "job", "br", "b2", "mmt", "mon", "ff", "cookie", "usual", "shell", "useless",
 }
+SEO_SPAM_PATTERNS = (
+    "how to sell", "how to buy", "price today", "live price & chart", "price prediction",
+    "historical data & market cap", "will mint new millionaires", "where to buy", "what is the price of",
+)
+CRITICAL_BEAR_NEWS_WORDS = (
+    "exploit", "exploited", "hacked", "hack ", "halt", "halted", "delist", "delisted", "delisting",
+    "bars new", "suspend", "suspended", "rugpull", "rug pull", "bankruptcy", "insolvent", "sec lawsuit",
+)
 NOISE_BLACKLIST = (
     "sleep token", "vocal cover", "runescape", "mcdonald", "spider-man", "askreddit",
     "rocketleague", "charity", "divorce", "amanda seyfried", "eden hazard", "courtney love",
@@ -198,24 +208,71 @@ def score_sentiment(posts: List[Dict[str, Any]]) -> Dict[str, Any]:
     for p in posts:
         text = (p.get("title", "") + " " + p.get("note", "")).lower()
         for w in BULLISH_WORDS:
-            if w in text:
+            if re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", text):
                 bull += 1
         for w in BEARISH_WORDS:
-            if w in text:
+            if re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", text):
                 bear += 1
-    if bull > bear + 1:
+        if any(cw in text for cw in CRITICAL_BEAR_NEWS_WORDS):
+            bear += 3
+    if bull > bear + 1 and bear == 0:
         label = "BULLISH / HYPE AKTIF"
         tone = "bull"
-    elif bull >= bear and len(posts) >= 2:
+    elif bull >= bear and bear == 0 and len(posts) >= 2:
         label = "AKUMULASI / POSITIF"
         tone = "positive"
-    elif bear > bull:
+    elif bear > 0 or bear > bull:
         label = "WASPADA / KONTROVERSI"
         tone = "bear"
     else:
         label = "NETRAL / RADAR AWAL"
         tone = "neutral"
     return {"label": label, "tone": tone, "bull_hits": bull, "bear_hits": bear}
+
+
+def is_seo_spam_title(title: str) -> bool:
+    tl = (title or "").lower()
+    return any(p in tl for p in SEO_SPAM_PATTERNS)
+
+
+def check_critical_bear_news(
+    symbol: str,
+    name: str = "",
+    social_entry: Optional[Dict[str, Any]] = None,
+    news_items: Optional[List[Dict[str, Any]]] = None,
+    address: str = "",
+    is_onchain: bool = False,
+) -> tuple[bool, str]:
+    """Return (is_vetoed, headline) if verified coin-specific news/social contains exploit/halt/delist risk."""
+    sym = str(symbol or "").upper().strip()
+    clean_name = str(name or sym).strip()
+    candidates: List[Dict[str, Any]] = []
+    if social_entry:
+        for k in ("news", "twitter", "reddit"):
+            for it in (social_entry.get(k) or []):
+                if isinstance(it, dict) and not it.get("is_official"):
+                    candidates.append(it)
+    if news_items:
+        for it in news_items:
+            if isinstance(it, dict):
+                candidates.append(it)
+
+    major_l1_syms = {"BTC", "ETH", "SOL", "BNB", "AVAX", "ADA", "XRP", "DOT", "LINK", "TON", "SUI", "NEAR", "ATOM", "HBAR", "LTC"}
+    for it in candidates:
+        title = str(it.get("title") or "").strip()
+        if not title or is_seo_spam_title(title):
+            continue
+        tl = title.lower()
+        matched_kws = [kw for kw in CRITICAL_BEAR_NEWS_WORDS if kw in tl]
+        if not matched_kws:
+            continue
+        # Major L1 ecosystems shouldn't be vetoed by "rug pull on a Solana-based memecoin" headlines
+        if not is_onchain and sym in major_l1_syms and all(kw in {"rugpull", "rug pull"} for kw in matched_kws):
+            continue
+        # Ensure the critical headline actually refers to this coin (prevent collateral hits)
+        if _is_relevant_post(title, sym, clean_name, is_crypto_sub=True, is_onchain=is_onchain, address=address):
+            return True, title
+    return False, ""
 
 
 def build_buzz_series(x_posts: List[Dict[str, Any]], r_posts: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -343,28 +400,20 @@ def _is_relevant_post(
     if not title:
         return False
     tl = title.lower()
-    for bad in NOISE_BLACKLIST:
-        if bad in tl:
-            return False
+    if any(bad in tl for bad in NOISE_BLACKLIST) or is_seo_spam_title(tl):
+        return False
 
     sl = sym.lower().strip()
     nl = (clean_name or "").lower().strip()
-    if address and address.lower() in tl:
+    if address and len(address) >= 12 and address.lower() in tl:
         return True
 
-    if len(sl) <= 2:
+    if len(sl) <= 2 or sl in GENERIC_ENGLISH_NAMES:
         if any(st in tl for st in SHORT_TICKER_STOCK_NOISE):
             return False
-        has_name_exact = len(nl) >= 4 and bool(re.search(rf"(?<![a-z0-9]){re.escape(nl)}(?![a-z0-9])", tl))
-        has_native_crypto = is_crypto_sub or any(
-            re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", tl) for w in SHORT_TICKER_CRYPTO_WORDS
-        )
-        if not (has_name_exact or has_native_crypto):
-            return False
 
-    has_cashtag = (
-        f"${sl}" in tl
-        or f"#{sl}" in tl
+    has_cashtag = bool(
+        re.search(rf"(?<![a-z0-9])[\$#]{re.escape(sl)}(?![a-z0-9])", tl)
         or f"{sl}/usdt" in tl
         or f"{sl}/usd" in tl
         or f"{sl}/idr" in tl
@@ -379,6 +428,18 @@ def _is_relevant_post(
         and nl not in GENERIC_ENGLISH_NAMES
         and bool(re.search(rf"(?<![a-z0-9]){re.escape(nl)}(?![a-z0-9])", tl))
     )
+
+    # Short (<= 3 chars) or common English-word tickers (e.g. NOT, BAT, TWO, DRB, LIT)
+    # MUST match cashtag ($NOT) or explicit project name (Notcoin) + crypto context.
+    is_ambiguous_sym = len(sl) <= 3 or sl in GENERIC_ENGLISH_NAMES
+    if is_ambiguous_sym:
+        if not has_name:
+            return False
+        has_crypto_ctx = is_crypto_sub or any(
+            re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", tl)
+            for w in (ONCHAIN_CRYPTO_KW if is_onchain else CRYPTO_RELEVANCE_WORDS)
+        )
+        return has_crypto_ctx
 
     if is_onchain:
         if sl in GENERIC_ENGLISH_NAMES or nl in GENERIC_ENGLISH_NAMES:
@@ -480,6 +541,7 @@ def get_coin_social(
     )
 
     # 1. Twitter/X Live Mentions (targeted queries + strict crypto filter)
+    is_ambig = len(sym) <= 3 or sym.lower() in GENERIC_ENGLISH_NAMES
     x_raw: List[Dict[str, Any]] = []
     if is_onchain:
         if address:
@@ -488,9 +550,12 @@ def get_coin_social(
         x_raw += fetch_google_news_rss(f'site:x.com "${sym}" memecoin when:7d', limit=25)
     else:
         name_clause = f' OR "{clean_name}"' if use_name else ""
-        x_raw += fetch_google_news_rss(f'site:x.com ("${q_kw}"{name_clause} OR "{q_kw} crypto") when:7d', limit=45)
-        if len(x_raw) < 4:
-            x_raw += fetch_google_news_rss(f'site:x.com {q_kw} crypto when:7d', limit=30)
+        if is_ambig:
+            x_raw += fetch_google_news_rss(f'site:x.com ("${q_kw}"{name_clause}) crypto when:7d', limit=45)
+        else:
+            x_raw += fetch_google_news_rss(f'site:x.com ("${q_kw}"{name_clause} OR "{q_kw} crypto") when:7d', limit=45)
+            if len(x_raw) < 4:
+                x_raw += fetch_google_news_rss(f'site:x.com {q_kw} crypto when:7d', limit=30)
 
     x_filtered = [
         p for p in x_raw
@@ -500,22 +565,26 @@ def get_coin_social(
 
     # 2. Reddit Live Threads (crypto subreddits + broad crypto-filtered Reddit)
     r_raw: List[Dict[str, Any]] = []
-    q_sub = clean_name if use_name else sym
-    for item in fetch_google_news_rss(f'site:reddit.com/r/CryptoCurrency "{q_kw}" when:30d', limit=25):
+    q_sub = clean_name if use_name else f'"{sym}"'
+    for item in fetch_google_news_rss(f'site:reddit.com/r/CryptoCurrency {q_sub} when:30d', limit=25):
         item["_crypto_sub"] = True
         r_raw.append(item)
     sub_second = "solana" if is_onchain else "defi"
-    for item in fetch_google_news_rss(f'site:reddit.com/r/{sub_second} "{q_sub}" when:30d', limit=25):
+    for item in fetch_google_news_rss(f'site:reddit.com/r/{sub_second} {q_sub} when:30d', limit=25):
         item["_crypto_sub"] = True
         r_raw.append(item)
     if not is_onchain:
-        r_raw += fetch_google_news_rss(f"site:reddit.com {q_kw} crypto when:14d", limit=35)
+        if not is_ambig:
+            r_raw += fetch_google_news_rss(f"site:reddit.com {q_kw} crypto when:14d", limit=35)
         if use_name:
-            r_raw += fetch_google_news_rss(f"site:reddit.com {clean_name} crypto when:14d", limit=25)
+            r_raw += fetch_google_news_rss(f'site:reddit.com "{clean_name}" crypto when:14d', limit=25)
+        elif is_ambig:
+            r_raw += fetch_google_news_rss(f'site:reddit.com "${q_kw}" crypto when:14d', limit=25)
     else:
-        r_raw += fetch_google_news_rss(f'site:reddit.com "${q_kw}" solana when:14d', limit=25)
+        r_raw += fetch_google_news_rss(f'site:reddit.com "${q_kw}" (solana OR base OR memecoin) when:14d', limit=25)
 
-    for pp in fetch_pullpush_reddit(f"{q_kw} {'solana' if is_onchain else 'crypto'}", limit=8):
+    pp_kw = clean_name if (is_ambig and use_name) else f"${q_kw}" if is_ambig else q_kw
+    for pp in fetch_pullpush_reddit(f"{pp_kw} {'solana' if is_onchain else 'crypto'}", limit=8):
         pp["_crypto_sub"] = True
         r_raw.append(pp)
 
@@ -552,6 +621,9 @@ def get_coin_social(
 
     payload = {
         "symbol": sym,
+        "name": clean_name,
+        "address": address,
+        "is_onchain": bool(is_onchain),
         "fetched_at_wib": datetime.now(WIB).strftime("%Y-%m-%d %H:%M:%S WIB"),
         "twitter_search_url": f"https://x.com/search?q={urllib.parse.quote('$' + sym + ' OR ' + clean_name)}&f=live",
         "reddit_search_url": f"https://www.reddit.com/search/?q={urllib.parse.quote(sym + ' crypto')}&sort=new",
@@ -608,6 +680,15 @@ def _merge_custom_social(sym: str, base_payload: Dict[str, Any], twitter_url: st
     out["analysis_x"] = analysis_x
     out["analysis_reddit"] = analysis_reddit
     out["custom_count"] = len(user_entries)
+    veto, veto_reason = check_critical_bear_news(
+        sym,
+        str(base_payload.get("name") or sym),
+        social_entry=out,
+        address=str(base_payload.get("address") or ""),
+        is_onchain=bool(base_payload.get("is_onchain")),
+    )
+    out["critical_bear_veto"] = veto
+    out["critical_bear_reason"] = veto_reason
     return out
 
 

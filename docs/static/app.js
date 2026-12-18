@@ -610,19 +610,19 @@
 
       document.getElementById('cntRekuTab').textContent = (screenData.reku_overnight || []).length;
       renderPulse(screenData);
+      refreshLiveMarketRegime();
       renderMacroAssetCards();
       if (activeWorkspace === 'macro') {
         loadMacroWorkspace(activeMacroSym, activeMacroTf);
       }
-      renderScreenerTable();
-      renderRekuWorkspace();
-      renderDossierSection();
-
       const fallbackTrack = (screenData.onchain_alpha || []).length ? 'onchain_alpha' : 'multibagger_blueprint';
       if (activeTrack === 'onchain_alpha' && !(screenData.onchain_alpha || []).length) {
         activeTrack = fallbackTrack;
         document.querySelectorAll('.track-tab').forEach(b => b.classList.toggle('active', b.dataset.track === activeTrack));
       }
+      renderScreenerTable();
+      renderRekuWorkspace();
+      renderDossierSection();
       const list = getTerminalCoins();
       if (list.length > 0 && (!activeCoin || force)) {
         selectCoin(list[0]);
@@ -705,6 +705,124 @@
     return String(coinType || '').toLowerCase().includes(filterVal.toLowerCase());
   }
 
+  // ---- LIVE REGIME & ADAPTIVE STRATEGY PLAYBOOK ----
+  function computeRegimePlaybook(fngVal, fngLabel, btc24h, btc7d) {
+    const fng = Number.isFinite(Number(fngVal)) ? Number(fngVal) : 50;
+    const b24 = Number.isFinite(Number(btc24h)) ? Number(btc24h) : 0;
+    const b7 = Number.isFinite(Number(btc7d)) ? Number(btc7d) : 0;
+    if (fng < 20 || b24 < -3.5) {
+      return {
+        status: 'RISK_OFF',
+        label: 'RISK-OFF / DEFENSIF',
+        fear_greed_value: fng,
+        fear_greed_label: fngLabel || 'Extreme Fear',
+        sizing_guidance: '25%–35% (Defensif · Wajib Limit Buy Zona Diskon)',
+        playbook: 'Defensif (25–35%) · Limit Buy diskon 2–5% di bawah live · Tolak koin +20% 24J · TP1 cepat +8–10% & SL=BEP di +6% · Mode NO-TRADE On-Chain jika LP Lock <50%',
+      };
+    }
+    if (fng < 45 || b24 < -1.0 || b7 < -5.0) {
+      return {
+        status: 'CAUTION',
+        label: 'WASPADA / SELEKTIF',
+        fear_greed_value: fng,
+        fear_greed_label: fngLabel || 'Fear',
+        sizing_guidance: '50%–65% (Selektif · Antri Support Kuat)',
+        playbook: 'Selektif (50–65%) · Antri support/EMA-20 (-1% s/d -3,5%) · Tolak +35% 24J · TP1 +12–14% & SL=BEP di +8%',
+      };
+    }
+    return {
+      status: 'RISK_ON',
+      label: 'RISK-ON / KONDUSIF',
+      fear_greed_value: fng,
+      fear_greed_label: fngLabel || 'Greed / Normal',
+      sizing_guidance: '100% (Normal · Breakout & Retest)',
+      playbook: 'Kondusif (100%) · Breakout + Retest aktif · Fokus BB Squeeze & lonjakan RVOL >=1.5x · TP1 +16–20% & moonbag TP3',
+    };
+  }
+
+  function applyStrategyBanner(regObj, liveRegObj = null) {
+    const badge = document.getElementById('liveRegimeBadge');
+    const shiftBadge = document.getElementById('liveRegimeShiftBadge');
+    const txt = document.getElementById('liveStrategyText');
+    const active = liveRegObj || regObj || {};
+    const st = String(active.status || 'RISK_OFF').toUpperCase();
+    const label = active.label || st;
+    if (badge) {
+      badge.textContent = `${label} · F&G ${active.fear_greed_value ?? '-'}`;
+      badge.className = `cg-badge ${st === 'RISK_OFF' ? 'badge-red' : st === 'RISK_ON' ? 'badge-green' : 'badge-amber'}`;
+    }
+    if (txt) {
+      txt.textContent = active.playbook || (active.strategy && active.strategy.playbook_summary) || active.sizing_guidance || '-';
+    }
+    if (shiftBadge) {
+      const baseSt = String(regObj?.status || '').toUpperCase();
+      const changed = Boolean(liveRegObj && baseSt && st && baseSt !== st);
+      shiftBadge.classList.toggle('hidden', !changed);
+      if (changed) {
+        shiftBadge.textContent = `REZIM BERUBAH LIVE (${baseSt} → ${st})`;
+      }
+    }
+  }
+
+  async function refreshLiveMarketRegime() {
+    if (!screenData) return;
+    try {
+      const fngPromise = fetch('https://api.alternative.me/fng/?limit=2', { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null);
+      const binPromise = fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=' + encodeURIComponent('["BTCUSDT","ETHUSDT","SOLUSDT"]'), { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null);
+
+      const [fngRes, binRes] = await Promise.all([fngPromise, binPromise]);
+      const baseReg = screenData.market_regime || {};
+      const fngRow = (fngRes?.data || [])[0];
+      const fngVal = fngRow ? Number(fngRow.value) : Number(baseReg.fear_greed_value ?? 50);
+      const fngLabel = fngRow ? String(fngRow.value_classification || 'Neutral') : (baseReg.fear_greed_label || 'Neutral');
+
+      let btc24 = Number(screenData.market_pulse?.BTC?.chg_24h ?? baseReg.btc_chg_24h ?? 0);
+      const btc7d = Number(screenData.market_pulse?.BTC?.chg_7d ?? baseReg.btc_chg_7d ?? 0);
+      const usdtIdr = Number(screenData.usdt_idr || 18480);
+
+      if (Array.isArray(binRes) && binRes.length) {
+        binRes.forEach(item => {
+          const sym = String(item.symbol || '').replace('USDT', '');
+          const px = Number(item.lastPrice || 0);
+          const chg24 = Number(item.priceChangePercent || 0);
+          if (sym === 'BTC' && Number.isFinite(chg24)) btc24 = chg24;
+          if (px > 0 && screenData.market_pulse?.[sym]) {
+            screenData.market_pulse[sym].price_usd = px;
+            screenData.market_pulse[sym].chg_24h = Number(chg24.toFixed(2));
+            const el = document.getElementById(`pulse${sym}`);
+            const sub = document.getElementById(`pulse${sym}Sub`);
+            if (el) el.textContent = fmtIdr(px * usdtIdr);
+            if (sub) {
+              const c1 = Number(screenData.market_pulse[sym].chg_1h || 0);
+              sub.innerHTML = `${fmtUsd(px)} • 1H <span class="${c1 >= 0 ? 'up' : 'dn'}">${fmtChg(c1)}</span> • 24H <span class="${chg24 >= 0 ? 'up' : 'dn'}">${fmtChg(chg24)}</span>`;
+            }
+          }
+        });
+      }
+
+      const liveReg = computeRegimePlaybook(fngVal, fngLabel, btc24, btc7d);
+      const regEl = document.getElementById('pulseRegime');
+      const regSub = document.getElementById('pulseRegimeSub');
+      if (regEl) {
+        regEl.textContent = `${liveReg.label} (F&G ${liveReg.fear_greed_value})`;
+        regEl.className = `k-val num ${liveReg.status === 'RISK_OFF' ? 'dn' : liveReg.status === 'RISK_ON' ? 'up' : ''}`;
+      }
+      if (regSub) {
+        regSub.textContent = liveReg.sizing_guidance;
+      }
+      const m1 = document.getElementById('flowMeta1');
+      if (m1) m1.textContent = `${liveReg.status} · F&G ${liveReg.fear_greed_value}`;
+      applyStrategyBanner(baseReg, liveReg);
+    } catch (_) {
+      applyStrategyBanner(screenData?.market_regime || {});
+    }
+  }
+  setInterval(refreshLiveMarketRegime, 300000);
+
   // ---- PULSE & TERMINAL SCREENER ----
   function renderPulse(data) {
     document.getElementById('lastUpdated').textContent = `Update: ${data.generated_at_wib}`;
@@ -721,6 +839,7 @@
     if (regSub) {
       regSub.textContent = reg.sizing_guidance || reg.fear_greed_label || 'Mode Normal';
     }
+    applyStrategyBanner(reg);
 
     const pulse = data.market_pulse || {};
     ['BTC', 'ETH', 'SOL'].forEach(sym => {
@@ -743,7 +862,11 @@
     const list = getTerminalCoins().filter(c => matchesCoinTypeFilter(c.coin_type, activeCoinTypeFilter));
     const tbody = document.getElementById('screenerTableBody');
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Belum ada koin di jalur &amp; filter jenis ini (REKU tersedia di tab REKU Pribadi).</td></tr>';
+      const isOcEmpty = activeTrack === 'onchain_alpha' && activeCoinTypeFilter === 'all';
+      const emptyMsg = isOcEmpty
+        ? '🛡️ MODE NO-TRADE / CASH (On-Chain): Belum ada token yang lolos gate ketat LP Lock >=50%, Vol/MC >=5%, umur pool >=48 jam & rezim RISK-OFF.'
+        : 'Belum ada koin di jalur &amp; filter jenis ini (REKU tersedia di tab REKU Pribadi).';
+      tbody.innerHTML = `<tr><td colspan="10" class="loading-cell">${emptyMsg}</td></tr>`;
       return;
     }
 
@@ -753,6 +876,7 @@
       const lv = c.levels || {};
       const idr = lv.idr || {};
       const pat = lv.pattern_code === 'BREAKOUT' ? 'BREAKOUT' : lv.pattern_code === 'GOLDEN_POCKET' ? 'GOLDEN' : 'BASING';
+      const rdyBadge = c.readiness_code === 'READY_PUMP' ? '<span class="cg-badge badge-green">SIAP NAIK</span>' : '';
       const mcLiq = c.track === 'onchain_alpha'
         ? `${fmtCompactUsd(c.market_cap)} / ${fmtCompactUsd(c.liquidity)}`
         : `${fmtCompactUsd(c.market_cap)} / ${fmtCompactUsd(c.volume_24h)}`;
@@ -777,7 +901,7 @@
             <div class="t-coin">
               ${c.image ? `<img class="t-avatar" src="${escapeHtml(c.image)}" alt="">` : ''}
               <div>
-                <div class="t-sym">${escapeHtml(c.symbol)} <span class="cg-badge badge-amber">${pat}</span></div>
+                <div class="t-sym">${escapeHtml(c.symbol)} <span class="cg-badge badge-amber">${pat}</span> ${rdyBadge}</div>
                 <div class="t-name">${escapeHtml(c.name)}</div>
               </div>
             </div>
@@ -828,6 +952,18 @@
       : (coin.in_reku ? 'REKU PRIBADI' : 'GLOBAL CEX');
     document.getElementById('selTypeBadge').textContent = coin.coin_type || 'Altcoin / Ekosistem';
     document.getElementById('selPatternBadge').textContent = coin.levels?.pattern || 'ANALISA STRUKTUR';
+    const rdyEl = document.getElementById('selReadinessBadge');
+    if (rdyEl) {
+      const tech = coin.levels?.tech_signals || {};
+      const rCode = coin.readiness_code || tech.readiness_code;
+      const rLbl = coin.readiness_label || tech.readiness_label;
+      if (rCode === 'READY_PUMP' && rLbl) {
+        rdyEl.textContent = rLbl;
+        rdyEl.classList.remove('hidden');
+      } else {
+        rdyEl.classList.add('hidden');
+      }
+    }
     if (isRekuCoin(coin)) {
       document.getElementById('selPriceIdr').textContent = fmtIdr(coin.price_idr);
       document.getElementById('selPriceUsd').textContent = `(${fmtUsd(coin.price_usd)})`;
@@ -2862,7 +2998,7 @@
 
       const forensicItems = coin.track === 'onchain_alpha'
         ? `<li><strong>${coin.smart_wallets > 0 ? 'Smart Money' : 'Audit On-Chain'}:</strong> ${coin.smart_wallets > 0 ? `${coin.smart_wallets} dompet pintar | Renowned: ${coin.renowned_wallets}` : `${Number(coin.holder_count || 0).toLocaleString('id-ID')} holders (${escapeHtml(coin.forensic_source || 'Live Audit')})`}</li>
-           <li><strong>Integritas Dev:</strong> ${coin.dev_hold_pct}% Dev Hold (${coin.creator_close ? 'creator_close' : 'aktif'})${coin.rugcheck_score >= 0 ? ` | Security Score: ${coin.rugcheck_score} (LP Lock ${coin.lp_locked_pct || 0}%)` : ''}</li>
+           <li><strong>Integritas Dev:</strong> ${coin.dev_hold_pct}% Dev Hold (${coin.creator_close ? 'creator_close' : 'aktif'})${coin.rugcheck_score >= 0 ? ` | Risk Score: ${coin.rugcheck_score} (${coin.rugcheck_score === 0 ? 'Bersih' : 'Waspada'}) | LP Lock ${coin.lp_locked_pct || 0}%` : ''}</li>
            <li><strong>Top 10 Holder:</strong> ${coin.top_10_pct}% ${holderTxt} | CTO Flag: ${coin.cto_flag ?? 0}</li>`
         : `<li><strong>Float Beredar:</strong> <span class="${(coin.float_pct || 100) >= 70 ? 'up' : 'dn'}">${coin.float_pct || 100}%</span> | <strong>Vol/MC:</strong> ${(Number(coin.vol_mc_ratio || 0) * 100).toFixed(1)}%</li>
            <li><strong>Pola 1H:</strong> ${escapeHtml(lv.pattern || '-')} | ${coin.in_reku ? 'Tersedia Spot REKU Rupiah ✅' : 'Spot CEX Global'}</li>`;

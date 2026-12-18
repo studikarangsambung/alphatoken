@@ -18,22 +18,43 @@ import re
 import shutil
 import ssl
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 WIB = timezone(timedelta(hours=7))
 SSL_CTX = ssl._create_unverified_context()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+
+_CACHE_LOCK = threading.Lock()
+_RUN_BARS_CACHE: Dict[str, Tuple[List[Dict[str, float]], float]] = {}
+_RUN_DS_CACHE: Dict[str, Dict[str, Any]] = {}
+_RUN_GATE_TICKERS_CACHE: Optional[Dict[str, Dict[str, float]]] = None
+
+
+def clear_run_market_cache() -> None:
+    """Clear per-run shared market data cache (Single Source of Truth across screener/ledger/tracker)."""
+    global _RUN_GATE_TICKERS_CACHE
+    with _CACHE_LOCK:
+        _RUN_BARS_CACHE.clear()
+        _RUN_DS_CACHE.clear()
+        _RUN_GATE_TICKERS_CACHE = None
 
 # Explicit dead / post-pump blacklist confirmed by user
 EXCLUDED_ADDRESSES = {
     "B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump",  # FIONA (already pumped & collapsed)
 }
 
-STABLECOINS = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USD1", "PYUSD", "IDNG", "BUSD"}
+STABLECOINS = {
+    "USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USD1", "PYUSD", "IDNG", "BUSD",
+    "AUSD", "YLDS", "SOFID", "USDY", "USDP", "GUSD", "FRAX", "LUSD", "RLUSD", "EURC",
+    "XSGD", "IDRX", "SUSDE", "USR", "USDG", "USDS", "USDD", "CRVUSD", "GHO",
+}
 
 # Map special symbol differences between CoinGecko/REKU and Gate.io spot pairs
 GATEIO_SYMBOL_OVERRIDES = {
@@ -210,8 +231,13 @@ def now_wib() -> datetime:
 # 1. REKU LIVE IDR FEED
 # ---------------------------------------------------------------------------
 
-def fetch_gateio_all_tickers() -> Dict[str, Dict[str, float]]:
-    """Fetch bulk Gate.io spot USDT tickers once for fast 24h cross-checking across all 432 REKU coins."""
+def fetch_gateio_all_tickers(use_cache: bool = True) -> Dict[str, Dict[str, float]]:
+    """Fetch bulk Gate.io spot USDT tickers once (Single Source of Truth for Global CEX price/vol/chg24)."""
+    global _RUN_GATE_TICKERS_CACHE
+    if use_cache:
+        with _CACHE_LOCK:
+            if _RUN_GATE_TICKERS_CACHE is not None:
+                return _RUN_GATE_TICKERS_CACHE
     out: Dict[str, Dict[str, float]] = {}
     rev_overrides = {v[:-5].upper(): k for k, v in GATEIO_SYMBOL_OVERRIDES.items() if v.endswith("_USDT")}
     try:
@@ -236,6 +262,9 @@ def fetch_gateio_all_tickers() -> Dict[str, Dict[str, float]]:
                 out[rev_overrides[raw_sym]] = info
     except Exception as exc:
         print(f"[screener] Gate bulk tickers error: {exc}")
+    if out:
+        with _CACHE_LOCK:
+            _RUN_GATE_TICKERS_CACHE = out
     return out
 
 
@@ -608,7 +637,7 @@ def grade_from_score(score: int) -> str:
 
 
 def fetch_market_regime(btc_pulse: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Fetch Fear & Greed Index + BTC trend to calibrate market regime and position sizing."""
+    """Fetch Fear & Greed Index + BTC trend to calibrate market regime, strategy playbook, and risk gates."""
     fng_val = 50
     fng_label = "Neutral"
     try:
@@ -629,16 +658,52 @@ def fetch_market_regime(btc_pulse: Optional[Dict[str, Any]] = None) -> Dict[str,
         label = "RISK-OFF / DEFENSIF"
         score_mod = -12
         sizing = "25%–35% (Defensif · Wajib Limit Buy Zona Diskon)"
+        strategy = {
+            "max_chg24_pct": 20.0,
+            "entry_discount_top": 0.98,
+            "entry_discount_bottom": 0.95,
+            "tp1_cap_cex": 0.10,
+            "tp1_cap_onchain": 0.16,
+            "bep_trigger_cex": 6.0,
+            "bep_trigger_onchain": 10.0,
+            "min_onchain_score": 76,
+            "onchain_policy": "Ketat (Wajib LP Lock >=50% · NO-TRADE/CASH jika 0 lolos)",
+            "playbook_summary": "Defensif (25–35%) · Limit Buy diskon 2–5% di bawah live · Tolak koin +20% 24J · TP1 cepat +8–10% & geser SL=BEP di +6%",
+        }
     elif fng_val < 45 or btc_24h < -1.0 or btc_7d < -5.0:
         status = "CAUTION"
         label = "WASPADA / SELEKTIF"
         score_mod = -6
         sizing = "50%–65% (Selektif · Antri Support Kuat)"
+        strategy = {
+            "max_chg24_pct": 35.0,
+            "entry_discount_top": 0.99,
+            "entry_discount_bottom": 0.965,
+            "tp1_cap_cex": 0.14,
+            "tp1_cap_onchain": 0.22,
+            "bep_trigger_cex": 8.0,
+            "bep_trigger_onchain": 12.0,
+            "min_onchain_score": 70,
+            "onchain_policy": "Selektif (Wajib LP Lock >=50% & Vol/MC >=5%)",
+            "playbook_summary": "Selektif (50–65%) · Antri support/EMA-20 (-1% s/d -3,5%) · Tolak +35% 24J · TP1 +12–14% & geser SL=BEP di +8%",
+        }
     else:
         status = "RISK_ON"
         label = "RISK-ON / KONDUSIF"
         score_mod = 0
         sizing = "100% (Normal · Breakout & Retest)"
+        strategy = {
+            "max_chg24_pct": 65.0,
+            "entry_discount_top": 1.004,
+            "entry_discount_bottom": 0.975,
+            "tp1_cap_cex": 0.20,
+            "tp1_cap_onchain": 0.35,
+            "bep_trigger_cex": 10.0,
+            "bep_trigger_onchain": 16.0,
+            "min_onchain_score": 65,
+            "onchain_policy": "Aktif (Breakout, BB Squeeze & RVOL >=1.5x)",
+            "playbook_summary": "Kondusif (100%) · Breakout + Retest aktif · Prioritas BB Squeeze & lonjakan RVOL · TP1 +16–20% & moonbag TP3",
+        }
 
     return {
         "status": status,
@@ -649,7 +714,64 @@ def fetch_market_regime(btc_pulse: Optional[Dict[str, Any]] = None) -> Dict[str,
         "btc_chg_7d": round(btc_7d, 2),
         "score_mod": score_mod,
         "sizing_guidance": sizing,
+        "strategy": strategy,
     }
+
+
+def load_recent_sl_cooldown(onchain_days: int = 7, cex_days: int = 3) -> Tuple[Set[str], Set[str]]:
+    """Return (onchain_blocked_syms, cex_blocked_syms) that recently hit SL or severe drawdown."""
+    oc_blocked: Set[str] = set()
+    cex_blocked: Set[str] = set()
+    now_ep = int(time.time())
+    oc_cutoff = now_ep - max(1, onchain_days) * 86400
+    cex_cutoff = now_ep - max(1, cex_days) * 86400
+
+    ledger_path = os.path.join(DATA_DIR, "signal_ledger.json")
+    if os.path.exists(ledger_path):
+        try:
+            with open(ledger_path, "r", encoding="utf-8") as f:
+                sigs = (json.load(f) or {}).get("signals") or []
+            for s in sigs:
+                sym = str(s.get("symbol") or "").upper().strip()
+                if not sym:
+                    continue
+                ep = int(s.get("signal_epoch") or 0)
+                hs = str(s.get("hit_status") or "").upper()
+                trough = safe_float(s.get("trough_pnl_pct"), 0.0)
+                raw_p = safe_float(s.get("pnl_0900_pct"), 0.0)
+                is_bad = ("SL" in hs) or trough <= -20.0 or raw_p <= -20.0
+                if not is_bad:
+                    continue
+                is_oc = s.get("track") == "onchain_alpha" or bool(s.get("address"))
+                if is_oc and ep >= oc_cutoff:
+                    oc_blocked.add(sym)
+                elif (not is_oc) and ep >= cex_cutoff:
+                    cex_blocked.add(sym)
+        except Exception:
+            pass
+
+    tracker_path = os.path.join(DATA_DIR, "multibagger_tracker.json")
+    if os.path.exists(tracker_path):
+        try:
+            with open(tracker_path, "r", encoding="utf-8") as f:
+                items = (json.load(f) or {}).get("tracked") or []
+            for t in items:
+                sym = str(t.get("symbol") or "").upper().strip()
+                if not sym:
+                    continue
+                ep = int(t.get("enrolled_epoch") or 0)
+                ts = str(t.get("target_status") or "").upper()
+                trough = safe_float(t.get("trough_pnl_pct"), 0.0)
+                if ts == "HIT_SL" or trough <= -22.0:
+                    is_oc = t.get("track") == "onchain_alpha" or bool(t.get("address"))
+                    if is_oc and ep >= oc_cutoff:
+                        oc_blocked.add(sym)
+                    elif (not is_oc) and ep >= cex_cutoff:
+                        cex_blocked.add(sym)
+        except Exception:
+            pass
+
+    return oc_blocked, cex_blocked
 
 
 def evaluate_dexscreener_pool(pair: Dict[str, Any]) -> Tuple[bool, str, float]:
@@ -731,9 +853,13 @@ def check_onchain_sanity_and_spoof(
 
 
 def fetch_dexscreener_token(address: str, strict: bool = False) -> Dict[str, Any]:
-    """Fetch highest-quality DexScreener pair for a Solana/Base token CA (100% cloud-safe)."""
+    """Fetch highest-quality DexScreener pair for a Solana/Base token CA (cached within run)."""
     if not address:
         return {}
+    ck = f"{address.strip().lower()}:{1 if strict else 0}"
+    with _CACHE_LOCK:
+        if ck in _RUN_DS_CACHE:
+            return _RUN_DS_CACHE[ck]
     url = f"https://api.dexscreener.com/latest/dex/tokens/{urllib.parse.quote(address.strip())}"
     try:
         data = http_get_json(url, timeout=10)
@@ -750,6 +876,8 @@ def fetch_dexscreener_token(address: str, strict: bool = False) -> Dict[str, Any
             best_quote, _vol, best_pool = max(clean_pools, key=lambda item: (item[0], item[1]))
             out = dict(best_pool)
             out["_quote_liq_usd"] = round(best_quote, 2)
+            with _CACHE_LOCK:
+                _RUN_DS_CACHE[ck] = out
             return out
         if strict:
             return {}
@@ -770,7 +898,10 @@ def fetch_dexscreener_token(address: str, strict: bool = False) -> Dict[str, Any
                 safe_fallback.append(p)
         if not safe_fallback:
             return {}
-        return max(safe_fallback, key=lambda p: safe_float((p.get("liquidity") or {}).get("usd"), 0.0))
+        best_fb = max(safe_fallback, key=lambda p: safe_float((p.get("liquidity") or {}).get("usd"), 0.0))
+        with _CACHE_LOCK:
+            _RUN_DS_CACHE[ck] = best_fb
+        return best_fb
     except Exception:
         return {}
 
@@ -795,25 +926,32 @@ def fetch_geckoterminal_klines(chain: str, pool_address: str, timeframe: str = "
     }
     unit, agg = tf_map.get(timeframe, ("hour", 1))
     url = f"https://api.geckoterminal.com/api/v2/networks/{net}/pools/{urllib.parse.quote(pool_address)}/ohlcv/{unit}?aggregate={agg}&limit={min(limit, 200)}"
-    try:
-        data = http_get_json(url, timeout=12)
-        ohlcv_list = data.get("data", {}).get("attributes", {}).get("ohlcv_list", [])
-        bars = []
-        seen_ts = set()
-        for row in ohlcv_list:
-            if not isinstance(row, (list, tuple)) or len(row) < 6:
+    for attempt in range(2):
+        try:
+            data = http_get_json(url, timeout=12)
+            ohlcv_list = data.get("data", {}).get("attributes", {}).get("ohlcv_list", [])
+            bars = []
+            seen_ts = set()
+            for row in ohlcv_list:
+                if not isinstance(row, (list, tuple)) or len(row) < 6:
+                    continue
+                ts_ms = int(float(row[0])) * 1000
+                if ts_ms in seen_ts:
+                    continue
+                seen_ts.add(ts_ms)
+                o, h, l, c, v = safe_float(row[1]), safe_float(row[2]), safe_float(row[3]), safe_float(row[4]), safe_float(row[5])
+                if o > 0 and h > 0 and l > 0 and c > 0:
+                    bars.append({"time": ts_ms, "open": o, "high": h, "low": l, "close": c, "volume": v})
+            bars.sort(key=lambda x: x["time"])
+            return bars[-limit:]
+        except urllib.error.HTTPError as he:
+            if he.code == 429 and attempt == 0:
+                time.sleep(1.5)
                 continue
-            ts_ms = int(float(row[0])) * 1000
-            if ts_ms in seen_ts:
-                continue
-            seen_ts.add(ts_ms)
-            o, h, l, c, v = safe_float(row[1]), safe_float(row[2]), safe_float(row[3]), safe_float(row[4]), safe_float(row[5])
-            if o > 0 and h > 0 and l > 0 and c > 0:
-                bars.append({"time": ts_ms, "open": o, "high": h, "low": l, "close": c, "volume": v})
-        bars.sort(key=lambda x: x["time"])
-        return bars[-limit:]
-    except Exception:
-        return []
+            return []
+        except Exception:
+            return []
+    return []
 
 
 def fetch_gmgn_klines(chain: str, address: str, resolution: str = "1h", limit: int = 120) -> List[Dict[str, float]]:
@@ -848,6 +986,43 @@ def fetch_gmgn_klines(chain: str, address: str, resolution: str = "1h", limit: i
         if pool_addr:
             bars = fetch_geckoterminal_klines(chain_id, pool_addr, timeframe=res, limit=limit)
     return bars[-limit:]
+
+
+def get_unified_bars_and_live(
+    symbol: str,
+    address: str = "",
+    chain: str = "cex",
+    cg_id: str = "",
+    limit: int = 120,
+) -> Tuple[List[Dict[str, float]], float]:
+    """Single Source of Truth for 1H OHLCV bars + live USD price across Screener, Ledger, and Tracker."""
+    sym = str(symbol or "").upper().strip()
+    addr = str(address or "").strip()
+    ch = str(chain or ("sol" if addr else "cex")).lower().strip()
+    ck = f"oc:{ch}:{addr.lower()}" if addr else f"cex:{sym}"
+
+    with _CACHE_LOCK:
+        cached = _RUN_BARS_CACHE.get(ck)
+    if cached is not None:
+        return list(cached[0]), float(cached[1])
+
+    if addr:
+        bars = fetch_gmgn_klines(ch or "sol", addr, resolution="1h", limit=limit)
+        pair = fetch_dexscreener_token(addr)
+        live_p = safe_float(pair.get("priceUsd"), 0.0)
+        if live_p <= 0 and bars:
+            live_p = safe_float(bars[-1].get("close"), 0.0)
+    else:
+        bars = fetch_gateio_klines(sym, timeframe="1h", limit=limit, coin_id=cg_id)
+        gt = fetch_gateio_all_tickers(use_cache=True).get(sym)
+        live_p = safe_float((gt or {}).get("last"), 0.0)
+        if live_p <= 0 and bars:
+            live_p = safe_float(bars[-1].get("close"), 0.0)
+
+    if bars or live_p > 0:
+        with _CACHE_LOCK:
+            _RUN_BARS_CACHE[ck] = (list(bars), float(live_p))
+    return list(bars), float(live_p)
 
 
 def fetch_multi_tf_klines(
@@ -1084,8 +1259,12 @@ def fetch_goplus_evm_security(chain: str, address: str) -> Dict[str, Any]:
 
         lp_holders = info.get("lp_holders") or []
         lp_locked_pct = 0.0
+        burn_addrs = {"0x000000000000000000000000000000000000dead", "0x0000000000000000000000000000000000000000"}
         for lp in lp_holders:
-            if isinstance(lp, dict) and safe_int(lp.get("is_locked"), 0) == 1:
+            if not isinstance(lp, dict):
+                continue
+            lp_addr = str(lp.get("address") or "").lower()
+            if safe_int(lp.get("is_locked"), 0) == 1 or lp_addr in burn_addrs:
                 lp_locked_pct += safe_float(lp.get("percent"), 0.0) * 100.0
         lp_locked_pct = round(min(100.0, lp_locked_pct), 1)
 
@@ -1297,6 +1476,8 @@ def fetch_cloud_onchain_trending(
                 tx24 = (pair.get("txns") or {}).get("h24") or {}
                 socials = (pair.get("info") or {}).get("socials") or []
                 tw = next((s.get("url", "") for s in socials if s.get("type") == "twitter"), "")
+                pair_created_ms = safe_float(pair.get("pairCreatedAt"), 0.0)
+                pair_age_hours = round(max(0.0, (time.time() * 1000.0 - pair_created_ms) / 3600_000.0), 1) if pair_created_ms > 0 else 0.0
                 results.append({
                     "chain": chain_key,
                     "address": ca,
@@ -1310,6 +1491,7 @@ def fetch_cloud_onchain_trending(
                     "volume": vol24,
                     "volume_1h": vol1h,
                     "dex_id": str(pair.get("dexId") or net),
+                    "pair_age_hours": pair_age_hours,
                     "price_change_percent1h": ch1h,
                     "price_change_percent5m": ch5m,
                     "price_change_percent": ch24h,
@@ -1365,6 +1547,228 @@ def compute_atr(bars: List[Dict[str, float]], period: int = 14) -> float:
         trs.append(max(h - l, abs(h - pc), abs(l - pc)))
     recent = trs[-period:] if len(trs) >= period else trs
     return sum(recent) / len(recent) if recent else 0.0
+
+
+def compute_rsi(closes: List[float], period: int = 14) -> List[float]:
+    if not closes:
+        return []
+    n = len(closes)
+    rsis = [50.0] * n
+    if n <= period:
+        return rsis
+    gains = [0.0] * n
+    losses = [0.0] * n
+    for i in range(1, n):
+        diff = closes[i] - closes[i - 1]
+        gains[i] = max(0.0, diff)
+        losses[i] = max(0.0, -diff)
+    avg_g = sum(gains[1 : period + 1]) / period
+    avg_l = sum(losses[1 : period + 1]) / period
+    for i in range(period, n):
+        if i > period:
+            avg_g = (avg_g * (period - 1) + gains[i]) / period
+            avg_l = (avg_l * (period - 1) + losses[i]) / period
+        if avg_l <= 1e-12:
+            rsis[i] = 100.0 if avg_g > 0 else 50.0
+        else:
+            rs = avg_g / avg_l
+            rsis[i] = 100.0 - (100.0 / (1.0 + rs))
+    return rsis
+
+
+def compute_bollinger_metrics(closes: List[float], period: int = 20, mult: float = 2.0, is_onchain: bool = False) -> Dict[str, Any]:
+    if len(closes) < period:
+        p = closes[-1] if closes else 0.0
+        return {
+            "bb_upper": p * 1.03,
+            "bb_mid": p,
+            "bb_lower": p * 0.97,
+            "bb_width_pct": 0.0,
+            "bb_width_pctl": 50.0,
+            "bb_pos": 50.0,
+            "bb_squeeze": False,
+        }
+    widths: List[float] = []
+    upper = mid = lower = closes[-1]
+    for idx in range(period - 1, len(closes)):
+        win = closes[idx - period + 1 : idx + 1]
+        mean = sum(win) / period
+        var = sum((x - mean) ** 2 for x in win) / period
+        std = math.sqrt(max(0.0, var))
+        u = mean + mult * std
+        l = max(0.0, mean - mult * std)
+        w_pct = ((u - l) / max(mean, 1e-12)) * 100.0
+        widths.append(w_pct)
+        if idx == len(closes) - 1:
+            upper, mid, lower = u, mean, l
+    cur_w = widths[-1]
+    recent_w = widths[-48:]
+    below = sum(1 for w in recent_w if w <= cur_w)
+    pctl = (below / max(1, len(recent_w))) * 100.0
+    squeeze_abs = 16.0 if is_onchain else 6.5
+    # Exclude flat pegged assets (width < 0.4%) from triggering artificial BB Squeeze
+    bb_squeeze = len(widths) >= 5 and cur_w >= 0.4 and (pctl <= 28.0 or cur_w <= squeeze_abs)
+    bb_pos = ((closes[-1] - lower) / max(upper - lower, 1e-12)) * 100.0
+    return {
+        "bb_upper": upper,
+        "bb_mid": mid,
+        "bb_lower": lower,
+        "bb_width_pct": round(cur_w, 2),
+        "bb_width_pctl": round(pctl, 1),
+        "bb_pos": round(max(0.0, min(100.0, bb_pos)), 1),
+        "bb_squeeze": bb_squeeze,
+    }
+
+
+def compute_macd(closes: List[float]) -> Dict[str, Any]:
+    if len(closes) < 26:
+        return {"macd": 0.0, "signal": 0.0, "hist": 0.0, "turning_up": False}
+    e12 = compute_ema(closes, 12)
+    e26 = compute_ema(closes, 26)
+    macd_line = [a - b for a, b in zip(e12, e26)]
+    sig_line = compute_ema(macd_line, 9)
+    hist = [m - s for m, s in zip(macd_line, sig_line)]
+    turning_up = len(hist) >= 2 and (hist[-1] > hist[-2]) and (hist[-1] > -abs(closes[-1]) * 0.005)
+    return {
+        "macd": macd_line[-1],
+        "signal": sig_line[-1],
+        "hist": hist[-1],
+        "turning_up": bool(turning_up),
+    }
+
+
+def compute_technical_readiness(bars: List[Dict[str, float]], p: float, is_onchain: bool = False) -> Dict[str, Any]:
+    """Compute BB Squeeze + RSI-14 + EMA20/50 + MACD + RVOL + OBV confluence score & readiness badge."""
+    if len(bars) < 12:
+        return {
+            "bb_squeeze": False,
+            "bb_width_pct": 0.0,
+            "bb_width_pctl": 50.0,
+            "bb_pos": 50.0,
+            "rsi14": 50.0,
+            "rsi_bull_div": False,
+            "ema20": p * 0.99,
+            "ema50": p * 0.985,
+            "above_ema20": False,
+            "ema_bull_align": False,
+            "macd_turning_up": False,
+            "rvol": 1.0,
+            "vol_surge": False,
+            "obv_rising": False,
+            "tech_bonus": 0,
+            "tech_tags": ["Data Candle Terbatas"],
+            "readiness_code": "WATCH_WAIT",
+            "readiness_label": "TUNGGU DATA CANDLE",
+        }
+
+    window = bars[-100:]
+    closes = [b["close"] for b in window]
+    lows = [b["low"] for b in window]
+    vols = [max(0.0, b.get("volume", 0.0)) for b in window]
+    ema20_arr = compute_ema(closes, min(20, len(closes)))
+    ema50_arr = compute_ema(closes, min(50, len(closes)))
+    ema20 = ema20_arr[-1]
+    ema50 = ema50_arr[-1]
+    above_ema20 = p >= ema20 * 0.995
+    ema_bull_align = ema20 >= ema50
+
+    rsis = compute_rsi(closes, 14)
+    rsi14 = round(rsis[-1], 1) if rsis else 50.0
+    rsi_bull_div = False
+    if len(window) >= 24:
+        mid = len(window) - 10
+        i_low1 = min(range(len(window) - 24, mid), key=lambda idx: lows[idx])
+        i_low2 = min(range(mid, len(window)), key=lambda idx: lows[idx])
+        if lows[i_low2] < lows[i_low1] * 0.995 and rsis[i_low2] > rsis[i_low1] + 2.5 and rsis[-1] <= 55.0:
+            rsi_bull_div = True
+
+    bb = compute_bollinger_metrics(closes, 20, 2.0, is_onchain=is_onchain)
+    macd = compute_macd(closes)
+
+    # Use last completed bar if current forming bar has tiny partial volume
+    ref_vol = vols[-1]
+    if len(vols) >= 3 and vols[-2] > 0 and vols[-1] < vols[-2] * 0.25:
+        ref_vol = vols[-2]
+    vol_hist = vols[-22:-1] if len(vols) >= 6 else vols[:-1]
+    avg_vol20 = sum(vol_hist) / max(1, len(vol_hist)) if vol_hist else ref_vol
+    rvol = round(ref_vol / max(avg_vol20, 1e-12), 2) if avg_vol20 > 0 else 1.0
+    vol_surge = rvol >= 1.5
+
+    obv = [0.0]
+    for i in range(1, len(closes)):
+        step = vols[i] if closes[i] > closes[i - 1] else (-vols[i] if closes[i] < closes[i - 1] else 0.0)
+        obv.append(obv[-1] + step)
+    obv_rising = len(obv) >= 6 and obv[-1] > (sum(obv[-6:-1]) / 5.0)
+
+    bonus = 0
+    tags: List[str] = []
+    if bb["bb_squeeze"]:
+        bonus += 5 if bb["bb_pos"] >= 52.0 else 4
+        tags.append(f"BB Squeeze ({bb['bb_width_pct']:.1f}%)")
+    if rvol >= 1.5:
+        bonus += 4
+        tags.append(f"RVOL {rvol:.1f}x")
+    elif rvol >= 1.25:
+        bonus += 2
+        tags.append(f"RVOL {rvol:.1f}x")
+    if above_ema20:
+        bonus += 3
+        tags.append("Di Atas EMA-20")
+    if ema_bull_align:
+        bonus += 2
+    if 42.0 <= rsi14 <= 66.0:
+        bonus += 3
+        tags.append(f"RSI {rsi14:.0f}")
+    elif rsi14 < 34.0 and macd["turning_up"]:
+        bonus += 2
+        tags.append(f"Oversold Rebound ({rsi14:.0f})")
+    elif rsi14 > 74.0:
+        bonus -= 7
+        tags.append(f"Overbought RSI {rsi14:.0f}")
+    if macd["turning_up"]:
+        bonus += 2
+        tags.append("MACD↑")
+    if obv_rising:
+        bonus += 2
+        tags.append("OBV↑")
+    if rsi_bull_div:
+        bonus += 3
+        tags.append("RSI Bull Div")
+
+    is_overbought = rsi14 > 72.0
+    if not is_overbought and (
+        (bb["bb_squeeze"] and (rvol >= 1.25 or macd["turning_up"] or above_ema20))
+        or (above_ema20 and rvol >= 1.45 and 45.0 <= rsi14 <= 68.0 and macd["turning_up"])
+    ):
+        readiness_code = "READY_PUMP"
+        readiness_label = "SIAP NAIK (BB Squeeze / RVOL)"
+    elif not is_overbought and (rsi_bull_div or (32.0 <= rsi14 <= 48.0 and macd["turning_up"])):
+        readiness_code = "PULLBACK_DISCOUNT"
+        readiness_label = "DISKON PULLBACK / REBOUND"
+    else:
+        readiness_code = "WATCH_WAIT"
+        readiness_label = "KONSOLIDASI / PANTAU"
+
+    return {
+        "bb_squeeze": bb["bb_squeeze"],
+        "bb_width_pct": bb["bb_width_pct"],
+        "bb_width_pctl": bb["bb_width_pctl"],
+        "bb_pos": bb["bb_pos"],
+        "rsi14": rsi14,
+        "rsi_bull_div": rsi_bull_div,
+        "ema20": ema20,
+        "ema50": ema50,
+        "above_ema20": above_ema20,
+        "ema_bull_align": ema_bull_align,
+        "macd_turning_up": macd["turning_up"],
+        "rvol": rvol,
+        "vol_surge": vol_surge,
+        "obv_rising": obv_rising,
+        "tech_bonus": int(max(-8, min(14, bonus))),
+        "tech_tags": tags[:5],
+        "readiness_code": readiness_code,
+        "readiness_label": readiness_label,
+    }
 
 
 def detect_smc_zones(bars: List[Dict[str, float]]) -> Dict[str, List[Dict[str, Any]]]:
@@ -1429,27 +1833,28 @@ def analyze_structure(
     reku_mid_idr: Optional[float] = None,
     is_onchain: bool = False,
     ath_drawdown_pct: float = 0.0,
+    market_regime: Optional[Dict[str, Any]] = None,
+    ch1h: float = 0.0,
 ) -> Dict[str, Any]:
     """
     Calculate deterministic Rule-of-Thumb Entry, SL, TP1/TP2/TP3 in USD & IDR,
-    pattern classification, and beginner-friendly Indonesian explanation.
+    technical readiness (BB Squeeze/RSI/MACD/RVOL), pattern classification, and regime calibration.
     """
     p = current_price if current_price > 0 else (bars[-1]["close"] if bars else 0.0)
     if p <= 0:
         return {}
 
     idr_rate = (reku_mid_idr / p) if (reku_mid_idr and reku_mid_idr > 0 and p > 0) else usdt_idr
+    tech = compute_technical_readiness(bars, p, is_onchain=is_onchain)
 
     recent = bars[-48:] if len(bars) >= 12 else bars
     if len(recent) >= 6:
         swing_high = max(b["high"] for b in recent)
         swing_low = min(b["low"] for b in recent)
         closes = [b["close"] for b in recent]
-        vols = [b["volume"] for b in recent]
         ema20 = compute_ema(closes, min(20, len(closes)))[-1]
         atr14 = compute_atr(recent, 14)
-        avg_vol = sum(vols[:-1]) / max(1, len(vols) - 1) if len(vols) > 1 else vols[-1]
-        vol_ratio = vols[-1] / max(avg_vol, 1e-12)
+        vol_ratio = tech["rvol"]
     else:
         swing_high = p * (1.18 if is_onchain else 1.06)
         swing_low = p * (0.82 if is_onchain else 0.94)
@@ -1465,41 +1870,63 @@ def analyze_structure(
     fib_618 = swing_high - 0.618 * rng
     fib_650 = swing_high - 0.650 * rng
 
-    min_risk_pct = 0.12 if is_onchain else 0.035
-    max_risk_pct = 0.24 if is_onchain else 0.075
+    reg_obj = market_regime or {}
+    reg_status = str(reg_obj.get("status") or "").upper()
+    strategy = reg_obj.get("strategy") or {}
 
-    # Pattern detection
-    if is_onchain and ath_drawdown_pct >= 72.0:
+    if reg_status == "RISK_OFF":
+        min_risk_pct = 0.09 if is_onchain else 0.035
+        max_risk_pct = 0.16 if is_onchain else 0.068
+    else:
+        min_risk_pct = 0.10 if is_onchain else 0.035
+        max_risk_pct = 0.20 if is_onchain else 0.075
+
+    # Tighter pattern classification (no falling knives mislabeled as Golden Pocket)
+    if ch1h <= -5.0:
+        pattern_code = "FALLING_KNIFE"
+        pattern_label = "TEKANAN JUAL / FALLING KNIFE — TUNGGU RECLAIM"
+    elif is_onchain and ath_drawdown_pct >= 72.0:
         pattern_code = "POST_PUMP_RECOVERY"
         pattern_label = f"REBOUND PASCA-KOREKSI (-{ath_drawdown_pct:.0f}% dari ATH) — WASPADA"
+    elif tech["bb_squeeze"] and vol_ratio >= 1.3 and p >= ema20 * 0.99:
+        pattern_code = "BREAKOUT"
+        pattern_label = "BB SQUEEZE BREAKOUT (Konfluensi Volume)"
     elif drawdown_from_high <= (4.5 if is_onchain else 2.5) and p >= ema20 and vol_ratio >= 1.1:
         pattern_code = "BREAKOUT"
         pattern_label = "BREAKOUT MOMENTUM AKTIF (Retest Pivot)"
-    elif 2.0 <= drawdown_from_high <= 38.0 and p >= fib_650 * 0.95:
+    elif 2.0 <= drawdown_from_high <= 28.0 and p >= fib_650 * 0.98 and p >= ema20 * 0.96 and ch1h > -4.0:
         pattern_code = "GOLDEN_POCKET"
         pattern_label = "GOLDEN POCKET RETEST (Fib 0.618–0.65)"
     else:
         pattern_code = "BASING"
         pattern_label = "BASING / AKUMULASI DEKAT SUPPORT"
 
-    # Guaranteed valid entry_low <= entry_high anchored near actionable zone
-    floor_pct = 0.88 if is_onchain else 0.955
+    # Guaranteed valid entry_low <= entry_high anchored near actionable discount zone
+    disc_top = safe_float(strategy.get("entry_discount_top"), 1.004)
+    disc_bot = safe_float(strategy.get("entry_discount_bottom"), 0.975)
+    floor_pct = min(0.88 if is_onchain else 0.955, disc_bot * (0.95 if is_onchain else 0.995))
+
     if pattern_code == "BREAKOUT":
         raw_low = max(ema20 * 0.992, p * (0.935 if is_onchain else 0.975))
-        raw_high = p * 1.004
+        raw_high = p * min(1.004, disc_top)
     elif pattern_code == "GOLDEN_POCKET":
-        gp_low = max(min(fib_650, p * (0.94 if is_onchain else 0.978)), p * floor_pct)
-        gp_high = max(min(fib_500, p * 1.01), p * 0.992)
+        gp_low = max(min(fib_650, p * (0.94 if is_onchain else disc_bot)), p * floor_pct)
+        gp_high = max(min(fib_500, p * disc_top), p * min(0.99, disc_top))
         raw_low = min(gp_low, p * 0.985)
-        raw_high = max(raw_low * 1.005, min(gp_high, p * 1.008))
+        raw_high = max(raw_low * 1.005, min(gp_high, p * disc_top))
     else:
         raw_low = max(swing_low * 1.01, p * floor_pct)
-        raw_high = p * 1.005
+        raw_high = p * min(1.005, disc_top)
+
+    # In RISK_OFF or CAUTION, enforce genuine Limit Buy discount below current price
+    if disc_top < 1.0:
+        raw_high = min(raw_high, p * disc_top)
+        raw_low = min(raw_low, raw_high * (0.955 if is_onchain else 0.978))
 
     entry_low = min(raw_low, raw_high)
     entry_high = max(raw_low, raw_high)
     if entry_low >= entry_high:
-        entry_low = entry_high * (0.95 if is_onchain else 0.985)
+        entry_low = entry_high * (0.95 if is_onchain else 0.982)
     entry_mid = (entry_low + entry_high) / 2.0
 
     # Stop loss below swing_low or ATR buffer, clamped inside risk tolerance
@@ -1513,18 +1940,21 @@ def analyze_structure(
     risk = max(entry_mid - sl, entry_mid * min_risk_pct)
     risk_pct = (risk / entry_mid) * 100.0
 
-    # Targets (clamped to realistic actionable profit bands so TP1 locks gains cleanly)
+    # Regime-aware TP1 clamping so gains lock before bounce reversals
+    tp1_cap = safe_float(strategy.get("tp1_cap_onchain" if is_onchain else "tp1_cap_cex"), 0.35 if is_onchain else 0.20)
     if is_onchain:
-        raw_tp1 = max(entry_mid + 1.2 * risk, min(swing_high, entry_mid * 1.45))
-        tp1 = min(entry_mid * 1.45, max(entry_mid * 1.18, raw_tp1))
-        raw_tp2 = max(tp1 * 1.28, entry_mid + 2.6 * risk, swing_high + 0.5 * rng)
-        tp2 = min(entry_mid * 2.25, max(entry_mid * 1.55, raw_tp2))
-        raw_tp3 = max(tp2 * 1.35, entry_mid + 4.4 * risk, swing_high + 1.1 * rng)
-        tp3 = min(entry_mid * 3.50, max(entry_mid * 2.20, raw_tp3))
+        raw_tp1 = max(entry_mid + 1.15 * risk, min(swing_high, entry_mid * (1.0 + tp1_cap)))
+        tp1 = min(entry_mid * (1.0 + tp1_cap * 1.15), max(entry_mid * 1.12, raw_tp1))
+        raw_tp2 = max(tp1 * 1.22, entry_mid + 2.4 * risk, swing_high + 0.4 * rng)
+        tp2 = min(entry_mid * 2.15, max(entry_mid * 1.40, raw_tp2))
+        raw_tp3 = max(tp2 * 1.32, entry_mid + 4.0 * risk, swing_high + 0.9 * rng)
+        tp3 = min(entry_mid * 3.20, max(entry_mid * 1.95, raw_tp3))
     else:
-        tp1 = min(entry_mid + 2.4 * risk, max(entry_mid + 1.35 * risk, swing_high if swing_high > entry_mid * 1.03 else entry_mid + 1.4 * risk))
-        tp2 = min(entry_mid + 4.2 * risk, max(tp1 + 1.2 * risk, entry_mid + 2.6 * risk, swing_high + 0.45 * rng))
-        tp3 = min(entry_mid + 6.5 * risk, max(tp2 + 1.5 * risk, entry_mid + 4.2 * risk, swing_high + 1.10 * rng))
+        tp1_ceil = entry_mid * (1.0 + tp1_cap)
+        tp1_floor = min(tp1_ceil, max(entry_mid * 1.065, entry_mid + 1.25 * risk))
+        tp1 = min(tp1_ceil, max(tp1_floor, swing_high if swing_high > entry_mid * 1.04 else tp1_floor))
+        tp2 = min(entry_mid + 4.2 * risk, max(tp1 * 1.06, entry_mid + 2.5 * risk, swing_high + 0.45 * rng))
+        tp3 = min(entry_mid + 6.5 * risk, max(tp2 * 1.08, entry_mid + 4.0 * risk, swing_high + 1.10 * rng))
 
     rr1 = (tp1 - entry_mid) / risk
     rr2 = (tp2 - entry_mid) / risk
@@ -1536,21 +1966,20 @@ def analyze_structure(
     if pattern_code == "BREAKOUT":
         timing_wib = "Masuk bertahap saat retest pivot di jendela optimal 07:35–08:45 WIB (pra-Asia) atau 18:15–20:00 WIB (pra-NY breakout); hindari FOMO 22:00 WIB."
         guide = (
-            "Harga sedang mendorong keluar dari resistensi 1H dengan dukungan volume. "
-            "Jangan kejar pucuk saat candle hijau terlalu panjang; antri di kotak biru (Zona Entry), "
-            "pasang SL otomatis di garis merah, dan jual 40% di garis hijau TP1 lalu geser SL ke titik impas (BEP)."
+            "Harga sedang mendorong keluar dari resistensi / BB Squeeze 1H dengan dukungan volume. "
+            "Antri di kotak biru (Zona Entry), pasang SL otomatis di garis merah, dan jual 40% di garis hijau TP1 lalu geser SL ke BEP."
         )
     elif pattern_code == "GOLDEN_POCKET":
         timing_wib = "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB)."
         guide = (
-            "Koin baru selesai melakukan koreksi sehat ke area diskon Fibonacci 0.618–0.65 (kotak biru). "
-            "Ini zona favorit trader institusional karena risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur."
+            "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. "
+            "Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur."
         )
     else:
         timing_wib = "Akumulasi bertahap (DCA 2 termin) di area support 1H pada 07:35–08:45 WIB atau 18:15–19:30 WIB; konfirmasi tambahan saat candle 1H tutup di atas EMA-20."
         guide = (
             "Harga sedang membentuk lantai dasar (basing) di dekat Demand Zone / Order Block. "
-            "Cocok untuk pasang jaring beli di kotak biru sebelum lonjakan volume malam tiba. Wajib patuhi garis merah SL jika support jebol."
+            "Pasang jaring beli di kotak biru di bawah harga live dan patuhi garis merah SL jika support jebol."
         )
 
     def to_idr(usd_val: float) -> float:
@@ -1579,6 +2008,7 @@ def analyze_structure(
         "rr1": round(rr1, 2),
         "rr2": round(rr2, 2),
         "rr3": round(rr3, 2),
+        "tech_signals": tech,
         "idr": {
             "current": to_idr(p),
             "entry_low": to_idr(entry_low),
@@ -1647,10 +2077,12 @@ def build_narrative_summary(symbol: str, name: str, track: str, metrics: Dict[st
 def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int = 8) -> Dict[str, Any]:
     """Run live 3-track screening and return complete JSON-serializable payload."""
     started = time.time()
+    clear_run_market_cache()
     reku_map, usdt_idr = fetch_reku_prices()
+    gate_tickers = fetch_gateio_all_tickers(use_cache=True)
     cg_coins = fetch_coingecko_universe(list(reku_map.keys()), reku_map=reku_map)
 
-    # Market Pulse (BTC, ETH, SOL from REKU + CG)
+    # Market Pulse (Single Source of Truth: Gate.io USD/24H + REKU IDR + CG 7D)
     cg_by_sym: Dict[str, Dict[str, Any]] = {}
     for c in cg_coins:
         s = str(c.get("symbol", "")).upper()
@@ -1661,8 +2093,10 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
     for sym in ["BTC", "ETH", "SOL"]:
         cg = cg_by_sym.get(sym, {})
         rk = reku_map.get(sym, {})
-        usd_p = safe_float(cg.get("current_price"), 0.0)
+        gt = gate_tickers.get(sym, {})
+        usd_p = safe_float(gt.get("last"), 0.0) or safe_float(cg.get("current_price"), 0.0)
         idr_mid = rk.get("mid") or (usd_p * usdt_idr)
+        ch24_val = gt.get("chg24") if gt.get("chg24") is not None else safe_float(cg.get("price_change_percentage_24h"))
         market_pulse[sym] = {
             "symbol": sym,
             "price_usd": usd_p,
@@ -1670,12 +2104,15 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "bid_idr": rk.get("bid", idr_mid),
             "ask_idr": rk.get("ask", idr_mid),
             "chg_1h": round(safe_float(cg.get("price_change_percentage_1h_in_currency")), 2),
-            "chg_24h": round(safe_float(cg.get("price_change_percentage_24h")), 2),
+            "chg_24h": round(safe_float(ch24_val), 2),
             "chg_7d": round(safe_float(cg.get("price_change_percentage_7d_in_currency")), 2),
         }
 
     market_regime = fetch_market_regime(market_pulse.get("BTC") or {})
     regime_mod = safe_int(market_regime.get("score_mod"), 0)
+    strategy = market_regime.get("strategy") or {}
+    max_chg24_allowed = safe_float(strategy.get("max_chg24_pct"), 35.0)
+    oc_cooldown, cex_cooldown = load_recent_sl_cooldown(onchain_days=7, cex_days=3)
 
     # --- TRACK A & TRACK B: REKU & MULTIBAGGER BLUEPRINT ---
     reku_scored: List[Dict[str, Any]] = []
@@ -1683,20 +2120,23 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
     seen_reku_syms = set()
 
     for c in cg_coins:
-        sym = str(c.get("symbol", "")).upper()
-        if not sym or sym in STABLECOINS:
+        sym = str(c.get("symbol", "")).upper().strip()
+        if not sym or sym in STABLECOINS or (("USD" in sym) and 0.97 <= safe_float(c.get("current_price")) <= 1.03):
             continue
-        p_usd = safe_float(c.get("current_price"))
+        gt = gate_tickers.get(sym)
+        p_usd = safe_float((gt or {}).get("last"), 0.0) or safe_float(c.get("current_price"))
         mc = safe_float(c.get("market_cap"))
         fdv = safe_float(c.get("fully_diluted_valuation"))
-        vol24 = safe_float(c.get("total_volume"))
+        vol24 = safe_float((gt or {}).get("vol24"), 0.0) or safe_float(c.get("total_volume"))
         circ = safe_float(c.get("circulating_supply"))
         tot = safe_float(c.get("total_supply"))
         ch1h = safe_float(c.get("price_change_percentage_1h_in_currency"))
-        ch24 = safe_float(c.get("price_change_percentage_24h"))
+        ch24 = safe_float((gt or {}).get("chg24"), safe_float(c.get("price_change_percentage_24h")))
         ch7d = safe_float(c.get("price_change_percentage_7d_in_currency"))
 
         if p_usd <= 0 or mc <= 0 or vol24 < 1_000_000:
+            continue
+        if sym in cex_cooldown:
             continue
 
         if fdv > 0:
@@ -1709,22 +2149,22 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         vol_mc = vol24 / mc
         in_reku = sym in reku_map and reku_map[sym]["mid"] > 0
 
-        # Track A: REKU Overnight Surge candidate (covers ALL 432 Orderbook + Lightning coins)
+        # Track A: REKU Overnight Surge candidate (REKU = access/IDR, Gate.io = Global OHLCV/Vol)
         if in_reku and sym not in {"BTC", "ETH"} and sym not in seen_reku_syms:
             seen_reku_syms.add(sym)
             rk = reku_map[sym]
-            eff_ch24 = rk["gate_chg24"] if (rk.get("gate_chg24") is not None and abs(rk["gate_chg24"]) > abs(ch24)) else ch24
-            if eff_ch24 > 120.0:
-                continue  # Reject extreme 24H parabolic chasing
+            eff_ch24 = ch24
+            if eff_ch24 > max_chg24_allowed or ch1h < -5.0:
+                continue  # Regime-calibrated anti-chasing & no falling knives
             float_adj = 10.0 if float_pct >= 80.0 else (5.0 if float_pct >= 60.0 else (-7.0 if float_pct < 45.0 else 0.0))
             if float_pct < 30.0:
                 float_adj = -12.0
-            chase_pen = -12.0 if eff_ch24 > 60.0 else (-6.0 if eff_ch24 > 35.0 else 0.0)
-            knife_pen = -6.0 if ch1h < -4.0 else 0.0
+            chase_pen = -10.0 if eff_ch24 > 15.0 else (-4.0 if eff_ch24 > 10.0 else 0.0)
+            knife_pen = -6.0 if ch1h < -3.0 else 0.0
             momentum_score = (
                 50.0
-                + max(-6.0, min(10.0, ch1h * 2.2))
-                + max(-8.0, min(10.0, eff_ch24 * 0.45))
+                + max(-6.0, min(8.0, ch1h * 1.8))
+                + max(-6.0, min(6.0, eff_ch24 * 0.35))
                 + min(vol_mc, 2.0) * 8.0
                 + float_adj
                 + chase_pen
@@ -1740,19 +2180,23 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 "float_pct": round(float_pct, 1),
                 "vol_mc": round(vol_mc, 3),
                 "reku": rk,
+                "gt": gt,
             })
 
-        # Track B: Multibagger Blueprint ("Next HYPE" 10x-30x Mid-Cap)
+        # Track B: Multibagger Blueprint (High-Float Mid-Cap)
         if vol24 >= 2_000_000 and 15_000_000 <= mc <= 1_200_000_000 and float_pct >= 68.0 and vol_mc >= 0.06:
+            if ch24 > max_chg24_allowed or ch1h < -5.0:
+                continue
             mcap_bonus = 10.0 if 50_000_000 <= mc <= 600_000_000 else 5.0
+            chase_pen_mb = -8.0 if ch24 > 15.0 else 0.0
             mb_score = (
-                46.0
+                48.0
                 + min(14.0, (float_pct - 65.0) * 0.4)
                 + min(14.0, vol_mc * 12.0)
                 + mcap_bonus
-                + max(-8.0, min(10.0, ch1h * 2.0 + ch24 * 0.35 + ch7d * 0.25))
+                + max(-6.0, min(8.0, ch1h * 1.5 + ch24 * 0.25 + ch7d * 0.2))
                 + (5.0 if in_reku else 0.0)
-                + (-6.0 if ch1h < -4.0 else 0.0)
+                + chase_pen_mb
                 + regime_mod
             )
             multi_scored.append({
@@ -1763,16 +2207,17 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 "vol_mc": round(vol_mc, 3),
                 "reku": reku_map.get(sym),
                 "in_reku": in_reku,
+                "gt": gt,
             })
 
-    # Include high-momentum REKU Lightning / Orderbook coins missing from CoinGecko Top 250 (e.g. EDEN, TRUST, ZETA, PORTAL)
+    # Include high-activity REKU Lightning / Orderbook coins missing from CoinGecko Top 250
     for sym, rk in reku_map.items():
-        if sym in seen_reku_syms or sym in STABLECOINS or sym in {"BTC", "ETH", "IDR"}:
+        if sym in seen_reku_syms or sym in STABLECOINS or sym in {"BTC", "ETH", "IDR"} or sym in cex_cooldown:
             continue
         g_usd = safe_float(rk.get("gate_usd"), 0.0)
         g_vol = safe_float(rk.get("gate_vol24"), 0.0)
         g_chg = safe_float(rk.get("gate_chg24"), 0.0)
-        if g_usd <= 0 or g_vol < 250_000 or rk.get("mid", 0) <= 0 or g_chg > 120.0:
+        if g_usd <= 0 or g_vol < 250_000 or rk.get("mid", 0) <= 0 or g_chg > max_chg24_allowed:
             continue
         seen_reku_syms.add(sym)
         synth_cg = {
@@ -1789,10 +2234,10 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "price_change_percentage_7d_in_currency": 0.0,
         }
         vol_proxy = min(1.0, g_vol / 10_000_000.0)
-        chase_pen = -12.0 if g_chg > 60.0 else (-6.0 if g_chg > 35.0 else 0.0)
+        chase_pen = -10.0 if g_chg > 15.0 else (-4.0 if g_chg > 10.0 else 0.0)
         momentum_score = (
             50.0
-            + max(-8.0, min(11.0, g_chg * 0.45))
+            + max(-6.0, min(8.0, g_chg * 0.35))
             + (vol_proxy * 14.0)
             + chase_pen
             + (4.0 if rk.get("mode") == "Orderbook" else 0.0)
@@ -1806,59 +2251,82 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "float_pct": 100.0,
             "vol_mc": round(vol_proxy, 3),
             "reku": rk,
+            "gt": gate_tickers.get(sym),
         })
 
     reku_scored.sort(key=lambda x: x["raw_score"], reverse=True)
     multi_scored.sort(key=lambda x: x["raw_score"], reverse=True)
 
-    # Enrich top candidates with live Gate.io 1H OHLCV & SMC structure
+    # Enrich top candidates with Single-Source-of-Truth Gate.io 1H OHLCV & BB Squeeze Technicals
     def enrich_cex_list(items: List[Dict[str, Any]], track: str, limit: int) -> List[Dict[str, Any]]:
         results = []
-        for idx, item in enumerate(items[: limit + 4]):
+        for item in items[: limit + 8]:
             if len(results) >= limit:
                 break
             c = item["cg"]
             sym = item["sym"]
-            p_usd = safe_float(c.get("current_price"))
+            gt = item.get("gt") or gate_tickers.get(sym) or {}
             rk = item.get("reku")
             reku_mid = rk["mid"] if rk else None
 
-            bars = fetch_gateio_klines(sym, "1h", limit=100, coin_id=c.get("id", ""))
-            ch1h = round(safe_float(c.get("price_change_percentage_1h_in_currency")), 2)
-            ch24 = round(safe_float(c.get("price_change_percentage_24h")), 2)
-            if bars:
-                last_c = bars[-1]["close"]
-                if p_usd <= 0:
-                    p_usd = last_c
-                if ch1h == 0.0 and len(bars) >= 2 and bars[-2]["close"] > 0:
-                    ch1h = round(((bars[-1]["close"] - bars[-2]["close"]) / bars[-2]["close"]) * 100.0, 2)
-            if rk and rk.get("gate_chg24") is not None and ch24 == 0.0:
-                ch24 = round(safe_float(rk.get("gate_chg24")), 2)
+            bars, live_gate_p = get_unified_bars_and_live(sym, address="", chain="cex", cg_id=c.get("id", ""), limit=100)
+            p_usd = live_gate_p if live_gate_p > 0 else safe_float(c.get("current_price"))
+            if p_usd <= 0:
+                continue
 
-            levels = analyze_structure(bars, p_usd, usdt_idr, reku_mid_idr=reku_mid, is_onchain=False)
-            norm_score = int(max(45, min(94, round(item["raw_score"]))))
+            ch1h = round(safe_float(c.get("price_change_percentage_1h_in_currency")), 2)
+            if bars and len(bars) >= 2 and bars[-2]["close"] > 0:
+                ch1h = round(((bars[-1]["close"] - bars[-2]["close"]) / bars[-2]["close"]) * 100.0, 2)
+            if ch1h < -5.0:
+                continue  # Reject live falling knife on 1H Gate.io candle
+
+            ch24 = round(safe_float(gt.get("chg24"), safe_float(c.get("price_change_percentage_24h"))), 2)
+            if ch24 > max_chg24_allowed:
+                continue
+
+            levels = analyze_structure(
+                bars,
+                p_usd,
+                usdt_idr,
+                reku_mid_idr=reku_mid,
+                is_onchain=False,
+                market_regime=market_regime,
+                ch1h=ch1h,
+            )
+            tech = levels.get("tech_signals") or {}
+            norm_score = int(max(45, min(94, round(item["raw_score"] + safe_int(tech.get("tech_bonus"), 0)))))
             grade = grade_from_score(norm_score)
             ch7d = round(safe_float(c.get("price_change_percentage_7d_in_currency")), 2)
             mc = safe_float(c.get("market_cap"))
             fdv = safe_float(c.get("fully_diluted_valuation"))
-            vol24 = safe_float(c.get("total_volume"))
-            vol1h = round(bars[-1]["volume"] * bars[-1]["close"], 2) if bars and bars[-1].get("volume", 0) > 0 else round(vol24 / 24.0, 2)
+            vol24 = safe_float(gt.get("vol24"), 0.0) or safe_float(c.get("total_volume"))
+
+            # Gate.io row[1] in `bars` is ALREADY quote volume in USDT — do NOT multiply by close!
+            raw_bar_v = 0.0
+            if bars:
+                raw_bar_v = bars[-2]["volume"] if (len(bars) >= 2 and bars[-1].get("volume", 0.0) < bars[-2].get("volume", 0.0) * 0.25) else bars[-1].get("volume", 0.0)
+            vol1h = round(raw_bar_v, 2) if raw_bar_v > 0 else round(vol24 / 24.0, 2)
+
             coin_name = c.get("name", sym)
             coin_type = classify_coin_type(sym, coin_name, track, "cex")
             reku_mode = (rk or {}).get("mode", "Orderbook" if (rk and rk.get("bid", 0) > 0) else "Lightning")
+            price_source = "Gate.io Spot + REKU IDR" if (rk and rk.get("mid", 0) > 0) else "Gate.io Global Spot"
 
             metrics_info = {
-                "vol_mc_ratio": item["vol_mc"],
+                "vol_mc_ratio": round(vol24 / max(mc, 1.0), 3) if mc > 0 else item["vol_mc"],
                 "float_pct": item["float_pct"],
             }
             narasi, catalysts = build_narrative_summary(sym, coin_name, track, metrics_info)
+            if tech.get("tech_tags"):
+                catalysts.append(f"Konfluensi Teknikal: {', '.join(tech['tech_tags'])}")
 
             results.append({
                 "id": c.get("id", sym.lower()),
                 "track": track,
                 "chain": "cex",
                 "coin_type": coin_type,
-                "network_label": f"Spot REKU IDR ({reku_mode})" if (rk and rk.get("mid", 0) > 0) else "Spot CEX Global (Gate.io / CoinGecko)",
+                "network_label": f"Spot REKU IDR ({reku_mode})" if (rk and rk.get("mid", 0) > 0) else "Spot CEX Global (Gate.io)",
+                "price_source": price_source,
                 "address": "",
                 "symbol": sym,
                 "name": coin_name,
@@ -1873,7 +2341,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 "float_pct": item["float_pct"],
                 "volume_24h": vol24,
                 "volume_1h": vol1h,
-                "vol_mc_ratio": item["vol_mc"],
+                "vol_mc_ratio": metrics_info["vol_mc_ratio"],
                 "chg_1h": ch1h,
                 "chg_24h": ch24,
                 "chg_7d": ch7d,
@@ -1885,9 +2353,12 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 "twitter": "",
                 "website": "",
                 "levels": levels,
+                "readiness_code": tech.get("readiness_code", "WATCH_WAIT"),
+                "readiness_label": tech.get("readiness_label", "-"),
+                "tech_tags": tech.get("tech_tags") or [],
                 "pillars": {
                     "float_pass": item["float_pct"] >= 70.0,
-                    "velocity_pass": item["vol_mc"] >= 0.08,
+                    "velocity_pass": metrics_info["vol_mc_ratio"] >= 0.08,
                     "mcap_sweet_spot": 20_000_000 <= mc <= 850_000_000,
                     "reku_available": bool(rk and rk.get("mid", 0) > 0),
                 },
@@ -1897,7 +2368,9 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         return results
 
     reku_candidates = enrich_cex_list(reku_scored, "reku_overnight", max_reku)
-    multi_candidates = enrich_cex_list(multi_scored, "multibagger_blueprint", max_multi)
+    reku_chosen_syms = {r["symbol"] for r in reku_candidates}
+    multi_scored_dedup = [m for m in multi_scored if m["sym"] not in reku_chosen_syms]
+    multi_candidates = enrich_cex_list(multi_scored_dedup, "multibagger_blueprint", max_multi)
 
     # --- TRACK C: MULTI-CHAIN ON-CHAIN (SOLANA, BASE, BSC, ETH, ARBITRUM) ---
     sol_1h = run_gmgn_json(["market", "trending", "--chain", "sol", "--interval", "1h", "--limit", "35"]).get("data", {}).get("rank", [])
@@ -1920,16 +2393,16 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             continue
         seen_ca.add(addr.lower())
 
-        sym = str(tok.get("symbol") or "").upper()
-        if not sym or sym == "FIONA" or sym in ONCHAIN_SKIP_MAJOR_SYMBOLS:
+        sym = str(tok.get("symbol") or "").upper().strip()
+        if not sym or sym == "FIONA" or sym in ONCHAIN_SKIP_MAJOR_SYMBOLS or sym in oc_cooldown:
             continue
 
         chain = str(tok.get("chain") or "sol").lower()
         mc = safe_float(tok.get("market_cap"), 0.0)
         liq = safe_float(tok.get("liquidity"), 0.0)
         vol24 = safe_float(tok.get("volume"), 0.0)
-        top10 = safe_float(tok.get("top_10_holder_rate"), 1.0) * 100.0
-        dev_hold = safe_float(tok.get("dev_team_hold_rate"), 1.0) * 100.0
+        top10 = round(safe_float(tok.get("top_10_holder_rate"), 1.0) * 100.0, 2)
+        dev_hold = round(safe_float(tok.get("dev_team_hold_rate"), 1.0) * 100.0, 2)
         smart = safe_int(tok.get("smart_degen_count"), 0)
         renowned = safe_int(tok.get("renowned_count"), 0)
         holders = safe_int(tok.get("holder_count"), 0)
@@ -1945,6 +2418,20 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
         sells = safe_int(tok.get("sells"), 0)
         buy_ratio = buys / max(1, buys + sells)
         fsrc_pre = str(tok.get("forensic_source") or "")
+        pair_age_h = safe_float(tok.get("pair_age_hours"), 0.0)
+        vol_mc_loc = vol24 / max(mc, 1.0)
+
+        # Liquidity turnover & momentum gates (kills dry pools like DRB 0.69% & falling knives like AGENC -9.4%)
+        if vol24 < 50_000 or vol_mc_loc < 0.05:
+            print(f"[screener] rejected onchain {sym} ({chain}): low_vol_mc={vol_mc_loc:.3f} vol24=${vol24:,.0f}")
+            continue
+        if ch1h < -5.0 or ch24h > max_chg24_allowed:
+            print(f"[screener] rejected onchain {sym} ({chain}): momentum_out_of_regime 1h={ch1h:.1f}% 24h={ch24h:.1f}%")
+            continue
+        if market_regime.get("status") == "RISK_OFF" and chain in {"eth", "bsc"}:
+            if liq < 500_000 or safe_float(tok.get("lp_locked_pct"), 0.0) < 80.0 or (0 < pair_age_h < 168.0):
+                print(f"[screener] rejected onchain {sym} ({chain}): RISK_OFF high-slippage chain block")
+                continue
 
         rc_score_pre = safe_int(tok.get("rugcheck_score"), -1)
         rc_risk_names_pre = tok.get("rugcheck_risk_names") or []
@@ -2028,7 +2515,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             break
         chain = str(tok.get("chain") or "sol").lower()
         addr = str(tok.get("address") or "")
-        sym = str(tok.get("symbol") or "").upper()
+        sym = str(tok.get("symbol") or "").upper().strip()
         name = str(tok.get("name") or sym)
         p_usd = safe_float(tok.get("price"), 0.0)
         mc = safe_float(tok.get("market_cap"), 0.0)
@@ -2088,7 +2575,23 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             print(f"[screener] rejected {sym} ({addr[:8]}) post-rugcheck: {rc_reason}")
             continue
 
-        bars = fetch_gmgn_klines(chain, addr, "1h", limit=100)
+        bars, live_ds_p = get_unified_bars_and_live(sym, address=addr, chain=chain, limit=100)
+        ds_pair = fetch_dexscreener_token(addr)
+        pair_age_h = safe_float(tok.get("pair_age_hours"), 0.0)
+        if pair_age_h <= 0 and ds_pair.get("pairCreatedAt"):
+            pair_age_h = round(max(0.0, (time.time() * 1000.0 - safe_float(ds_pair.get("pairCreatedAt"), 0.0)) / 3600_000.0), 1)
+        if pair_age_h > 0 and pair_age_h < 48.0:
+            print(f"[screener] rejected {sym} ({chain}:{addr[:8]}): fresh_pool_age={pair_age_h:.1f}h < 48h")
+            continue
+
+        # Hard LP Lock gate (prevent LP Lock 0% rugpull exposure; narrow exception only for mature Base/Arbitrum bluechips)
+        mature_l2_ok = (chain in {"base", "arbitrum"} and pair_age_h >= 336.0 and liq >= 250_000 and holders >= 5000)
+        if lp_locked < 50.0 and not mature_l2_ok:
+            print(f"[screener] rejected {sym} ({chain}:{addr[:8]}): unprotected_lp_lock={lp_locked:.1f}% age={pair_age_h:.0f}h")
+            continue
+
+        if live_ds_p > 0:
+            p_usd = live_ds_p
         if p_usd <= 0 and bars:
             p_usd = bars[-1]["close"]
         if bars and bars[-1].get("close", 0.0) > 0 and p_usd > 0:
@@ -2098,14 +2601,10 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
                 print(f"[screener] rejected {sym} ({addr[:8]}): price_vs_ohlcv_divergence={div:.1f}x")
                 continue
 
+        vol1h = safe_float((ds_pair.get("volume") or {}).get("h1"), 0.0) or vol1h
         if vol1h <= 0 and bars:
-            vol1h = round(bars[-1]["volume"] * p_usd, 2) if bars[-1].get("volume", 0) > 0 else 0.0
-        if vol1h <= 0:
-            ds_pair = fetch_dexscreener_token(addr)
-            vol1h = safe_float((ds_pair.get("volume") or {}).get("h1"), 0.0)
-            dex_id = str(ds_pair.get("dexId") or tok.get("dex_id") or "")
-        else:
-            dex_id = str(tok.get("dex_id") or "")
+            vol1h = round(bars[-1]["volume"], 2) if bars[-1].get("volume", 0) > 0 else 0.0
+        dex_id = str(ds_pair.get("dexId") or tok.get("dex_id") or "")
 
         forensic_src = str(tok.get("forensic_source") or ("GMGN + RugCheck Live Audit" if (has_gmgn_cli() and rc_score >= 0) else ("GMGN Live Audit" if has_gmgn_cli() else "RugCheck + DexScreener")))
         coin_type = classify_coin_type(sym, name, "onchain_alpha", chain)
@@ -2117,7 +2616,15 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             reku_mid_idr=None,
             is_onchain=True,
             ath_drawdown_pct=ath_dd,
+            market_regime=market_regime,
+            ch1h=ch1h_tok,
         )
+        tech = levels.get("tech_signals") or {}
+        oc_score = int(max(50, min(94, round(raw_sc + safe_int(tech.get("tech_bonus"), 0)))))
+        min_oc_req = safe_int(strategy.get("min_onchain_score"), 65)
+        if oc_score < min_oc_req:
+            print(f"[screener] rejected {sym} ({chain}): score {oc_score} < regime floor {min_oc_req}")
+            continue
 
         tw_url = str(tok.get("twitter_username") or "")
         if tw_url and not tw_url.startswith("http"):
@@ -2135,7 +2642,8 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "cto_flag": cto,
         }
         narasi, catalysts = build_narrative_summary(sym, name, "onchain_alpha", metrics_info)
-        oc_score = int(max(50, min(94, round(raw_sc))))
+        if tech.get("tech_tags"):
+            catalysts.append(f"Konfluensi Teknikal: {', '.join(tech['tech_tags'])}")
 
         onchain_candidates.append({
             "id": addr,
@@ -2143,6 +2651,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "chain": chain,
             "coin_type": coin_type,
             "network_label": format_network_label(chain, dex_id, addr),
+            "price_source": "DexScreener + GeckoTerminal",
             "address": addr,
             "symbol": sym,
             "name": name,
@@ -2173,6 +2682,7 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "is_honeypot": hp,
             "rugcheck_score": rc_score,
             "lp_locked_pct": lp_locked,
+            "pair_age_hours": pair_age_h,
             "rugcheck_risks_count": rc_risks,
             "rugcheck_risk_names": rc_risk_names,
             "forensic_source": forensic_src,
@@ -2185,8 +2695,13 @@ def run_full_screening(max_reku: int = 8, max_multi: int = 8, max_onchain: int =
             "narasi": narasi,
             "catalysts": catalysts,
             "levels": levels,
+            "readiness_code": tech.get("readiness_code", "WATCH_WAIT"),
+            "readiness_label": tech.get("readiness_label", "-"),
+            "tech_tags": tech.get("tech_tags") or [],
             "bars_count": len(bars),
         })
+
+    onchain_candidates.sort(key=lambda x: x["score"], reverse=True)
 
     # Build live Top 15 REKU Gainers across all 432 Orderbook + Lightning coins
     reku_gainers_pool: List[Dict[str, Any]] = []
@@ -2395,7 +2910,10 @@ def lookup_custom_coin(query: str) -> Dict[str, Any]:
     track = "reku_overnight" if rk else "multibagger_blueprint"
 
     coin_name = c.get("name", sym)
-    vol1h = round(bars[-1]["volume"] * bars[-1]["close"], 2) if bars and bars[-1].get("volume", 0) > 0 else round(vol24 / 24.0, 2)
+    raw_bar_v = 0.0
+    if bars:
+        raw_bar_v = bars[-2]["volume"] if (len(bars) >= 2 and bars[-1].get("volume", 0.0) < bars[-2].get("volume", 0.0) * 0.25) else bars[-1].get("volume", 0.0)
+    vol1h = round(raw_bar_v, 2) if raw_bar_v > 0 else round(vol24 / 24.0, 2)
     levels = analyze_structure(bars, p_usd, usdt_idr, reku_mid_idr=reku_mid, is_onchain=False)
     narasi, catalysts = build_narrative_summary(sym, coin_name, track, {
         "vol_mc_ratio": vol_mc,

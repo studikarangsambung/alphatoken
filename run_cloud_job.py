@@ -34,6 +34,82 @@ DOCS_DATA_DIR = os.path.join(DOCS_DIR, "data")
 SCREEN_PATH = os.path.join(DATA_DIR, "screening_web_latest.json")
 LEGACY_SCREEN_PATH = os.path.join(os.path.dirname(BASE_DIR), "reports", "screening_web_latest.json")
 DISPATCH_LOG_PATH = os.path.join(DATA_DIR, "telegram_dispatch_log.json")
+REGIME_STATE_PATH = os.path.join(DATA_DIR, "regime_state.json")
+
+
+def _detect_and_save_regime_change(market_regime: Dict[str, Any]) -> Dict[str, Any]:
+    curr_status = str(market_regime.get("status") or "UNKNOWN").upper()
+    curr_label = str(market_regime.get("label") or curr_status)
+    prev_status = ""
+    prev_label = ""
+    if os.path.exists(REGIME_STATE_PATH):
+        try:
+            with open(REGIME_STATE_PATH, "r", encoding="utf-8") as f:
+                old = json.load(f) or {}
+            prev_status = str(old.get("status") or "").upper()
+            prev_label = str(old.get("label") or prev_status)
+        except Exception:
+            pass
+    changed = bool(prev_status and curr_status and prev_status != curr_status)
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(REGIME_STATE_PATH, "w", encoding="utf-8") as f:
+            json.dump({
+                "status": curr_status,
+                "label": curr_label,
+                "fear_greed_value": market_regime.get("fear_greed_value"),
+                "updated_at_wib": se.now_wib().strftime("%Y-%m-%d %H:%M:%S WIB"),
+            }, f, indent=2, ensure_ascii=False)
+    except Exception:
+        pass
+    return {"changed": changed, "prev_status": prev_status, "prev_label": prev_label, "curr_status": curr_status, "curr_label": curr_label}
+
+
+def _apply_bear_news_veto(screen_payload: Dict[str, Any]) -> int:
+    """Drop candidates that fail verified Critical Bear News veto (exploit, halt, delist, bars new trades)."""
+    tracks = ("reku_overnight", "multibagger_blueprint", "onchain_alpha")
+    items_to_check = []
+    for tr in tracks:
+        for c in (screen_payload.get(tr) or []):
+            items_to_check.append((tr, c))
+    if not items_to_check:
+        return 0
+
+    def _check_one(pair: tuple[str, dict]) -> tuple[str, str, bool, str]:
+        tr, c = pair
+        sym = str(c.get("symbol") or "").upper()
+        nm = str(c.get("name") or sym)
+        addr = str(c.get("address") or "")
+        is_oc = bool(addr) or tr == "onchain_alpha"
+        soc_entry = None
+        news_items = []
+        try:
+            soc_entry = soc.get_coin_social(sym, nm, c.get("twitter", ""), address=addr, is_onchain=is_oc)
+        except Exception:
+            pass
+        try:
+            news_items = mt.fetch_daily_coin_news(sym, nm, limit=4)
+        except Exception:
+            pass
+        veto, reason = soc.check_critical_bear_news(sym, nm, social_entry=soc_entry, news_items=news_items, address=addr, is_onchain=is_oc)
+        return tr, sym, veto, reason
+
+    vetoed: set[tuple[str, str]] = set()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        for tr, sym, veto, reason in pool.map(_check_one, items_to_check):
+            if veto:
+                print(f"[veto] Dropped {sym} ({tr}) due to bear news: {reason}")
+                vetoed.add((tr, sym))
+
+    if vetoed:
+        for tr in tracks:
+            kept = [c for c in (screen_payload.get(tr) or []) if (tr, str(c.get("symbol") or "").upper()) not in vetoed]
+            screen_payload[tr] = kept
+        if isinstance(screen_payload.get("counts"), dict):
+            screen_payload["counts"]["reku"] = len(screen_payload.get("reku_overnight") or [])
+            screen_payload["counts"]["multibagger"] = len(screen_payload.get("multibagger_blueprint") or [])
+            screen_payload["counts"]["onchain"] = len(screen_payload.get("onchain_alpha") or [])
+    return len(vetoed)
 
 
 def _load_dispatch_log() -> Dict[str, Any]:
@@ -54,8 +130,12 @@ def _save_dispatch_log(log: Dict[str, Any]) -> None:
     if len(sent) > 90:
         keys = sorted(sent.keys())[-90:]
         sent = {k: sent[k] for k in keys}
+    ready_alerts = log.get("ready_alerts") or {}
+    if len(ready_alerts) > 120:
+        rkeys = sorted(ready_alerts.keys())[-120:]
+        ready_alerts = {k: ready_alerts[k] for k in rkeys}
     with open(DISPATCH_LOG_PATH, "w", encoding="utf-8") as f:
-        json.dump({"sent": sent}, f, indent=2, ensure_ascii=False)
+        json.dump({"sent": sent, "ready_alerts": ready_alerts}, f, indent=2, ensure_ascii=False)
 
 
 def _is_stale_schedule_window(nt: str, now_wib: datetime) -> bool:
@@ -271,34 +351,98 @@ def main() -> None:
         action="store_true",
         help="Tandai run berasal dari GitHub schedule cron",
     )
+    parser.add_argument(
+        "--enroll",
+        action="store_true",
+        help="Catat kandidat screening ke ledger & tracker (hanya sesi resmi 18:15 WIB)",
+    )
+    parser.add_argument(
+        "--refresh-screen",
+        action="store_true",
+        help="Refresh hasil screening live walaupun mode=evaluate (tanpa enroll otomatis)",
+    )
+    parser.add_argument(
+        "--alert-ready",
+        action="store_true",
+        help="Kirim sniper alert Telegram spesifik jika ada koin siap naik (BB Squeeze + RVOL + RSI)",
+    )
     args = parser.parse_args()
 
+    se.clear_run_market_cache()
     tb.load_dotenv_if_present()
     os.makedirs(DATA_DIR, exist_ok=True)
     if not os.path.exists(DISPATCH_LOG_PATH):
-        _save_dispatch_log({"sent": {}})
+        _save_dispatch_log({"sent": {}, "ready_alerts": {}})
     if not os.path.exists(SCREEN_PATH) and os.path.exists(LEGACY_SCREEN_PATH):
         shutil.copy2(LEGACY_SCREEN_PATH, SCREEN_PATH)
 
     pt.seed_from_historical_reports()
 
-    if args.mode in {"all", "screen"} or not os.path.exists(SCREEN_PATH):
+    should_screen = args.mode in {"all", "screen"} or args.refresh_screen or not os.path.exists(SCREEN_PATH)
+    should_enroll = args.enroll or (args.mode == "screen" and args.notify_telegram and args.notify_type == "screen")
+
+    if should_screen:
         screen_payload = se.run_full_screening(max_reku=10, max_multi=8, max_onchain=8)
+        _apply_bear_news_veto(screen_payload)
         with open(SCREEN_PATH, "w", encoding="utf-8") as f:
             json.dump(screen_payload, f, indent=2, ensure_ascii=False)
-        pt.record_screening_cohort(screen_payload)
+        if should_enroll:
+            pt.record_screening_cohort(screen_payload)
     else:
         with open(SCREEN_PATH, "r", encoding="utf-8") as f:
             screen_payload = json.load(f)
 
+    regime_change = _detect_and_save_regime_change(screen_payload.get("market_regime") or {})
     ledger_payload = pt.evaluate_all_signals(force=True)
-    mb_tracker = mt.update_all_tracked(screen_payload=screen_payload, force=True, fetch_news=True)
+    mb_tracker = mt.update_all_tracked(screen_payload=screen_payload, force=True, fetch_news=True, enroll=should_enroll)
     if sb.is_configured():
         synced = sb.upsert_signals(ledger_payload.get("signals", []))
         print(f"[cloud] Supabase sync status: {synced}")
 
     _, social_bundle = export_static_docs(screen_payload, ledger_payload, mb_tracker)
     print(f"[cloud] Done! Exported static bundle to {DOCS_DIR}")
+
+    now_wib = se.now_wib()
+    today_str = now_wib.strftime("%Y-%m-%d")
+
+    if args.alert_ready and tb.is_configured():
+        dlog = _load_dispatch_log()
+        ready_map = dlog.setdefault("ready_alerts", {})
+        today_ready_cnt = sum(1 for k in ready_map if str(k).startswith(f"{today_str}:"))
+        if today_ready_cnt < 2:
+            reg_status = str((screen_payload.get("market_regime") or {}).get("status") or "RISK_OFF").upper()
+            min_sc = 74 if reg_status == "RISK_OFF" else 70
+            ready_pool = []
+            seen_r = set()
+            for tr in ("reku_overnight", "multibagger_blueprint", "onchain_alpha"):
+                for c in (screen_payload.get(tr) or []):
+                    sym_u = str(c.get("symbol") or "").upper()
+                    if not sym_u or sym_u in seen_r:
+                        continue
+                    seen_r.add(sym_u)
+                    if c.get("readiness_code") == "READY_PUMP" and int(c.get("score") or 0) >= min_sc:
+                        last_ts = int((ready_map.get(f"{today_str}:{sym_u}") or {}).get("ts") or 0) if isinstance(ready_map.get(f"{today_str}:{sym_u}"), dict) else 0
+                        # Skip if already alerted within last 24h
+                        already_24h = any(
+                            k.endswith(f":{sym_u}") and isinstance(v, dict) and (int(now_wib.timestamp()) - int(v.get("ts") or 0) < 24 * 3600)
+                            for k, v in ready_map.items()
+                        )
+                        if not already_24h and last_ts == 0:
+                            ready_pool.append(c)
+            ready_pool.sort(key=lambda c: int(c.get("score") or 0), reverse=True)
+            ready_picks = ready_pool[: max(0, 2 - today_ready_cnt)]
+            if ready_picks:
+                msgs = tb.build_ready_alert_telegram_report(ready_picks, screen_payload, social_bundle)
+                res = tb.send_html_messages(msgs)
+                print(f"[telegram] Specific READY_PUMP Sniper Alert ({[c['symbol'] for c in ready_picks]}): {res}")
+                if res.get("ok"):
+                    alert_syms = {str(c["symbol"]).upper() for c in ready_picks}
+                    for s_u in alert_syms:
+                        ready_map[f"{today_str}:{s_u}"] = {"ts": int(now_wib.timestamp()), "wib": now_wib.strftime("%Y-%m-%d %H:%M:%S WIB")}
+                    _save_dispatch_log(dlog)
+                    pt.record_screening_cohort(screen_payload, only_symbols=alert_syms)
+                    ledger_payload = pt.evaluate_all_signals(force=True)
+                    export_static_docs(screen_payload, ledger_payload, mb_tracker)
 
     if args.notify_telegram:
         if not tb.is_configured():
@@ -313,8 +457,6 @@ def main() -> None:
             else:
                 nt = "screen" if se.now_wib().hour >= 12 else "evaluate"
 
-        now_wib = se.now_wib()
-        today_str = now_wib.strftime("%Y-%m-%d")
         slot_key = f"{today_str}:{nt}"
         dlog = _load_dispatch_log()
 
@@ -333,9 +475,14 @@ def main() -> None:
                 return
 
         if nt in {"screen", "both"}:
-            msgs = tb.build_1500_telegram_report(screen_payload, social_bundle, mb_tracker=mb_tracker)
+            msgs = tb.build_1500_telegram_report(
+                screen_payload,
+                social_bundle,
+                mb_tracker=mb_tracker,
+                regime_change=regime_change,
+            )
             res = tb.send_html_messages(msgs)
-            print(f"[telegram] 15:00 Screening broadcast: {res}")
+            print(f"[telegram] 18:15 Screening broadcast: {res}")
             if res.get("ok"):
                 dlog.setdefault("sent", {})[f"{today_str}:screen"] = now_wib.strftime("%Y-%m-%d %H:%M:%S WIB")
                 _save_dispatch_log(dlog)

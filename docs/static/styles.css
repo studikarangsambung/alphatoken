@@ -191,6 +191,23 @@ a:hover { text-decoration: underline; }
 .k-val { font-size: 13.5px; font-weight: 700; margin-top: 2px; line-height: 1.25; color: var(--text-strong); }
 .k-sub { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.3; }
 
+/* LIVE ADAPTIVE STRATEGY STRIP */
+.strategy-strip {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+}
+.strat-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.strat-lbl {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.4px; color: var(--muted);
+}
+.strat-text { font-size: 11.5px; color: var(--text-strong); line-height: 1.35; }
+
 /* INTERACTIVE 5-STEP WORKFLOW BAR */
 .flow-wrap {
   background: var(--surface);

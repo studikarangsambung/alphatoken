@@ -7,6 +7,7 @@ AlphaToken Telegram Notification & Dossier Formatter (Pure Python Stdlib)
 import html
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -67,7 +68,10 @@ def is_configured() -> bool:
 
 
 def _esc(val: Any) -> str:
-    return html.escape(str(val or ""), quote=False)
+    txt = str(val or "")
+    # Neutralize @handle mentions so Telegram does not auto-link X handles to t.me/
+    txt = re.sub(r"(?<!\w)@([A-Za-z0-9_]{2,})", "@\u200b\\1", txt)
+    return html.escape(txt, quote=False)
 
 
 def fmt_usd(val: Any) -> str:
@@ -364,27 +368,40 @@ def format_coin_dossier_html(
         cto = se.safe_int(coin.get("cto_flag"), 0)
         rc_sc = se.safe_int(coin.get("rugcheck_score"), -1)
         lp_lock = se.safe_float(coin.get("lp_locked_pct"), 0.0)
+        age_h = se.safe_float(coin.get("pair_age_hours"), 0.0)
         fsrc = _esc(coin.get("forensic_source") or "GMGN / RugCheck Live Audit")
-        rc_str = f" | Security Score: {rc_sc} (LP Lock {lp_lock:.1f}%)" if rc_sc >= 0 else ""
+        age_txt = f" | Umur Pool: {age_h:.0f}j" if age_h > 0 else ""
+        rc_lbl = "Bersih" if rc_sc == 0 else ("Waspada" if rc_sc > 0 else "N/A")
+        rc_str = f" | Risk Score: {rc_sc} ({rc_lbl}) | LP Lock: {lp_lock:.1f}%{age_txt}" if rc_sc >= 0 else f" | LP Lock: {lp_lock:.1f}%{age_txt}"
         smart_line = (
             f"• <b>Smart Money:</b> {smart} Smart Wallets + {renowned} Renowned Wallets."
             if smart > 0
             else f"• <b>Audit Komunitas ({fsrc}):</b> {holders:,} Holders | Sumber real non-dummy."
         )
+        tech_sig = lv.get("tech_signals") or {}
+        tech_tags = coin.get("tech_tags") or tech_sig.get("tech_tags") or []
+        tech_str = _esc(", ".join(tech_tags)) if tech_tags else "-"
+        readiness_lbl = _esc(coin.get("readiness_label") or tech_sig.get("readiness_label") or "-")
         lines.extend([
             f"<b>B. Analisis Forensik On-Chain ({fsrc})</b>",
             smart_line,
             f"• <b>Integritas Developer:</b> {dev_hold:.2f}% Dev Hold (status: {cc_txt}) | Honeypot: {se.safe_int(coin.get('is_honeypot'), 0)}.",
             f"• <b>Konsentrasi Top 10 Holder:</b> {top10:.1f}% ({holders:,} holders) | Rat Trader: {rat:.2f}% | CTO: {cto}{rc_str}.",
+            f"• <b>Teknikal 1H &amp; BB Squeeze:</b> {readiness_lbl} | {tech_str}.",
         ])
     else:
         flt = se.safe_float(coin.get("float_pct"), 100.0)
         vmc = se.safe_float(coin.get("vol_mc_ratio"), 0.0)
-        reku_txt = "Terdaftar di REKU IDR (Orderbook Langsung)" if coin.get("in_reku") else "Gate.io / Global Spot"
+        reku_txt = "Terdaftar di REKU IDR (Orderbook Langsung)" if coin.get("in_reku") else "Gate.io Global Spot"
+        tech_sig = lv.get("tech_signals") or {}
+        tech_tags = coin.get("tech_tags") or tech_sig.get("tech_tags") or []
+        tech_str = _esc(", ".join(tech_tags)) if tech_tags else "-"
+        readiness_lbl = _esc(coin.get("readiness_label") or tech_sig.get("readiness_label") or "-")
         lines.extend([
             "<b>B. Audit Tokenomics &amp; Likuiditas CEX</b>",
             f"• <b>Pasokan Beredar (Float):</b> {flt:.1f}% | <b>Rasio Vol/MC:</b> {vmc:.2f}x | <b>Akses:</b> {reku_txt}.",
-            f"• <b>Pola Teknikal 1H:</b> {_esc(lv.get('pattern', '-'))} | Rasio Volume vs Rata-Rata: {se.safe_float(lv.get('vol_ratio'), 1):.2f}x.",
+            f"• <b>Pola Teknikal 1H:</b> {_esc(lv.get('pattern', '-'))} | RVOL: {se.safe_float(lv.get('vol_ratio'), 1):.2f}x.",
+            f"• <b>Kesiapan &amp; Indikator:</b> {readiness_lbl} ({tech_str}).",
         ])
 
     # C. Setup Eksekusi Trading (IDR khusus REKU, selain itu USD asli)
@@ -455,6 +472,7 @@ def build_1500_telegram_report(
     social_bundle: Optional[Dict[str, Any]] = None,
     site_url: str = DEFAULT_SITE_URL,
     mb_tracker: Optional[Dict[str, Any]] = None,
+    regime_change: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """Build Executive Summary + Multi-Chain & REKU Screening Telegram broadcast."""
     usdt_idr = se.safe_float(screen_payload.get("usdt_idr"), 18450.0)
@@ -468,17 +486,22 @@ def build_1500_telegram_report(
     fng_v = reg.get("fear_greed_value", "-")
     fng_l = _esc(reg.get("fear_greed_label") or "-")
     sizing = _esc(reg.get("sizing_guidance") or "50%–75% · Wajib Limit Buy")
+    strat_sum = _esc((reg.get("strategy") or {}).get("playbook_summary") or sizing)
 
     onchain_list = screen_payload.get("onchain_alpha") or []
     reku_list = screen_payload.get("reku_overnight") or []
     multi_list = screen_payload.get("multibagger_blueprint") or []
 
-    # Compact Executive Summary (Top 3 Conviction Picks across Multi-Chain + REKU)
-    top_picks = sorted(
-        list(reku_list[:4]) + list(onchain_list[:4]),
-        key=lambda c: int(c.get("score") or 0),
-        reverse=True,
-    )[:3]
+    # Compact Executive Summary (Top 3 Conviction Picks across deduplicated tracks)
+    seen_top = set()
+    pool_top = []
+    for c in (list(reku_list[:4]) + list(multi_list[:4]) + list(onchain_list[:4])):
+        sym_u = str(c.get("symbol") or "").upper()
+        if sym_u and sym_u not in seen_top:
+            seen_top.add(sym_u)
+            pool_top.append(c)
+    top_picks = sorted(pool_top, key=lambda c: int(c.get("score") or 0), reverse=True)[:3]
+
     exec_lines = []
     for idx, c in enumerate(top_picks, start=1):
         lv = c.get("levels") or {}
@@ -488,20 +511,27 @@ def build_1500_telegram_report(
         tp1_s = fmt_native(c, lv.get("tp1"), idr_lv.get("tp1"), usdt_idr)
         sl_s = fmt_native(c, lv.get("sl"), idr_lv.get("sl"), usdt_idr)
         ch_tag = "REKU" if c.get("track") != "onchain_alpha" else str(c.get("chain") or "SOL").upper()
+        rdy = " ⚡SIAP" if c.get("readiness_code") == "READY_PUMP" else ""
         exec_lines.append(
-            f"{idx}. <b>{_esc(c.get('symbol'))}</b> [{ch_tag} · Grade {_esc(c.get('grade') or se.grade_from_score(int(c.get('score') or 0)))} {int(c.get('score') or 0)}] "
+            f"{idx}. <b>{_esc(c.get('symbol'))}</b> [{ch_tag} · Grade {_esc(c.get('grade') or se.grade_from_score(int(c.get('score') or 0)))} {int(c.get('score') or 0)}{rdy}] "
             f"→ Entry {el_s}–{eh_s} | SL {sl_s} | TP1 {tp1_s}"
         )
-    exec_block = "\n".join(exec_lines) if exec_lines else "• Belum ada sinyal memenuhi ambang skor."
+    exec_block = "\n".join(exec_lines) if exec_lines else "• MODE NO-TRADE / CASH: Belum ada sinyal memenuhi ambang kualitas."
 
     sheet_url = get_sheet_url()
     sheet_line = [f"📊 Google Sheets Auto-Rekap: {sheet_url}"] if sheet_url else []
+    shift_line = []
+    if regime_change and regime_change.get("changed"):
+        shift_line.append(
+            f"🚨 <b>PERUBAHAN REZIM PASAR:</b> {_esc(regime_change.get('prev_label'))} → <b>{reg_lbl}</b> (Strategi otomatis disesuaikan!)"
+        )
 
     header = "\n".join([
         "🚀 <b>ALPHATOKEN — RINGKASAN EKSEKUTIF &amp; SCREENING KOIN</b>",
+        *shift_line,
         f"🕒 Update: {gen_wib} | Kurs USDT/IDR: {fmt_idr(usdt_idr)}",
         f"🧭 <b>Rezim Makro:</b> <b>{reg_lbl}</b> (F&amp;G: <b>{fng_v}</b> — {fng_l})",
-        f"⚖️ <b>Anjuran Sizing:</b> {sizing}",
+        f"⚖️ <b>Strategi Aktif:</b> {strat_sum}",
         f"📊 Pulse: BTC {fmt_usd(btc.get('price_usd'))} ({se.safe_float(btc.get('chg_24h')):+.1f}%) | "
         f"ETH {fmt_usd(eth.get('price_usd'))} ({se.safe_float(eth.get('chg_24h')):+.1f}%) | "
         f"SOL {fmt_usd(sol.get('price_usd'))} ({se.safe_float(sol.get('chg_24h')):+.1f}%)",
@@ -520,6 +550,12 @@ def build_1500_telegram_report(
         for idx, coin in enumerate(onchain_list[:3], start=1):
             soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
             blocks.append(format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
+    else:
+        blocks.append(
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            "🛡️ <b>KATEGORI 1: ON-CHAIN — MODE NO-TRADE / CASH</b>\n"
+            "• <i>Belum ada token on-chain yang lolos filter LP Lock &gt;=50%, Vol/MC &gt;=5%, umur pool &gt;=48 jam &amp; ambang rezim saat ini. Kas dijaga aman.</i>"
+        )
 
     if reku_list:
         blocks.append("━━━━━━━━━━━━━━━━━━━━\n🇮🇩 <b>KATEGORI 2: REKU PRIBADI (RUPIAH SPOT)</b>")
@@ -569,21 +605,42 @@ def build_0900_telegram_report(
 
     blocks: List[str] = [header]
 
-    # Prioritize latest cohort / on-chain + REKU rows (up to 10 rows for clean mobile reading)
+    # Strictly evaluate mature signals (age >= 6h, prioritizing yesterday's cohort) — never 0-minute fresh signals
+    now_ep = int(time.time())
+    def _sig_age_h(sig: Dict[str, Any]) -> float:
+        if sig.get("age_hours") is not None:
+            return se.safe_float(sig.get("age_hours"), 0.0)
+        ep = int(sig.get("signal_epoch") or now_ep)
+        return max(0.0, (now_ep - ep) / 3600.0)
+
+    mature_sigs = [s for s in signals if _sig_age_h(s) >= 6.0]
+    if not mature_sigs:
+        mature_sigs = [s for s in signals if _sig_age_h(s) >= 2.0]
+    if not mature_sigs:
+        mature_sigs = list(signals)
+
     sorted_sigs = sorted(
-        signals,
-        key=lambda s: (str(s.get("cohort_date", "")), 1 if s.get("track") == "onchain_alpha" else 0, se.safe_float(s.get("peak_pnl_pct"), 0.0)),
+        mature_sigs,
+        key=lambda s: (
+            int(s.get("signal_epoch") or 0),
+            1 if s.get("track") == "onchain_alpha" else 0,
+            se.safe_float(s.get("peak_pnl_pct"), 0.0),
+        ),
         reverse=True,
     )
 
-    row_lines: List[str] = ["━━━━━━━━━━━━━━━━━━━━\n<b>RINGKASAN HASIL &amp; KEPUTUSAN HOLD PAGI:</b>"]
+    row_lines: List[str] = ["━━━━━━━━━━━━━━━━━━━━\n<b>RINGKASAN HASIL &amp; KEPUTUSAN HOLD PAGI (SINYAL &gt;= 6 JAM):</b>"]
+    audited_syms = set()
     for idx, s in enumerate(sorted_sigs[:10], start=1):
-        sym = _esc(s.get("symbol", ""))
-        ctype = _esc(s.get("coin_type") or se.classify_coin_type(sym, str(s.get("name") or ""), str(s.get("track") or ""), str(s.get("chain") or "")))
+        sym_raw = str(s.get("symbol") or "").upper()
+        audited_syms.add(sym_raw)
+        sym = _esc(sym_raw)
+        ctype = _esc(s.get("coin_type") or se.classify_coin_type(sym_raw, str(s.get("name") or ""), str(s.get("track") or ""), str(s.get("chain") or "")))
         ch_u = str(s.get("chain") or "sol").upper()
         track_lbl = f"On-Chain {ch_u}" if s.get("track") == "onchain_alpha" else ("REKU IDR" if s.get("track") == "reku_overnight" else "Multibagger")
         pnl = se.safe_float(s.get("pnl_0900_pct"), 0.0)
         peak = se.safe_float(s.get("peak_pnl_pct"), 0.0)
+        age_h = _sig_age_h(s)
         ref_s = fmt_native(s, s.get("signal_price_usd"), s.get("signal_price_idr"))
         eval_s = fmt_native(s, s.get("eval_price_usd") or s.get("signal_price_usd"), s.get("eval_price_idr"))
         hit = _esc(s.get("hit_status", "-"))
@@ -592,25 +649,39 @@ def build_0900_telegram_report(
         cohort = _esc(s.get("cohort_date", ""))
 
         row_lines.append(
-            f"\n{idx}. <b>{sym}</b> [{ctype}] • {track_lbl} ({cohort})\n"
+            f"\n{idx}. <b>{sym}</b> [{ctype}] • {track_lbl} ({cohort} · umur {age_h:.1f}j)\n"
             f"• Harga Sinyal: {ref_s} → Audit: {eval_s} (<b>{pnl:+.2f}%</b> | Peak: <b>{peak:+.2f}%</b>)\n"
             f"• Status: {hit} | Keputusan: <b>{verdict}</b> — <i>{reason}</i>"
         )
 
     blocks.extend(row_lines)
 
+    # Anti-contradiction filter: exclude any symbol already in audited list, active ledger, or open MB tracker
+    active_hold_syms = set(audited_syms)
+    for s in signals:
+        if s.get("eval_status") != "EVALUATED_0900" or "HOLD" in str(s.get("verdict") or "").upper() or "SL" in str(s.get("hit_status") or "").upper():
+            active_hold_syms.add(str(s.get("symbol") or "").upper())
+    for t in ((mb_tracker or {}).get("tracked") or []):
+        if not t.get("closed"):
+            active_hold_syms.add(str(t.get("symbol") or "").upper())
+
     if screen_payload:
         usdt_idr = se.safe_float(screen_payload.get("usdt_idr"), 18450.0)
         reg = screen_payload.get("market_regime") or {}
-        morning_pool = sorted(
-            list((screen_payload.get("reku_overnight") or [])[:4]) + list((screen_payload.get("onchain_alpha") or [])[:4]),
-            key=lambda c: int(c.get("score") or 0),
-            reverse=True,
-        )[:3]
+        seen_wl = set()
+        raw_pool = list(screen_payload.get("reku_overnight") or []) + list(screen_payload.get("multibagger_blueprint") or []) + list(screen_payload.get("onchain_alpha") or [])
+        wl_candidates = []
+        for c in raw_pool:
+            sym_u = str(c.get("symbol") or "").upper()
+            if not sym_u or sym_u in active_hold_syms or sym_u in seen_wl:
+                continue
+            seen_wl.add(sym_u)
+            wl_candidates.append(c)
+        morning_pool = sorted(wl_candidates, key=lambda c: int(c.get("score") or 0), reverse=True)[:3]
         if morning_pool:
             m_lines = [
                 "━━━━━━━━━━━━━━━━━━━━",
-                f"🌅 <b>TOP 3 WATCHLIST PRA-ASIA (07:45–08:45 WIB)</b> | Rezim: <b>{_esc(reg.get('label') or '-')}</b>",
+                f"🌅 <b>TOP 3 WATCHLIST PRA-ASIA (Kandidat Baru Non-Hold)</b> | Rezim: <b>{_esc(reg.get('label') or '-')}</b>",
             ]
             for idx, c in enumerate(morning_pool, start=1):
                 lv = c.get("levels") or {}
@@ -629,6 +700,35 @@ def build_0900_telegram_report(
     mb_block = format_multibagger_tracker_summary(mb_tracker)
     if mb_block:
         blocks.append(mb_block)
+    return _chunk_html_messages(blocks)
+
+
+def build_ready_alert_telegram_report(
+    ready_coins: List[Dict[str, Any]],
+    screen_payload: Dict[str, Any],
+    social_bundle: Optional[Dict[str, Any]] = None,
+    site_url: str = DEFAULT_SITE_URL,
+) -> List[str]:
+    """Build targeted sniper alert when specific coin(s) trigger BB Squeeze + RVOL + Narrative readiness."""
+    usdt_idr = se.safe_float(screen_payload.get("usdt_idr"), 18450.0)
+    gen_wib = _esc(screen_payload.get("generated_at_wib") or se.now_wib().strftime("%Y-%m-%d %H:%M WIB"))
+    reg = screen_payload.get("market_regime") or {}
+    reg_lbl = _esc(reg.get("label") or "-")
+    fng_v = reg.get("fear_greed_value", "-")
+    strat_sum = _esc((reg.get("strategy") or {}).get("playbook_summary") or reg.get("sizing_guidance") or "-")
+
+    header = "\n".join([
+        "⚡ <b>ALPHATOKEN — SINYAL SPESIFIK SIAP NAIK (SNIPER ALERT)</b>",
+        f"🕒 Trigger: {gen_wib} | Rezim: <b>{reg_lbl}</b> (F&amp;G: <b>{fng_v}</b>)",
+        f"⚖️ <b>Strategi Eksekusi:</b> {strat_sum}",
+        f"🌐 Chart &amp; Konfirmasi: {site_url}",
+    ])
+    soc_map = social_bundle or {}
+    blocks: List[str] = [header]
+    for idx, coin in enumerate(ready_coins[:2], start=1):
+        soc_item = soc_map.get(str(coin.get("symbol") or "")) or soc_map.get(str(coin.get("id") or ""))
+        blocks.append("━━━━━━━━━━━━━━━━━━━━\n" + format_coin_dossier_html(coin, idx, soc_item, usdt_idr))
+    blocks.append("⚠️ <i>Sinyal hanya dikirim saat Bollinger Squeeze / RVOL surge + filter keamanan &amp; berita negatif bersih. Wajib pasang Limit Buy &amp; SL.</i>")
     return _chunk_html_messages(blocks)
 
 

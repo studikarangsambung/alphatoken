@@ -123,8 +123,9 @@ def _build_trade_status_fields(
     is_tp3 = bool(hits_d.get("tp3")) or "TP3" in hs or ts == "HIT_TP3" or (tp3 > 0 and peak_p >= tp3)
     is_tp2 = bool(hits_d.get("tp2")) or "TP2" in hs or ts == "HIT_TP2" or (tp2 > 0 and peak_p >= tp2)
     is_tp1 = bool(hits_d.get("tp1")) or "TP1" in hs or ts == "HIT_TP1" or (tp1 > 0 and peak_p >= tp1)
-    is_sl = (not is_tp1 and not is_tp2 and not is_tp3) and (
-        bool(hits_d.get("sl")) or "STOP LOSS" in hs or ts == "HIT_SL" or (sl > 0 and trough_p <= sl and trough_p > 0)
+    is_bep = "BEP PROTECTED" in hs
+    is_sl = (not is_tp1 and not is_tp2 and not is_tp3 and not is_bep) and (
+        bool(hits_d.get("sl")) or "HIT SL" in hs or "STOP LOSS" in hs or ts == "HIT_SL" or (sl > 0 and trough_p <= sl and trough_p > 0)
     )
 
     if is_tp3:
@@ -145,6 +146,11 @@ def _build_trade_status_fields(
         kena_sl = "TIDAK"
         when = f" pada {hits_d.get('tp1')}" if hits_d.get("tp1") else ""
         alasan = f"Sudah TP1 (40% posisi diamankan di +{tp1_pct:.1f}%){when}; sisa 60% HOLD ke TP2 (+{tp2_pct:.1f}%) dengan SL aman di BEP. Live {live_pnl:+.2f}%."
+    elif is_bep:
+        ket_hold = "SELESAI - BEP PROTECTED (0%)"
+        sudah_tp = "0% (Impas BEP)"
+        kena_sl = "BEP (0%)"
+        alasan = f"Sempat naik Peak {peak_pnl:+.2f}% hingga pemicu BEP lalu berbalik ke harga impas (SL=BEP melindungi modal). Live {live_pnl:+.2f}%."
     elif is_sl:
         ket_hold = "CUT LOSS / SELESAI (KENA SL)"
         sudah_tp = "0% (Belum TP)"
@@ -156,7 +162,10 @@ def _build_trade_status_fields(
             alasan = f"Harga menyentuh batas SL ({sl_pct:.1f}%){when} dengan Trough {trough_pnl:+.2f}% sehingga aturan disiplin memicu cut-loss otomatis (Live {live_pnl:+.2f}%)."
     else:
         kena_sl = "TIDAK"
-        if live_pnl > 0:
+        if "BARU" in hs or "FLAT" in hs or abs(live_pnl) <= 0.5:
+            ket_hold = "MENUNGGU / FLAT (Area Entry)"
+            sudah_tp = "0% (Menunggu)"
+        elif live_pnl > 0.5:
             ket_hold = f"HOLD LANJUT (Floating +{live_pnl:.1f}%)"
             sudah_tp = f"0% (Floating +{live_pnl:.1f}%)"
         else:
@@ -212,6 +221,8 @@ def export_sheets_csvs(
         ["Update Terakhir (WIB)", gen_wib, "Sinkronisasi Otomatis Cloud 24/7"],
         ["Rezim Makro Saat Ini", reg.get("label") or "-", f"Status: {reg.get('status') or '-'}"],
         ["Fear & Greed Index", f"{reg.get('fear_greed_value', '-')} ({reg.get('fear_greed_label', '-')})", reg.get("sizing_guidance") or "-"],
+        ["Strategi Rezim Aktif", (reg.get("strategy") or {}).get("playbook_summary") or reg.get("sizing_guidance") or "-", (reg.get("strategy") or {}).get("onchain_policy") or "Dinamis mengikuti F&G + BTC"],
+        ["Sumber Data Harga", "Gate.io Spot (Global CEX) + REKU (Whitelist/IDR) + DexScreener/GeckoTerminal", "Single Source of Truth"],
         ["Kurs USDT / IDR", tb.fmt_idr(usdt_idr), "Live REKU FX (IDR hanya untuk koin REKU)"],
         ["BTC Live", tb.fmt_usd(btc.get("price_usd")), f"24H: {se.safe_float(btc.get('chg_24h')):+.2f}%"],
         ["ETH Live", tb.fmt_usd(eth.get("price_usd")), f"24H: {se.safe_float(eth.get('chg_24h')):+.2f}%"],
@@ -234,7 +245,7 @@ def export_sheets_csvs(
         "Chg_24H_Pct", "Market_Cap_USD", "Liq_atau_Vol24_USD", "Entry_Low",
         "Entry_High", "Stop_Loss", "Risk_Pct", "TP1", "TP2", "TP3", "RR_TP1",
         "Pola_1H", "Waktu_Entry_WIB", "Audit_Forensik", "Narasi_X", "Narasi_Reddit",
-        "Contract_Address",
+        "Contract_Address", "Kesiapan_Teknikal", "LP_Lock_Pct",
     ]
     scr_rows: List[List[Any]] = []
     for tr_key, tr_lbl in (
@@ -292,16 +303,19 @@ def export_sheets_csvs(
                 (soc.get("analysis_x") or c.get("narasi") or "-")[:220],
                 (soc.get("analysis_reddit") or "-")[:220],
                 c.get("address") or "-",
+                f"{c.get('readiness_label') or (lv.get('tech_signals') or {}).get('readiness_label') or '-'} ({', '.join(c.get('tech_tags') or [])})"[:160],
+                f"{se.safe_float(c.get('lp_locked_pct'), 0.0):.1f}%" if tr_key == "onchain_alpha" else "-",
             ])
     p_scr = os.path.join(out_dir, "screening_latest.csv")
     _write_csv(p_scr, scr_headers, scr_rows)
 
-    # 3. evaluasi_ledger.csv (Rekap Lengkap 24J sesuai permintaan user)
+    # 3. evaluasi_ledger.csv (Rekap Lengkap 24J sesuai permintaan user + Signal_ID & Umur_Jam)
     led_headers = [
         "Tanggal_Masuk", "Jam_Sinyal_WIB", "Jam_Entry_Sesuai_Plan", "Simbol", "Kategori",
         "Chain_Bursa", "Mata_Uang", "Harga_Entry_Plan", "Harga_Live_Terbaru",
         "TP_Plan_Pct", "SL_Plan_Pct", "Live_PnL_Pct", "Peak_PnL_Pct",
         "Keterangan_Hold", "Sudah_TakeProfit_Pct", "Kena_SL", "Alasan_Detail",
+        "Signal_ID", "Umur_Jam", "Status_Audit", "Sumber_Data",
     ]
     sigs = sorted(
         ledger_payload.get("signals") or [],
@@ -329,6 +343,9 @@ def export_sheets_csvs(
         sl = se.safe_float(s.get("sl"), 0.0)
 
         tp_plan_str, sl_plan_str, tp1_pct, tp2_pct, tp3_pct, sl_pct = _compute_plan_pcts(sig_p, tp1, tp2, tp3, sl)
+        if 0 < entry_p <= sig_p * 1.05 and sl > 0:
+            sl_pct = max(-25.0, ((sl - entry_p) / max(entry_p, 1e-12)) * 100.0)
+            sl_plan_str = f"{sl_pct:+.1f}%"
         live_pnl = se.safe_float(s.get("live_pnl_pct"), ((live_p - sig_p) / max(sig_p, 1e-12)) * 100.0)
         peak_pnl = se.safe_float(s.get("peak_pnl_pct"), ((peak_p - sig_p) / max(sig_p, 1e-12)) * 100.0)
         trough_pnl = se.safe_float(s.get("trough_pnl_pct"), ((trough_p - sig_p) / max(sig_p, 1e-12)) * 100.0)
@@ -367,6 +384,10 @@ def export_sheets_csvs(
             sudah_tp,
             kena_sl,
             alasan,
+            s.get("uid") or "-",
+            f"{se.safe_float(s.get('age_hours'), 0.0):.1f}",
+            s.get("hit_status") or s.get("eval_status") or "-",
+            s.get("price_source") or ("DexScreener + GeckoTerminal" if s.get("track") == "onchain_alpha" else "Gate.io Spot"),
         ])
     p_led = os.path.join(out_dir, "evaluasi_ledger.csv")
     _write_csv(p_led, led_headers, led_rows)

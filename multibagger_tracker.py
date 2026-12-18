@@ -63,29 +63,44 @@ def _score_headline_sentiment(title: str) -> str:
 
 
 def fetch_daily_coin_news(symbol: str, name: str, limit: int = 4) -> List[Dict[str, Any]]:
-    """Fetch recent crypto news headlines from Google News RSS (returns [] if none)."""
+    """Fetch recent crypto news headlines from Google News RSS (strict coin+crypto relevance, zero SEO spam)."""
     sym = str(symbol or "").upper().strip()
     nm = str(name or sym).strip()
     if not sym:
         return []
-    query = f'"{sym}" OR "{nm}" crypto' if nm.lower() != sym.lower() else f'"{sym}" crypto token'
-    raw_items = soc.fetch_google_news_rss(query, limit=12)
+    is_ambig = len(sym) <= 3 or sym.lower() in soc.GENERIC_ENGLISH_NAMES
+    use_nm = len(nm) >= 4 and nm.lower() != sym.lower() and nm.lower() not in soc.GENERIC_ENGLISH_NAMES
+    if is_ambig and use_nm:
+        query = f'("${sym}" OR "{nm}") (crypto OR token OR blockchain)'
+    elif is_ambig:
+        query = f'"${sym}" (crypto OR token OR blockchain)'
+    else:
+        query = f'("{sym}" OR "{nm}") (crypto OR token)' if use_nm else f'"{sym}" crypto token'
+    raw_items = soc.fetch_google_news_rss(query, limit=14)
     filtered: List[Dict[str, Any]] = []
     seen_titles = set()
-    sym_pat = re.compile(rf"\b{re.escape(sym.lower())}\b")
+    sym_pat = re.compile(rf"(?<![a-z0-9]){re.escape(sym.lower())}(?![a-z0-9])")
+    cash_pat = re.compile(rf"(?<![a-z0-9])[\$#]{re.escape(sym.lower())}(?![a-z0-9])")
     nm_l = nm.lower()
 
     for it in raw_items:
         title = str(it.get("title") or "").strip()
-        if not title:
+        if not title or soc.is_seo_spam_title(title):
             continue
         low = title.lower()
+        if any(bad in low for bad in soc.NOISE_BLACKLIST):
+            continue
         key = low[:72]
         if key in seen_titles:
             continue
-        has_coin = bool(sym_pat.search(low)) or (len(nm_l) >= 4 and nm_l in low)
-        has_crypto = any(w in low for w in soc.CRYPTO_RELEVANCE_WORDS)
-        if not (has_coin or has_crypto):
+        has_cash = bool(cash_pat.search(low))
+        has_nm = bool(use_nm and re.search(rf"(?<![a-z0-9]){re.escape(nm_l)}(?![a-z0-9])", low))
+        has_sym = bool(sym_pat.search(low))
+        has_coin = (has_cash or has_nm) if is_ambig else (has_cash or has_nm or has_sym)
+        has_crypto = any(
+            re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", low) for w in soc.CRYPTO_RELEVANCE_WORDS
+        )
+        if not (has_coin and has_crypto):
             continue
         seen_titles.add(key)
         filtered.append({
@@ -95,6 +110,7 @@ def fetch_daily_coin_news(symbol: str, name: str, limit: int = 4) -> List[Dict[s
             "published_wib": str(it.get("published") or ""),
             "timestamp": it.get("timestamp") or 0,
             "sentiment": _score_headline_sentiment(title),
+            "critical_bear": any(cw in low for cw in soc.CRITICAL_BEAR_NEWS_WORDS),
         })
         if len(filtered) >= limit:
             break
@@ -368,17 +384,15 @@ def _refresh_single_item(
             if k in fresh and fresh[k] not in (None, ""):
                 item[k] = fresh[k]
 
-    if addr:
-        bars = se.fetch_gmgn_klines(chain, addr, resolution="1h", limit=120)
-    else:
-        bars = se.fetch_gateio_klines(sym, timeframe="1h", limit=120, coin_id=item.get("cg_id") or sym.lower())
+    bars, unified_live_p = se.get_unified_bars_and_live(
+        sym,
+        address=addr,
+        chain=chain,
+        cg_id=item.get("cg_id") or sym.lower(),
+        limit=120,
+    )
 
-    live_p = se.safe_float((fresh or {}).get("price_usd"), 0.0)
-    if live_p <= 0 and bars:
-        live_p = se.safe_float(bars[-1].get("close"), 0.0)
-    if live_p <= 0 and addr:
-        pair = se.fetch_dexscreener_token(addr)
-        live_p = se.safe_float(pair.get("priceUsd"), 0.0)
+    live_p = unified_live_p if unified_live_p > 0 else se.safe_float((fresh or {}).get("price_usd"), 0.0)
     if live_p <= 0:
         live_p = se.safe_float(item.get("current_price_usd") or item.get("entry_price_usd"), 0.0)
 
@@ -390,7 +404,9 @@ def _refresh_single_item(
             live_p = entry_p
 
     enr_ms = int(item.get("enrolled_epoch") or now_epoch) * 1000
-    since_bars = [b for b in bars if b.get("time", 0) >= enr_ms - 3600_000] if bars else []
+    # Strict post-enrollment candles only (no -1h look-back bias!)
+    since_bars = [b for b in bars if b.get("time", 0) >= enr_ms] if bars else []
+    since_bars.sort(key=lambda b: b.get("time", 0))
 
     prev_peak = se.safe_float(item.get("peak_high_usd"), entry_p)
     prev_trough = se.safe_float(item.get("trough_low_usd"), entry_p)
@@ -415,14 +431,21 @@ def _refresh_single_item(
     tp3 = se.safe_float(item.get("tp3"), entry_p * 1.55)
     sl = se.safe_float(item.get("sl"), entry_p * 0.90)
 
-    if peak_high >= tp1 and not hits.get("tp1"):
-        hits["tp1"] = now_str
-    if peak_high >= tp2 and not hits.get("tp2"):
-        hits["tp2"] = now_str
-    if peak_high >= tp3 and not hits.get("tp3"):
-        hits["tp3"] = now_str
-    if trough_low <= sl and not hits.get("sl") and not hits.get("tp1"):
-        hits["sl"] = now_str
+    # Chronological TP/SL walk over post-enrollment bars + live price
+    sim_bars = list(since_bars) + [{"high": live_p, "low": live_p}]
+    for b_tick in sim_bars:
+        hi = se.safe_float(b_tick.get("high"), live_p)
+        lo = se.safe_float(b_tick.get("low"), live_p)
+        if not hits.get("tp1") and not hits.get("sl") and 0 < lo <= sl:
+            hits["sl"] = now_str
+            break
+        if not hits.get("sl"):
+            if not hits.get("tp1") and hi >= tp1:
+                hits["tp1"] = now_str
+            if not hits.get("tp2") and hi >= tp2:
+                hits["tp2"] = now_str
+            if not hits.get("tp3") and hi >= tp3:
+                hits["tp3"] = now_str
 
     if hits.get("tp3"):
         item["target_status"] = "HIT_TP3"
@@ -442,9 +465,11 @@ def _refresh_single_item(
 
     if fetch_news and (item.get("last_news_date") != today_wib or not item.get("daily_news") or force):
         news = fetch_daily_coin_news(sym, item.get("name", sym), limit=4)
-        if news:
-            item["daily_news"] = news
+        item["daily_news"] = news
         item["last_news_date"] = today_wib
+    item["has_critical_bear_news"] = any(
+        isinstance(n, dict) and n.get("critical_bear") for n in (item.get("daily_news") or [])
+    )
 
     item["current_price_usd"] = live_p
     item["current_price_idr"] = live_p * usdt_idr
@@ -478,6 +503,7 @@ def update_all_tracked(
     screen_payload: Optional[Dict[str, Any]] = None,
     force: bool = False,
     fetch_news: bool = True,
+    enroll: bool = True,
 ) -> Dict[str, Any]:
     """Refresh prices, TP/SL lifecycle, wallet accumulation, and daily news for all tracked coins."""
     if screen_payload is None and os.path.exists(SCREEN_PATH):
@@ -487,7 +513,7 @@ def update_all_tracked(
         except Exception:
             screen_payload = None
 
-    if screen_payload:
+    if screen_payload and enroll:
         enroll_from_screening(screen_payload)
 
     data = load_tracker()

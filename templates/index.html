@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css?v=14">
+  <link rel="stylesheet" href="/static/styles.css?v=15">
   <script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -85,6 +85,16 @@
       <div class="k-val num" id="sessionClock">--:--:-- WIB</div>
       <div class="k-sub" id="lastUpdated">Memuat sinkronisasi...</div>
     </div>
+  </section>
+
+  <!-- LIVE ADAPTIVE STRATEGY & REGIME SHIFT BANNER -->
+  <section id="liveStrategyBar" class="strategy-strip">
+    <div class="strat-left">
+      <span class="strat-lbl">Strategi Rezim Aktif</span>
+      <span id="liveRegimeBadge" class="cg-badge badge-amber">--</span>
+      <span id="liveRegimeShiftBadge" class="cg-badge badge-cyan hidden">REZIM BERUBAH LIVE</span>
+    </div>
+    <div id="liveStrategyText" class="strat-text num">Menyelaraskan strategi dengan kondisi Fear &amp; Greed + BTC live...</div>
   </section>
 
   <!-- INTERACTIVE 5-STEP DAILY WORKFLOW BAR -->
@@ -190,6 +200,7 @@
                 <span id="selBadge" class="cg-badge badge-gold">--</span>
                 <span id="selTypeBadge" class="cg-badge badge-purple">--</span>
                 <span id="selPatternBadge" class="cg-badge badge-cyan">--</span>
+                <span id="selReadinessBadge" class="cg-badge badge-green hidden">--</span>
                 <span id="selClassicalBadge" class="cg-badge badge-gold hidden">--</span>
                 <span id="selHarmonicBadge" class="cg-badge badge-green hidden">--</span>
                 <span id="selElliottBadge" class="cg-badge badge-cyan hidden">--</span>
@@ -914,7 +925,7 @@
 <!-- NON-BLOCKING TOAST STACK -->
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-<script src="/static/chart_analytics.js?v=14"></script>
-<script src="/static/app.js?v=14"></script>
+<script src="/static/chart_analytics.js?v=15"></script>
+<script src="/static/app.js?v=15"></script>
 </body>
 </html>
