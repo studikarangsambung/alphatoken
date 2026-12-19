@@ -1,16 +1,16 @@
 Metrik,Nilai,Keterangan
-Update Terakhir (WIB),2026-12-19 03:48:28 WIB,Sinkronisasi Otomatis Cloud 24/7
+Update Terakhir (WIB),2026-12-19 07:26:01 WIB,Sinkronisasi Otomatis Cloud 24/7
 Rezim Makro Saat Ini,RISK-OFF / DEFENSIF,Status: RISK_OFF
-Fear & Greed Index,10 (Extreme Fear),25%–35% (Defensif · Wajib Limit Buy Zona Diskon)
+Fear & Greed Index,12 (Extreme Fear),25%–35% (Defensif · Wajib Limit Buy Zona Diskon)
 Strategi Rezim Aktif,Defensif (25–35%) · Limit Buy diskon 2–5% di bawah live · Tolak koin +20% 24J · TP1 cepat +8–10% & geser SL=BEP di +6%,Ketat (Wajib LP Lock >=50% · NO-TRADE/CASH jika 0 lolos)
 Sumber Data Harga,Gate.io Spot (Global CEX) + REKU (Whitelist/IDR) + DexScreener/GeckoTerminal,Single Source of Truth
-Kurs USDT / IDR,Rp 18.484,Live REKU FX (IDR hanya untuk koin REKU)
-BTC Live,"$45,498.70",24H: -1.44%
-ETH Live,"$1,493.92",24H: +0.28%
-SOL Live,$57.23,24H: -1.27%
-Win Rate Sinyal 24J,38.4%,Total Sinyal: 164
-Rata-Rata PnL Disiplin (TP/SL),-2.25%,Raw PnL: -5.52%
+Kurs USDT / IDR,Rp 18.474,Live REKU FX (IDR hanya untuk koin REKU)
+BTC Live,"$45,736.20",24H: +1.20%
+ETH Live,"$1,519.36",24H: +4.82%
+SOL Live,$58.07,24H: +2.88%
+Win Rate Sinyal 24J,40.9%,Total Sinyal: 164
+Rata-Rata PnL Disiplin (TP/SL),-2.21%,Raw PnL: -5.51%
 Multibagger Aktif / Hit TP1+,43 Aktif / 28 Hit TP1+,Hit SL: 42 | Total: 92
-Rata-Rata Peak Tracker Bersih,+28.07%,Rata2 Live: -8.60%
+Rata-Rata Peak Tracker Bersih,+28.21%,Rata2 Live: -8.50%
 Jadwal Auto-Update WIB,"07:33, 18:13, 23:43 WIB + Minggu 20:03 WIB",GitHub Actions Off-Peak Cron
 Dashboard Web AlphaToken,https://studikarangsambung.github.io/alphatoken/,https://docs.google.com/spreadsheets/d/1_IYbxQb1FK2j0q7erFy8FzAZrgIKH6S82KEmLnk3tLQ/edit
