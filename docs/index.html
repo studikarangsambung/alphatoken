@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlphaToken · Terminal Riset Kripto, REKU &amp; Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2313151a'/%3E%3Crect x='4' y='4' width='56' height='56' rx='8' fill='%23d4a038'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='36' font-weight='700' font-family='Arial,sans-serif' fill='%230c0d10'%3E%CE%B1%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./static/styles.css?v=15">
+  <script src="./static/vendor/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+<div class="cg-shell">
+
+  <!-- TOP NAVBAR -->
+  <header class="cg-navbar">
+    <div class="cg-nav-left">
+      <div class="cg-logo">
+        <span class="cg-logo-icon">α</span>
+        <div>
+          <span class="cg-logo-text">AlphaToken</span>
+        </div>
+      </div>
+      <nav class="cg-nav-links" role="tablist">
+        <button type="button" class="nav-pill active" data-view="terminal" role="tab">Terminal</button>
+        <button type="button" class="nav-pill" data-view="macro" role="tab">BTC &amp; XAUUSD</button>
+        <button type="button" class="nav-pill" data-view="reku" role="tab">REKU Pribadi <span class="nav-cnt" id="cntRekuTab">0</span></button>
+        <button type="button" class="nav-pill" data-view="multibagger" role="tab">Tracker <span class="nav-cnt" id="cntMbTab">0</span></button>
+        <button type="button" class="nav-pill" data-view="dossier" role="tab">Dossier A/B/C</button>
+        <button type="button" class="nav-pill" data-view="evalbuzz" role="tab">Evaluasi &amp; Buzz</button>
+      </nav>
+    </div>
+
+    <div class="cg-nav-right">
+      <button id="openSearchModalBtn" class="cg-btn cg-btn-ghost" type="button" title="Cari Koin / Audit CA (Ctrl+K)">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Cari / Audit</span>
+        <kbd class="kbd-hint">Ctrl+K</kbd>
+      </button>
+      <button id="quickPinsBtn" class="cg-btn cg-btn-ghost" type="button" title="Lihat Watchlist Terpin">
+        <svg class="ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span id="pinCountBadge">0</span>
+      </button>
+      <button id="refreshBtn" class="cg-btn cg-btn-gold" type="button" title="Refresh Data Pasar">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        <span class="btn-lbl">Refresh</span>
+      </button>
+      <button id="themeToggleBtn" class="cg-btn cg-btn-ghost" type="button" title="Ganti Mode Gelap / Terang">
+        <span class="btn-lbl">Terang</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- UNIFIED MARKET PULSE & REGIME TICKER BAR -->
+  <section class="cg-kpi-strip">
+    <div class="cg-kpi-tile">
+      <div class="k-lbl">Rezim Makro &amp; F&amp;G</div>
+      <div class="k-val num" id="pulseRegime">Memuat...</div>
+      <div class="k-sub" id="pulseRegimeSub">Menunggu data rezim...</div>
+    </div>
+    <div class="cg-kpi-tile">
+      <div class="k-lbl">BTC / IDR (REKU)</div>
+      <div class="k-val num" id="pulseBTC">Memuat...</div>
+      <div class="k-sub num" id="pulseBTCSub">--</div>
+    </div>
+    <div class="cg-kpi-tile">
+      <div class="k-lbl">ETH / IDR (REKU)</div>
+      <div class="k-val num" id="pulseETH">Memuat...</div>
+      <div class="k-sub num" id="pulseETHSub">--</div>
+    </div>
+    <div class="cg-kpi-tile">
+      <div class="k-lbl">SOL / IDR (REKU)</div>
+      <div class="k-val num" id="pulseSOL">Memuat...</div>
+      <div class="k-sub num" id="pulseSOLSub">--</div>
+    </div>
+    <div class="cg-kpi-tile">
+      <div class="k-lbl">Win Rate 09:00 WIB</div>
+      <div class="k-val num up" id="kpiWinRate">--%</div>
+      <div class="k-sub" id="kpiAvgPnl">Disiplin SL/TP: --</div>
+    </div>
+    <div class="cg-kpi-tile cg-kpi-clock">
+      <div class="k-lbl">Waktu Pasar (WIB)</div>
+      <div class="k-val num" id="sessionClock">--:--:-- WIB</div>
+      <div class="k-sub" id="lastUpdated">Memuat sinkronisasi...</div>
+    </div>
+  </section>
+
+  <!-- LIVE ADAPTIVE STRATEGY & REGIME SHIFT BANNER -->
+  <section id="liveStrategyBar" class="strategy-strip">
+    <div class="strat-left">
+      <span class="strat-lbl">Strategi Rezim Aktif</span>
+      <span id="liveRegimeBadge" class="cg-badge badge-amber">--</span>
+      <span id="liveRegimeShiftBadge" class="cg-badge badge-cyan hidden">REZIM BERUBAH LIVE</span>
+    </div>
+    <div id="liveStrategyText" class="strat-text num">Menyelaraskan strategi dengan kondisi Fear &amp; Greed + BTC live...</div>
+  </section>
+
+  <!-- INTERACTIVE 5-STEP DAILY WORKFLOW BAR -->
+  <section id="alphaFlowBar" class="flow-wrap">
+    <div class="flow-head">
+      <div class="flow-head-left">
+        <span class="flow-title">Alur Kerja Trading</span>
+        <span class="flow-hint">Klik langkah mana saja untuk langsung berpindah ruang kerja</span>
+      </div>
+      <div class="flow-head-actions">
+        <button type="button" id="toggleFlowBarBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Sembunyikan</button>
+      </div>
+    </div>
+    <div class="flow-track">
+      <button type="button" class="flow-step is-current" data-flow-view="terminal">
+        <div class="flow-step-top"><span class="flow-num">01</span><span class="flow-time">Screening</span></div>
+        <div class="flow-name">Filter Rezim &amp; Chart</div>
+        <div class="flow-meta num" id="flowMeta1">Gate anti-spoof + audit kontrak</div>
+      </button>
+      <button type="button" class="flow-step" data-flow-view="reku">
+        <div class="flow-step-top"><span class="flow-num">02</span><span class="flow-time">Jalur Aset</span></div>
+        <div class="flow-name">REKU / Multibagger / On-Chain</div>
+        <div class="flow-meta num" id="flowMeta2">-- REKU · -- On-Chain · -- MB</div>
+      </button>
+      <button type="button" class="flow-step" data-flow-view="dossier">
+        <div class="flow-step-top"><span class="flow-num">03</span><span class="flow-time">Verifikasi</span></div>
+        <div class="flow-name">Cek Dossier A/B/C &amp; Entry</div>
+        <div class="flow-meta" id="flowMeta3">Narasi X/Reddit + Limit Buy &amp; SL</div>
+      </button>
+      <button type="button" class="flow-step" data-flow-view="multibagger">
+        <div class="flow-step-top"><span class="flow-num">04</span><span class="flow-time">Pantau</span></div>
+        <div class="flow-name">Tracker &amp; Target TP/SL</div>
+        <div class="flow-meta num" id="flowMeta4">-- aktif · -- hit TP1+</div>
+      </button>
+      <button type="button" class="flow-step" data-flow-view="evalbuzz">
+        <div class="flow-step-top"><span class="flow-num">05</span><span class="flow-time">Evaluasi</span></div>
+        <div class="flow-name">Evaluasi 09:00 &amp; Buzz</div>
+        <div class="flow-meta num" id="flowMeta5">WR --% · Rekap Hasil</div>
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 1: TERMINAL & CHART (ON-CHAIN + MULTIBAGGER + PIN)
+       ========================================================= -->
+  <section id="view-terminal" class="workspace-pane active">
+    <div class="cg-card">
+      <div class="cg-card-head">
+        <div class="track-tabs" role="tablist">
+          <button type="button" class="track-tab active" data-track="onchain_alpha">On-Chain Multi-Chain</button>
+          <button type="button" class="track-tab" data-track="multibagger_blueprint">Multibagger 10x–30x</button>
+          <button type="button" class="track-tab" data-track="pins">Watchlist Terpin</button>
+        </div>
+        <div class="track-meta">
+          <select id="coinTypeFilter" class="cg-select" title="Filter Jenis Koin">
+            <option value="all">Semua Jenis Koin</option>
+            <option value="Layer 1">Layer 1</option>
+            <option value="Layer 2">Layer 2</option>
+            <option value="DeFi">DeFi &amp; Perp DEX</option>
+            <option value="AI & DePIN">AI &amp; DePIN</option>
+            <option value="RWA / DeFi">RWA</option>
+            <option value="GameFi">GameFi / Metaverse</option>
+            <option value="Oracle">Oracle / Infra</option>
+            <option value="Memecoin">Memecoin &amp; On-Chain</option>
+          </select>
+          <span class="cg-pill num" id="usdtRatePill">Kurs USDT: Rp --</span>
+          <span class="track-note" id="trackDesc">Token On-Chain Multi-Chain lolos Sanity Cap &amp; audit kontrak.</span>
+        </div>
+      </div>
+
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th>Pin</th>
+              <th>#</th>
+              <th>Koin</th>
+              <th>Jenis Koin</th>
+              <th>Harga (Native)</th>
+              <th>1H / 24H %</th>
+              <th>MC / Likuiditas</th>
+              <th id="colTrackMetric">Smart / Dev Hold</th>
+              <th>Zona Entry &amp; TP2</th>
+              <th>Skor &amp; Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="screenerTableBody">
+            <tr><td colspan="10" class="loading-cell">Memindai pasar On-Chain, Multibagger &amp; REKU...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TERMINAL SPLIT: TRADINGVIEW CHART + RSI/STOCH PANE + EXECUTION -->
+    <div class="cg-terminal-grid">
+      <div class="cg-card chart-card" id="chartCardEl">
+        <div class="chart-top-bar">
+          <div class="sel-head">
+            <img id="selLogo" class="coin-avatar hidden" alt="" />
+            <div>
+              <div class="sel-title-line">
+                <h2 id="selSymbol">Pilih Koin</h2>
+                <span id="selBadge" class="cg-badge badge-gold">--</span>
+                <span id="selTypeBadge" class="cg-badge badge-purple">--</span>
+                <span id="selPatternBadge" class="cg-badge badge-cyan">--</span>
+                <span id="selReadinessBadge" class="cg-badge badge-green hidden">--</span>
+                <span id="selClassicalBadge" class="cg-badge badge-gold hidden">--</span>
+                <span id="selHarmonicBadge" class="cg-badge badge-green hidden">--</span>
+                <span id="selElliottBadge" class="cg-badge badge-cyan hidden">--</span>
+                <span id="selConfluenceBadge" class="cg-badge badge-gold hidden">--</span>
+              </div>
+              <div class="sel-price-line num">
+                <span class="price-idr" id="selPriceIdr">Rp --</span>
+                <span class="price-usd" id="selPriceUsd">($--)</span>
+                <span class="chg-tag" id="selChg1h">1H: --</span>
+                <span class="chg-tag" id="selChg24h">24H: --</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-controls">
+            <div class="mode-switch">
+              <button type="button" class="mode-btn active" data-mode="lw">Chart + Sinyal</button>
+              <button type="button" class="mode-btn" data-mode="embed">Embed</button>
+            </div>
+            <div class="tf-group">
+              <button type="button" class="tf-btn active" data-tf="1h">1H</button>
+              <button type="button" class="tf-btn" data-tf="4h">4H</button>
+              <button type="button" class="tf-btn" data-tf="1d">1D</button>
+              <button type="button" class="tf-btn" data-tf="1w">1W</button>
+              <button type="button" class="tf-btn" data-tf="1M">1M</button>
+            </div>
+            <div class="chart-tools">
+              <button type="button" id="btnOpenBacktest" class="cg-btn cg-btn-xs cg-btn-cyan" title="Buka Backtest Studio">Backtest</button>
+              <button type="button" id="btnReplayToggle" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bar Replay">Replay</button>
+              <button type="button" id="btnChartScreenshot" class="cg-btn cg-btn-xs cg-btn-ghost" title="Salin Screenshot Chart">PNG</button>
+              <button type="button" id="btnChartFullscreen" class="cg-btn cg-btn-xs cg-btn-ghost" title="Layar Penuh (Esc keluar)">Fullscreen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ind-bar" id="indBar">
+          <span class="ind-lbl">Tampilan:</span>
+          <button type="button" class="ind-btn active" data-ind="volume">Volume</button>
+          <button type="button" class="ind-btn active" data-ind="patterns">Pola Grafik</button>
+          <button type="button" class="ind-btn active" data-ind="levels">Entry/SL/TP</button>
+          <span class="ind-sep"></span>
+          <span class="ind-lbl">Opsional:</span>
+          <button type="button" class="ind-btn" data-ind="ema20">EMA 20</button>
+          <button type="button" class="ind-btn" data-ind="ema50">EMA 50</button>
+          <button type="button" class="ind-btn" data-ind="vwap">VWAP</button>
+          <button type="button" class="ind-btn" data-ind="supertrend">SuperTrend</button>
+          <button type="button" class="ind-btn" data-ind="harmonic">Harmonic PRZ</button>
+          <button type="button" class="ind-btn" data-ind="elliott">Elliott Wave</button>
+          <button type="button" class="ind-btn" data-ind="rsi">RSI + Stoch</button>
+          <button type="button" class="ind-btn" data-ind="markers">SMC</button>
+          <button type="button" id="btnClearInds" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bersihkan indikator opsional">Bersih</button>
+          <div class="hud-quick num">
+            <span class="q-entry">Entry: <strong id="hudEntry">--</strong></span>
+            <span class="q-sl">SL: <strong id="hudSl">--</strong></span>
+            <span class="q-tp">TP2: <strong id="hudTp2">--</strong></span>
+          </div>
+        </div>
+
+        <!-- BAR REPLAY BAR -->
+        <div class="replay-bar hidden" id="replayBar">
+          <span class="rp-tag">BAR REPLAY</span>
+          <button type="button" id="rpResetBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Awal</button>
+          <button type="button" id="rpPlayBtn" class="cg-btn cg-btn-xs cg-btn-gold">Play</button>
+          <button type="button" id="rpStepBtn" class="cg-btn cg-btn-xs cg-btn-ghost">+1 Bar</button>
+          <select id="rpSpeedSelect" class="cg-select cg-select-xs">
+            <option value="800">1x</option>
+            <option value="400" selected>2x</option>
+            <option value="180">5x</option>
+          </select>
+          <span class="rp-info num" id="rpBarInfo">Bar 0 / 0</span>
+          <button type="button" id="rpExitBtn" class="cg-btn cg-btn-xs cg-btn-red">Keluar</button>
+        </div>
+
+        <div class="chart-stage">
+          <div class="lw-canvas-wrap">
+            <div id="chartOhlcvHud" class="chart-ohlcv-hud num">O -- · H -- · L -- · C -- | Vol --</div>
+            <div id="tvLightweightBox" class="tv-lw-box"></div>
+            <svg id="chartOverlaySvg" class="chart-overlay-svg"></svg>
+          </div>
+          <div id="tvRsiWrap" class="tv-rsi-wrap hidden">
+            <div class="rsi-hud num" id="rsiHud">RSI(14): -- | SMA(14): -- | StochRSI K/D: -- / --</div>
+            <div id="tvRsiBox" class="tv-rsi-box"></div>
+          </div>
+          <div id="tvEmbedBox" class="tv-embed-box hidden"></div>
+          <div id="chartLoadingOverlay" class="chart-loading hidden">Memuat candlestick...</div>
+        </div>
+
+        <div class="chart-bottom-bar">
+          <div id="waveHarmonicStrip" class="wh-strip hidden"></div>
+          <div class="ext-links">
+            <a id="tvExternalLink" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener" class="ext-chip">TradingView ↗</a>
+            <a id="dexExternalLink" href="#" target="_blank" rel="noopener" class="ext-chip hidden">DexScreener ↗</a>
+            <a id="gmgnExternalLink" href="#" target="_blank" rel="noopener" class="ext-chip hidden">GMGN.ai ↗</a>
+          </div>
+          <div class="beginner-box" id="beginnerGuide">
+            <strong>Keterangan Chart:</strong> Volume di bawah candle, deteksi pola otomatis (Triangle, Wedge, Double Top/Bottom, H&amp;S), serta garis biru Entry, merah SL, dan hijau TP1–TP3. Indikator tambahan di bar atas bersifat opsional.
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: SETUP & FORENSIC AUDIT -->
+      <div class="right-stack">
+        <div class="cg-card">
+          <div class="cg-card-head">
+            <h3>Setup Trading &amp; Kalkulator</h3>
+            <div class="head-btn-row">
+              <button id="copyCoinWaBtn" class="cg-btn cg-btn-xs cg-btn-ghost" type="button">Salin WA</button>
+            </div>
+          </div>
+          <div class="timing-box" id="timingBanner"><strong>Kapan Entry:</strong> --</div>
+
+          <div class="setup-rows num">
+            <div class="sr-row sr-entry">
+              <div><div class="sr-k">Zona Entry Ideal</div><div class="sr-sub">Antri limit buy area demand</div></div>
+              <div class="sr-v"><div id="tblEntryIdr">Rp --</div><div class="sr-usd" id="tblEntryUsd">$--</div></div>
+            </div>
+            <div class="sr-row sr-sl">
+              <div><div class="sr-k">Stop Loss (Wajib)</div><div class="sr-sub" id="tblRiskSub">Risiko: --%</div></div>
+              <div class="sr-v"><div id="tblSlIdr">Rp --</div><div class="sr-usd" id="tblSlUsd">$--</div></div>
+            </div>
+            <div class="sr-row sr-tp">
+              <div><div class="sr-k">TP1 (40% + SL ke BEP)</div><div class="sr-sub" id="tblRr1">R:R 1 : --</div></div>
+              <div class="sr-v"><div id="tblTp1Idr">Rp --</div><div class="sr-usd" id="tblTp1Usd">$--</div></div>
+            </div>
+            <div class="sr-row sr-tp">
+              <div><div class="sr-k">TP2 (40% — Fib 1.618)</div><div class="sr-sub" id="tblRr2">R:R 1 : --</div></div>
+              <div class="sr-v"><div id="tblTp2Idr">Rp --</div><div class="sr-usd" id="tblTp2Usd">$--</div></div>
+            </div>
+            <div class="sr-row sr-tp3">
+              <div><div class="sr-k">TP3 (20% Moonbag)</div><div class="sr-sub" id="tblRr3">R:R 1 : --</div></div>
+              <div class="sr-v"><div id="tblTp3Idr">Rp --</div><div class="sr-usd" id="tblTp3Usd">$--</div></div>
+            </div>
+          </div>
+
+          <div class="calc-panel">
+            <div class="calc-hdr">Kalkulator Posisi (Maks Risiko 1.5%/Trade)</div>
+            <div class="calc-grid">
+              <label>Modal Portofolio (Rp)<input type="number" id="calcCapital" value="10000000" step="500000"></label>
+              <label>Risiko/Trade (%)<input type="number" id="calcRiskPct" value="1.5" step="0.5"></label>
+            </div>
+            <div class="calc-res num" id="calcOutput">Posisi Beli: --</div>
+          </div>
+        </div>
+
+        <div class="cg-card">
+          <div class="cg-card-head">
+            <h3 id="forensicTitle">Audit Forensik &amp; Pilar</h3>
+            <span id="forensicScoreBadge" class="cg-badge badge-green">LOLOS</span>
+          </div>
+          <div id="caCopyBox" class="ca-strip hidden">
+            <span>CA:</span><code id="caValue">--</code>
+            <button type="button" id="copyCaBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Salin</button>
+          </div>
+          <div class="mini-metrics num" id="metricsGrid"></div>
+          <div class="gates-stack" id="gatesList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 1B: MENU KHUSUS ANALISIS BTC & XAUUSD
+       ========================================================= -->
+  <section id="view-macro" class="workspace-pane hidden">
+    <div class="macro-asset-grid">
+      <button type="button" id="macroCardBTC" class="macro-asset-card active" data-macro-sym="BTC">
+        <div class="ma-top">
+          <div>
+            <div class="ma-sym">BTC / USD <span class="cg-badge badge-gold">Crypto Benchmark</span></div>
+            <div class="ma-sub">Bitcoin · Yahoo BTC-USD / Gate.io + Spot REKU</div>
+          </div>
+          <div class="ma-price num">
+            <div id="mcBtcUsd" class="ma-usd">$--</div>
+            <div id="mcBtcIdr" class="ma-idr">Rp --</div>
+          </div>
+        </div>
+        <div class="ma-foot num">
+          <span id="mcBtcChg" class="chg-tag">24H: --</span>
+          <span id="mcBtcPat" class="ma-pat">Harmonic / Elliott: Memuat...</span>
+        </div>
+      </button>
+
+      <button type="button" id="macroCardXAU" class="macro-asset-card" data-macro-sym="XAUUSD">
+        <div class="ma-top">
+          <div>
+            <div class="ma-sym">XAUUSD <span class="cg-badge badge-amber">Gold Spot / COMEX</span></div>
+            <div class="ma-sub">Emas Dunia · COMEX GC=F / XAUT Fallback (Rp/gram)</div>
+          </div>
+          <div class="ma-price num">
+            <div id="mcXauUsd" class="ma-usd">$--</div>
+            <div id="mcXauIdr" class="ma-idr">Rp -- /gr</div>
+          </div>
+        </div>
+        <div class="ma-foot num">
+          <span id="mcXauChg" class="chg-tag">24H: --</span>
+          <span id="mcXauPat" class="ma-pat">Harmonic / Elliott: Memuat...</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="cg-terminal-grid">
+      <div class="cg-card chart-card" id="macroChartCardEl">
+        <div class="chart-top-bar">
+          <div class="sel-head">
+            <div>
+              <div class="sel-title-line">
+                <h2 id="macroSymbol">BTC — Bitcoin (BTC/USD)</h2>
+                <span id="macroSourceBadge" class="cg-badge badge-gold">MACRO</span>
+                <span id="macroPatternBadge" class="cg-badge badge-cyan">--</span>
+                <span id="macroClassicalBadge" class="cg-badge badge-gold hidden">--</span>
+                <span id="macroHarmonicBadge" class="cg-badge badge-green hidden">--</span>
+                <span id="macroElliottBadge" class="cg-badge badge-cyan hidden">--</span>
+                <span id="macroConfluenceBadge" class="cg-badge badge-gold hidden">--</span>
+              </div>
+              <div class="sel-price-line num">
+                <span class="price-idr" id="macroPriceUsd">$--</span>
+                <span class="price-usd" id="macroPriceIdr">(Rp --)</span>
+                <span class="chg-tag" id="macroChg1h">1H: --</span>
+                <span class="chg-tag" id="macroChg24h">24H: --</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-controls">
+            <div class="mode-switch">
+              <button type="button" class="macro-mode-btn active" data-mode="lw">Chart + Sinyal</button>
+              <button type="button" class="macro-mode-btn" data-mode="embed">TradingView</button>
+            </div>
+            <div class="tf-group">
+              <button type="button" class="macro-tf-btn" data-tf="1h">1H</button>
+              <button type="button" class="macro-tf-btn" data-tf="4h">4H</button>
+              <button type="button" class="macro-tf-btn active" data-tf="1d">1D</button>
+              <button type="button" class="macro-tf-btn" data-tf="1w">1W</button>
+              <button type="button" class="macro-tf-btn" data-tf="1M">1M</button>
+            </div>
+            <div class="chart-tools">
+              <button type="button" id="btnMacroBacktest" class="cg-btn cg-btn-xs cg-btn-cyan" title="Backtest Strategi BTC/XAUUSD">Backtest</button>
+              <button type="button" id="btnMacroReplay" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bar Replay">Replay</button>
+              <button type="button" id="btnMacroScreenshot" class="cg-btn cg-btn-xs cg-btn-ghost" title="Salin Screenshot Chart">PNG</button>
+              <button type="button" id="btnMacroFullscreen" class="cg-btn cg-btn-xs cg-btn-ghost" title="Layar Penuh (Esc keluar)">Fullscreen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ind-bar" id="macroIndBar">
+          <span class="ind-lbl">Tampilan:</span>
+          <button type="button" class="macro-ind-btn active" data-ind="volume">Volume</button>
+          <button type="button" class="macro-ind-btn active" data-ind="patterns">Pola Grafik</button>
+          <button type="button" class="macro-ind-btn active" data-ind="levels">Entry/SL/TP</button>
+          <span class="ind-sep"></span>
+          <span class="ind-lbl">Opsional:</span>
+          <button type="button" class="macro-ind-btn" data-ind="ema20">EMA 20</button>
+          <button type="button" class="macro-ind-btn" data-ind="ema50">EMA 50</button>
+          <button type="button" class="macro-ind-btn" data-ind="vwap">VWAP</button>
+          <button type="button" class="macro-ind-btn" data-ind="supertrend">SuperTrend</button>
+          <button type="button" class="macro-ind-btn" data-ind="harmonic">Harmonic PRZ</button>
+          <button type="button" class="macro-ind-btn" data-ind="elliott">Elliott Wave</button>
+          <button type="button" class="macro-ind-btn" data-ind="rsi">RSI + Stoch</button>
+          <button type="button" class="macro-ind-btn" data-ind="markers">SMC</button>
+          <button type="button" id="btnMacroClearInds" class="cg-btn cg-btn-xs cg-btn-ghost" title="Bersihkan indikator opsional">Bersih</button>
+          <div class="hud-quick num">
+            <span class="q-entry">Entry: <strong id="macroHudEntry">--</strong></span>
+            <span class="q-sl">SL: <strong id="macroHudSl">--</strong></span>
+            <span class="q-tp">TP2: <strong id="macroHudTp2">--</strong></span>
+          </div>
+        </div>
+
+        <div class="replay-bar hidden" id="macroReplayBar">
+          <span class="rp-tag">BAR REPLAY</span>
+          <button type="button" id="macroRpResetBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Awal</button>
+          <button type="button" id="macroRpPlayBtn" class="cg-btn cg-btn-xs cg-btn-gold">Play</button>
+          <button type="button" id="macroRpStepBtn" class="cg-btn cg-btn-xs cg-btn-ghost">+1 Bar</button>
+          <select id="macroRpSpeedSelect" class="cg-select cg-select-xs">
+            <option value="800">1x</option>
+            <option value="400" selected>2x</option>
+            <option value="180">5x</option>
+          </select>
+          <span class="rp-info num" id="macroRpBarInfo">Bar 0 / 0</span>
+          <button type="button" id="macroRpExitBtn" class="cg-btn cg-btn-xs cg-btn-red">Keluar</button>
+        </div>
+
+        <div class="chart-stage">
+          <div class="lw-canvas-wrap" id="macroLwWrap">
+            <div id="macroOhlcvHud" class="chart-ohlcv-hud num">O -- · H -- · L -- · C -- | Vol --</div>
+            <div id="macroLwBox" class="tv-lw-box"></div>
+            <svg id="macroOverlaySvg" class="chart-overlay-svg"></svg>
+          </div>
+          <div id="macroRsiWrap" class="tv-rsi-wrap hidden">
+            <div class="rsi-hud num" id="macroRsiHud">RSI(14): -- | SMA(14): -- | StochRSI K/D: -- / --</div>
+            <div id="macroRsiBox" class="tv-rsi-box"></div>
+          </div>
+          <div id="macroEmbedBox" class="tv-embed-box hidden"></div>
+          <div id="macroChartLoading" class="chart-loading hidden">Memuat candlestick BTC / XAUUSD...</div>
+        </div>
+
+        <div class="chart-bottom-bar">
+          <div id="macroWaveHarmonicStrip" class="wh-strip hidden"></div>
+          <div class="ext-links">
+            <a id="macroTvExternalLink" href="https://www.tradingview.com/chart/" target="_blank" rel="noopener" class="ext-chip">TradingView Live ↗</a>
+          </div>
+          <div class="beginner-box" id="macroBeginnerGuide">
+            <strong>Panduan BTC &amp; XAUUSD:</strong> Pilih timeframe 1H–1M untuk pemetaan Harmonic XABCD + Dual PRZ dan Elliott Wave beserta zona Confluence.
+          </div>
+        </div>
+      </div>
+
+      <div class="right-stack">
+        <div class="cg-card">
+          <div class="cg-card-head">
+            <h3>Matriks Pola Multi-Timeframe (1H–1M)</h3>
+          </div>
+          <div class="cg-table-wrap">
+            <table class="cg-table" id="macroMtfTable">
+              <thead>
+                <tr>
+                  <th>TF</th>
+                  <th>Harmonic PRZ</th>
+                  <th>Elliott Wave</th>
+                  <th>Confluence</th>
+                </tr>
+              </thead>
+              <tbody id="macroMtfBody">
+                <tr><td colspan="4" class="loading-cell">Memuat matriks 1H–1M...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="cg-card">
+          <div class="cg-card-head">
+            <h3>Detail Struktur Harmonic &amp; Elliott</h3>
+          </div>
+          <div id="macroStructureDetail" class="macro-struct-grid num">
+            <div class="loading-cell">Pilih BTC atau XAUUSD untuk detail rasio PRZ &amp; Elliott Wave.</div>
+          </div>
+        </div>
+
+        <div class="cg-card">
+          <div class="cg-card-head">
+            <h3>Setup Rule-of-Thumb (USD &amp; IDR)</h3>
+          </div>
+          <div id="macroSetupBox" class="setup-rows num">
+            <div class="loading-cell">Memuat level Entry, SL, dan TP1–TP3...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 2: REKU PRIBADI (TERPISAH — KHUSUS REKOMENDASI PRIBADI)
+       ========================================================= -->
+  <section id="view-reku" class="workspace-pane hidden">
+    <div class="cg-card">
+      <div class="cg-card-head">
+        <div>
+          <h3>Ruang Rekomendasi REKU Pribadi (Pasar Rupiah)</h3>
+          <p class="sec-sub">Dipisahkan khusus untuk trading spot Rupiah pribadi di <strong>REKU</strong>. Menampilkan Orderbook Bid/Ask, Spread, Zona Entry IDR, Stop Loss, TP1–TP3, dan kalkulator lot Rupiah.</p>
+        </div>
+        <div class="head-btn-row">
+          <button type="button" id="copyAllWaBtn" class="cg-btn cg-btn-sm cg-btn-green">Salin WA REKU</button>
+          <button type="button" id="refreshRekuBtn" class="cg-btn cg-btn-sm cg-btn-gold">Refresh REKU</button>
+        </div>
+      </div>
+
+      <div class="reku-top-grid">
+        <div class="reku-sizers">
+          <label>Modal REKU Anda (Rp)<input type="number" id="rekuCapInput" value="10000000" step="500000"></label>
+          <label>Batas Risiko/Trade (%)<input type="number" id="rekuRiskInput" value="1.5" step="0.5"></label>
+        </div>
+        <div class="reku-summary-pill num" id="rekuSummaryPill">Memuat ringkasan koin REKU...</div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div class="cg-card-head" style="margin-bottom:6px;">
+          <h4 style="margin:0;font-size:13px;color:var(--text-strong);">Top Gainers REKU 24J (Orderbook Pro + Lightning)</h4>
+          <span class="t-name">Urutan kenaikan 24 jam live seluruh pasar REKU</span>
+        </div>
+        <div class="cg-table-wrap">
+          <table class="cg-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Koin REKU</th>
+                <th>Mode</th>
+                <th>Harga REKU (Est. IDR)</th>
+                <th>Harga Global (USD)</th>
+                <th>Kenaikan 24J</th>
+                <th>Volume Global 24J</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rekuGainersBody">
+              <tr><td colspan="8" class="loading-cell">Memuat Top Gainers REKU...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th>Pin</th>
+              <th>Koin REKU</th>
+              <th>Jenis</th>
+              <th>Harga REKU (IDR)</th>
+              <th>Bid / Ask (Spread)</th>
+              <th>1H / 24H %</th>
+              <th>Pola Struktur</th>
+              <th>Zona Entry (IDR)</th>
+              <th>SL / TP1 / TP2 (IDR)</th>
+              <th>Posisi Modal &amp; Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="rekuTableBody">
+            <tr><td colspan="10" class="loading-cell">Memuat rekomendasi REKU Pribadi...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="reku-cards-grid" id="rekuCardsGrid"></div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 3: TRACKER MULTIBAGGER HARIAN
+       ========================================================= -->
+  <section id="view-multibagger" class="workspace-pane hidden">
+    <div class="cg-card">
+      <div class="cg-card-head">
+        <div>
+          <h3>Tracker Multibagger Harian (Rule of Thumb · Berita · Akumulasi · TP/SL)</h3>
+          <p class="sec-sub">Memantau koin Multibagger &amp; On-Chain setiap hari dari tanggal sinyal awal hingga mencapai target <strong>TP1 / TP2 / TP3</strong> atau tersentuh <strong>Stop Loss (SL)</strong>.</p>
+        </div>
+        <div class="head-btn-row">
+          <form id="mbAddForm" class="mb-add-form" autocomplete="off">
+            <input type="text" id="mbAddInput" placeholder="+ Track Ticker / CA (mis. HYPE)..." />
+            <button type="submit" class="cg-btn cg-btn-sm cg-btn-gold">+ Track</button>
+          </form>
+          <button type="button" id="refreshMbBtn" class="cg-btn cg-btn-sm cg-btn-ghost">Update Tracker</button>
+        </div>
+      </div>
+
+      <div class="ledger-kpi-row num" id="mbKpiRow">
+        <div class="lk-box"><div class="lk-k">Total Koin Terlacak</div><div class="lk-v" id="mbKpiTotal">--</div></div>
+        <div class="lk-box"><div class="lk-k">Sedang Aktif</div><div class="lk-v" id="mbKpiActive">--</div></div>
+        <div class="lk-box"><div class="lk-k">Hit Target (TP1+)</div><div class="lk-v up" id="mbKpiTp">--</div></div>
+        <div class="lk-box"><div class="lk-k">Kena Stop Loss</div><div class="lk-v dn" id="mbKpiSl">--</div></div>
+        <div class="lk-box"><div class="lk-k">Rata2 Puncak PnL</div><div class="lk-v up" id="mbKpiAvgPeak">--%</div></div>
+      </div>
+
+      <div class="mb-filter-bar">
+        <div class="mb-tabs">
+          <button type="button" class="mb-tab active" data-mb="all">Semua Koin</button>
+          <button type="button" class="mb-tab" data-mb="ACTIVE">Aktif Dipantau</button>
+          <button type="button" class="mb-tab" data-mb="HIT_TP">Hit TP1 / TP2 / TP3</button>
+          <button type="button" class="mb-tab" data-mb="HIT_SL">Kena SL / Tutup</button>
+        </div>
+        <span class="track-note" id="mbUpdatedText">Update berita &amp; harga: --</span>
+      </div>
+    </div>
+
+    <div id="mbTrackerGrid" class="mb-grid">
+      <div class="loading-cell">Memuat tracker koin multibagger...</div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 4: DOSSIER A/B/C
+       ========================================================= -->
+  <section id="view-dossier" class="workspace-pane hidden">
+    <div class="cg-card">
+      <div class="cg-card-head">
+        <div>
+          <h3>Dossier Riset Lengkap — Narasi Sosial (A), Audit Forensik (B), &amp; Eksekusi Trading (C)</h3>
+          <p class="sec-sub">Penjelasan terstruktur per kategori lengkap dengan <strong>Jenis Koin</strong>, Jaringan, CA, MC, Vol 1H/24H, serta level <strong>Entry, SL, TP1–TP3 + Risk:Reward</strong>.</p>
+        </div>
+        <div class="dossier-tabs" role="tablist">
+          <button type="button" class="dos-tab active" data-dos="onchain_alpha">Kategori 1: On-Chain</button>
+          <button type="button" class="dos-tab" data-dos="reku_overnight">Kategori 2: REKU Pribadi</button>
+          <button type="button" class="dos-tab" data-dos="multibagger_blueprint">Kategori 3: Multibagger</button>
+        </div>
+      </div>
+      <div id="dossierCardsGrid" class="dossier-grid">
+        <div class="loading-cell">Menyiapkan dossier lengkap...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       WORKSPACE 5: EVALUASI 09:00 WIB & GRAFIK BUZZ X/REDDIT
+       ========================================================= -->
+  <section id="view-evalbuzz" class="workspace-pane hidden">
+    <div class="subview-switch">
+      <button type="button" class="sv-tab active" data-sv="ledger">Evaluasi Pagi 09:00 WIB &amp; PnL</button>
+      <button type="button" class="sv-tab" data-sv="social">Grafik Buzz (Twitter/X vs Reddit)</button>
+    </div>
+
+    <div id="subview-ledger" class="cg-card">
+      <div class="cg-card-head">
+        <div>
+          <h3>Rekam Jejak Sinyal &amp; Evaluasi Pagi 09:00 WIB</h3>
+          <p class="sec-sub">Menghitung untung/rugi keesokan pagi pukul 09:00 WIB serta keputusan <strong>HOLD / TAKE PROFIT / CUT LOSS</strong>.</p>
+        </div>
+        <div class="ledger-controls">
+          <div class="ledger-tabs">
+            <button type="button" class="ldg-tab active" data-ldg="all">Semua Sinyal</button>
+            <button type="button" class="ldg-tab" data-ldg="EVALUATED_0900">Selesai 09:00</button>
+            <button type="button" class="ldg-tab" data-ldg="LIVE_TO_0900">Live → Besok 09:00</button>
+          </div>
+          <button type="button" id="refreshLedgerBtn" class="cg-btn cg-btn-sm cg-btn-ghost">Hitung Ulang</button>
+        </div>
+      </div>
+
+      <div class="ledger-kpi-row num" id="ledgerKpiRow">
+        <div class="lk-box"><div class="lk-k">Total Sinyal</div><div class="lk-v" id="lkTotal">--</div></div>
+        <div class="lk-box"><div class="lk-k">Win Rate</div><div class="lk-v up" id="lkWinRate">--%</div></div>
+        <div class="lk-box"><div class="lk-k">PnL Disiplin SL/TP</div><div class="lk-v" id="lkDiscAvg">--%</div></div>
+        <div class="lk-box"><div class="lk-k">Simulasi Rp 1 Jt/Koin</div><div class="lk-v" id="lkDiscIdr">Rp --</div></div>
+        <div class="lk-box"><div class="lk-k">Top Gainer Semalam</div><div class="lk-v up" id="lkBest">--</div></div>
+      </div>
+
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th>Waktu Sinyal</th>
+              <th>Koin &amp; Jalur</th>
+              <th>Jenis Koin</th>
+              <th>Harga Awal</th>
+              <th>Target 09:00 WIB</th>
+              <th>Harga 09:00 / Live</th>
+              <th>Puncak (High)</th>
+              <th>PnL Raw &amp; Disiplin</th>
+              <th>Status TP/SL</th>
+              <th>Keputusan Jam 09:00</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerTableBody">
+            <tr><td colspan="10" class="loading-cell">Menghitung evaluasi 09:00 WIB...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="subview-social" class="cg-card hidden">
+      <div class="cg-card-head">
+        <div>
+          <h3>Grafik Volume Perbincangan (Twitter/X vs Reddit) &amp; Narasi <span id="socSymTitle">--</span></h3>
+          <p class="sec-sub" id="narasiHeadline">Memuat narasi &amp; katalis...</p>
+        </div>
+        <div class="social-actions">
+          <span id="sentimentBadge" class="cg-badge badge-cyan">--</span>
+          <button type="button" class="cg-btn cg-btn-sm cg-btn-x" id="btnAddTwitter">+ Twitter/X</button>
+          <button type="button" class="cg-btn cg-btn-sm cg-btn-reddit" id="btnAddReddit">+ Reddit</button>
+        </div>
+      </div>
+
+      <ul class="catalyst-ul" id="catalystList"></ul>
+
+      <div class="buzz-layout">
+        <div class="buzz-chart-card">
+          <div class="buzz-chart-head">
+            <div>
+              <strong>Volume Sebutan Sosial Harian / Per Jam</strong>
+              <span class="cg-badge badge-gold" id="buzzStatusBadge">--</span>
+            </div>
+            <div class="buzz-range-tabs">
+              <button type="button" class="bz-tab active" data-bz="7d">7 Hari Terakhir</button>
+              <button type="button" class="bz-tab" data-bz="24h">24 Jam (Slot 4J)</button>
+            </div>
+          </div>
+          <div class="buzz-svg-wrap" id="buzzChartContainer">
+            <div class="loading-cell">Memuat grafik buzz Twitter/X &amp; Reddit...</div>
+          </div>
+          <div class="buzz-legend">
+            <span><i class="dot dot-x"></i> Twitter/X</span>
+            <span><i class="dot dot-r"></i> Reddit</span>
+            <span><i class="dot dot-tot"></i> Total Tren Perbincangan</span>
+          </div>
+        </div>
+
+        <div class="buzz-stats-panel num">
+          <div class="bs-tile"><div class="bs-k">Total Sebutan 7 Hari</div><div class="bs-v" id="bsTotal7d">--</div><div class="bs-s" id="bsSplit7d">X: -- | Reddit: --</div></div>
+          <div class="bs-tile"><div class="bs-k">Sebutan 24 Jam Terakhir</div><div class="bs-v up" id="bsTotal24h">--</div><div class="bs-s" id="bsSplit24h">X: -- | Reddit: --</div></div>
+          <div class="bs-tile"><div class="bs-k">Rasio Lonjakan (Spike)</div><div class="bs-v" id="bsSpike">--x</div><div class="bs-s" id="bsAvg">Rata-rata harian: --</div></div>
+          <div class="bs-tile"><div class="bs-k">Dominasi Diskusi</div><div class="bs-v" id="bsDominance">--</div><div class="bs-s">Semakin seimbang = konsensus kuat</div></div>
+        </div>
+      </div>
+
+      <form id="addSocialForm" class="add-social-form hidden">
+        <div class="asf-head">
+          <strong id="asfTitle">Tambah Sumber Twitter/X</strong>
+          <button type="button" id="asfClose" class="cg-btn cg-btn-xs cg-btn-ghost">Tutup</button>
+        </div>
+        <div class="asf-grid">
+          <input type="hidden" id="asfPlatform" value="twitter">
+          <input type="text" id="asfTitleInput" placeholder="Judul ringkas / @akun X atau r/subreddit">
+          <input type="url" id="asfUrlInput" placeholder="URL Tweet/X atau Thread Reddit (opsional)">
+          <input type="text" id="asfQueryInput" placeholder="Kata kunci pencarian live tambahan">
+          <input type="text" id="asfNoteInput" placeholder="Catatan katalis Anda (opsional)">
+        </div>
+        <div class="asf-foot">
+          <button type="submit" class="cg-btn cg-btn-sm cg-btn-gold">Simpan &amp; Perbarui Grafik</button>
+        </div>
+      </form>
+
+      <div class="social-tabs">
+        <button type="button" class="soc-tab active" data-soc="all">Semua Postingan</button>
+        <button type="button" class="soc-tab" data-soc="twitter">Twitter/X (<span id="countX">0</span>)</button>
+        <button type="button" class="soc-tab" data-soc="reddit">Reddit (<span id="countReddit">0</span>)</button>
+        <div class="soc-ext">
+          <a id="extSearchX" href="#" target="_blank" rel="noopener">Cari Live di X.com ↗</a>
+          <a id="extSearchReddit" href="#" target="_blank" rel="noopener">Cari Live di Reddit ↗</a>
+        </div>
+      </div>
+
+      <div id="socialFeed" class="social-feed"></div>
+    </div>
+  </section>
+
+  <footer class="cg-footer">
+    <strong>AlphaToken</strong> — Terminal riset kuantitatif, tracking harian &amp; forensik on-chain (bukan saran finansial mutlak). Disiplin gunakan Limit Buy &amp; Stop Loss otomatis.
+  </footer>
+</div>
+
+<!-- QUICK SEARCH & AUDIT MODAL (Ctrl+K / /) -->
+<div id="quickSearchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <strong>Cari Koin Cepat &amp; Audit Contract Address (CA)</strong>
+      <button type="button" id="closeSearchModalBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Esc</button>
+    </div>
+    <form id="lookupForm" class="qs-form" autocomplete="off">
+      <input type="text" id="lookupInput" placeholder="Ketik simbol (BTC, RUNE, WARREN) atau tempel Contract Address..." />
+      <button type="submit" class="cg-btn cg-btn-gold">Audit Live</button>
+    </form>
+    <div class="qs-filter-row">
+      <button type="button" class="qs-chip active" data-qs="all">Semua</button>
+      <button type="button" class="qs-chip" data-qs="reku">REKU</button>
+      <button type="button" class="qs-chip" data-qs="onchain">On-Chain</button>
+      <button type="button" class="qs-chip" data-qs="multibagger">Multibagger</button>
+      <button type="button" class="qs-chip" data-qs="pins">Terpin</button>
+    </div>
+    <div id="quickSearchList" class="qs-list"></div>
+  </div>
+</div>
+
+<!-- BACKTEST STUDIO MODAL (SAFE DETERMINISTIC ENGINE) -->
+<div id="backtestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-box modal-box-lg">
+    <div class="modal-head">
+      <strong>Backtest Studio — Simulasi Strategi Harmonic PRZ, Elliott Wave &amp; Momentum</strong>
+      <button type="button" id="closeBacktestModalBtn" class="cg-btn cg-btn-xs cg-btn-ghost">Esc</button>
+    </div>
+
+    <div class="bt-controls">
+      <label class="bt-field">Koin<select id="btCoinSelect" class="cg-select"></select></label>
+      <label class="bt-field">Timeframe
+        <select id="btTfSelect" class="cg-select">
+          <option value="1h">1H</option>
+          <option value="4h">4H</option>
+          <option value="1d" selected>1D</option>
+          <option value="1w">1W</option>
+          <option value="1M">1M</option>
+        </select>
+      </label>
+      <label class="bt-field">Strategi
+        <select id="btStrategySelect" class="cg-select">
+          <option value="harmonic_prz">Harmonic PRZ Reversal (Bat/Gartley/Crab)</option>
+          <option value="elliott_wave">Elliott Wave 2/4 Pullback (EMA-50)</option>
+          <option value="ema_stoch">EMA 9/21 + StochRSI Cross (&lt;38)</option>
+          <option value="golden_pocket">Golden Pocket Fib 0.618–0.65</option>
+          <option value="breakout_rvol">Breakout 20-Bar High + RVOL 1.45x</option>
+        </select>
+      </label>
+      <label class="bt-field">Modal (Rp)<input type="number" id="btCapital" value="10000000" step="1000000"></label>
+      <label class="bt-field">Risiko (%)<input type="number" id="btRisk" value="1.5" step="0.5"></label>
+      <label class="bt-field">Fee (%)<input type="number" id="btFee" value="0.1" step="0.05"></label>
+      <label class="bt-field">Target R:R<input type="number" id="btRR" value="2.5" step="0.5"></label>
+      <div class="bt-actions-row">
+        <button type="button" id="btRunBtn" class="cg-btn cg-btn-gold">Jalankan Backtest</button>
+        <button type="button" id="btExportCsvBtn" class="cg-btn cg-btn-ghost">CSV</button>
+      </div>
+    </div>
+
+    <div class="bt-kpi-grid num">
+      <div class="lk-box"><div class="lk-k">Net Return</div><div class="lk-v" id="btKpiReturn">--%</div></div>
+      <div class="lk-box"><div class="lk-k">Profit Bersih</div><div class="lk-v" id="btKpiProfit">Rp --</div></div>
+      <div class="lk-box"><div class="lk-k">Win Rate</div><div class="lk-v" id="btKpiWinRate">--%</div></div>
+      <div class="lk-box"><div class="lk-k">Profit Factor</div><div class="lk-v" id="btKpiPf">--</div></div>
+      <div class="lk-box"><div class="lk-k">Max Drawdown</div><div class="lk-v dn" id="btKpiDd">--%</div></div>
+      <div class="lk-box"><div class="lk-k">Total Trade</div><div class="lk-v" id="btKpiTrades">--</div></div>
+    </div>
+
+    <div class="bt-equity-box" id="btEquityChart"></div>
+
+    <div class="cg-table-wrap bt-table-wrap">
+      <table class="cg-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Waktu Entry</th>
+            <th>Waktu Exit</th>
+            <th>Harga Entry</th>
+            <th>Harga Exit</th>
+            <th>PnL %</th>
+            <th>PnL (Rp)</th>
+            <th>Status</th>
+            <th>Sinyal Pemicu</th>
+          </tr>
+        </thead>
+        <tbody id="btTradesBody">
+          <tr><td colspan="9" class="loading-cell">Pilih parameter lalu klik "Jalankan Backtest".</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- NON-BLOCKING TOAST STACK -->
+<div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+<script src="./static/chart_analytics.js?v=15"></script>
+<script src="./static/app.js?v=16"></script>
+</body>
+</html>
