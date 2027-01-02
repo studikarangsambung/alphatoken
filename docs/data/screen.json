@@ -1,0 +1,2973 @@
+{
+  "generated_at_wib": "2027-01-02 18:18:05 WIB",
+  "generated_epoch": 1798888685,
+  "elapsed_sec": 68.31,
+  "usdt_idr": 18634.5,
+  "market_pulse": {
+    "BTC": {
+      "symbol": "BTC",
+      "price_usd": 47175.0,
+      "price_idr": 878855000.0,
+      "bid_idr": 878340000.0,
+      "ask_idr": 879370000.0,
+      "chg_1h": 0.52,
+      "chg_24h": -4.95,
+      "chg_7d": -3.4
+    },
+    "ETH": {
+      "symbol": "ETH",
+      "price_usd": 1528.34,
+      "price_idr": 28455000.0,
+      "bid_idr": 28450000.0,
+      "ask_idr": 28460000.0,
+      "chg_1h": 0.31,
+      "chg_24h": -5.68,
+      "chg_7d": -2.14
+    },
+    "SOL": {
+      "symbol": "SOL",
+      "price_usd": 57.72,
+      "price_idr": 1077500.0,
+      "bid_idr": 1075000.0,
+      "ask_idr": 1080000.0,
+      "chg_1h": 0.32,
+      "chg_24h": -5.39,
+      "chg_7d": -3.52
+    }
+  },
+  "market_regime": {
+    "status": "RISK_OFF",
+    "label": "RISK-OFF / DEFENSIF",
+    "fear_greed_value": 12,
+    "fear_greed_label": "Extreme Fear",
+    "btc_chg_24h": -4.95,
+    "btc_chg_7d": -3.4,
+    "score_mod": -12,
+    "sizing_guidance": "25%–35% (Defensif · Wajib Limit Buy Zona Diskon)",
+    "strategy": {
+      "max_chg24_pct": 20.0,
+      "max_chg24_onchain_pct": 65.0,
+      "entry_discount_top": 0.98,
+      "entry_discount_bottom": 0.95,
+      "tp1_cap_cex": 0.1,
+      "tp1_cap_onchain": 0.16,
+      "bep_trigger_cex": 6.0,
+      "bep_trigger_onchain": 10.0,
+      "min_onchain_score": 70,
+      "min_onchain_age_hours": 72.0,
+      "max_onchain_picks": 3,
+      "onchain_policy": "8-Gate Anti-Rugpull (Umur >=72j, Liq >=$50K, LP Lock/V3 Mature, Maks 3 Koin)",
+      "playbook_summary": "Defensif (25–35%) · Limit Buy diskon 2–5% di bawah live · Tolak koin +20% 24J · TP1 cepat +8–10% & geser SL=BEP di +6%"
+    }
+  },
+  "reku_overnight": [
+    {
+      "id": "algorand",
+      "track": "reku_overnight",
+      "chain": "cex",
+      "coin_type": "Layer 1",
+      "network_label": "Spot REKU IDR (Lightning)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "ALGO",
+      "name": "Algorand",
+      "image": "https://coin-images.coingecko.com/coins/images/4380/large/download.png?1696504978",
+      "score": 81,
+      "grade": "A",
+      "price_usd": 0.10862,
+      "price_idr": 2024.0794,
+      "market_cap": 981595223.0,
+      "mc_idr_miliar": 18291.54,
+      "fdv": 981908420.0,
+      "float_pct": 100.0,
+      "volume_24h": 65778392.0,
+      "volume_1h": 51482.45,
+      "vol_mc_ratio": 0.067,
+      "chg_1h": 2.63,
+      "chg_24h": -2.82,
+      "chg_7d": -0.65,
+      "in_reku": true,
+      "reku_mode": "Lightning",
+      "reku_spread_pct": 0.6,
+      "reku_price_diff_pct": 0.0,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 0.0,
+        "ask": 0.0,
+        "mid": 2024.0794,
+        "spread_pct": 0.6,
+        "zero_bid": false,
+        "price_diff_pct": 0.0,
+        "price_fallback_src": "gateio",
+        "mode": "Lightning",
+        "name": "Algorand",
+        "logo": "https://images.reku.id/accounts/algo.png?v=3",
+        "gate_usd": 0.10862,
+        "gate_chg24": -2.82,
+        "gate_vol24": 679910.8468012
+      },
+      "narasi": "Mid-Cap CEX Swing — High-Float 100.0%",
+      "catalysts": [
+        "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
+        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar.",
+        "Konfluensi Teknikal: RVOL 2.1x, Di Atas EMA-20, RSI 54, MACD↑, OBV↑",
+        "Vibe Alpha (NEUTRAL): Skew Sehat (+0.18), Pullback Terkendali (Z -0.5), Choppy (ER 0.12)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "GOLDEN_POCKET",
+        "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+        "swing_high": 0.11722,
+        "swing_low": 0.1017,
+        "ema20": 0.1066259918409874,
+        "atr14": 0.001937857142857144,
+        "vol_ratio": 2.06,
+        "drawdown_from_high_pct": 7.34,
+        "fib_500": 0.10946,
+        "fib_618": 0.10762864,
+        "fib_650": 0.107132,
+        "entry_low": 0.10318899999999999,
+        "entry_high": 0.10644759999999999,
+        "entry_mid": 0.10481829999999999,
+        "sl": 0.1001745,
+        "risk_pct": 4.43,
+        "tp1": 0.11530013,
+        "tp2": 0.12420400000000001,
+        "tp3": 0.13429200000000002,
+        "rr1": 2.26,
+        "rr2": 4.17,
+        "rr3": 6.35,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 12.35,
+          "bb_width_pctl": 79.2,
+          "bb_pos": 62.8,
+          "rsi14": 54.4,
+          "rsi_bull_div": false,
+          "ema20": 0.10663214292087939,
+          "ema50": 0.10934082852804833,
+          "above_ema20": true,
+          "ema_bull_align": false,
+          "macd_turning_up": true,
+          "rvol": 2.06,
+          "vol_surge": true,
+          "obv_rising": true,
+          "tech_bonus": 14,
+          "tech_tags": [
+            "RVOL 2.1x",
+            "Di Atas EMA-20",
+            "RSI 54",
+            "MACD↑",
+            "OBV↑"
+          ],
+          "readiness_code": "READY_PUMP",
+          "readiness_label": "SIAP NAIK (BB Squeeze / RVOL)"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.4058,
+          "amihud_label": "NORMAL",
+          "return_skew": 0.183,
+          "strev_zscore": -0.52,
+          "vwap_dev_pct": 0.28,
+          "sharpe_mom": -0.52,
+          "efficiency_ratio": 0.124,
+          "clv_mean": -0.023,
+          "alpha_score_delta": 2,
+          "alpha_tags": [
+            "Skew Sehat (+0.18)",
+            "Pullback Terkendali (Z -0.5)",
+            "Choppy (ER 0.12)"
+          ],
+          "alpha_verdict": "NEUTRAL"
+        },
+        "idr": {
+          "current": 2024.0794,
+          "entry_low": 1922.8754299999998,
+          "entry_high": 1983.597812,
+          "sl": 1866.701729472473,
+          "tp1": 2148.5602831,
+          "tp2": 2314.479449434727,
+          "tp3": 2502.4642863634695
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798869600000,
+              "end_time": 1798887600000,
+              "low": 0.10398,
+              "high": 0.1042
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798884000000,
+              "end_time": 1798887600000,
+              "low": 0.10494,
+              "high": 0.1056
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798804800000,
+              "end_time": 1798887600000,
+              "low": 0.11023,
+              "high": 0.11165
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798880400000,
+              "end_time": 1798887600000,
+              "low": 0.10408,
+              "high": 0.10494
+            }
+          ]
+        },
+        "waktu_entry_wib": "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB).",
+        "cara_baca_singkat": "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "READY_PUMP",
+      "readiness_label": "SIAP NAIK (BB Squeeze / RVOL)",
+      "tech_tags": [
+        "RVOL 2.1x",
+        "Di Atas EMA-20",
+        "RSI 54",
+        "MACD↑",
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 0.4058,
+        "amihud_label": "NORMAL",
+        "return_skew": 0.183,
+        "strev_zscore": -0.52,
+        "vwap_dev_pct": 0.28,
+        "sharpe_mom": -0.52,
+        "efficiency_ratio": 0.124,
+        "clv_mean": -0.023,
+        "alpha_score_delta": 2,
+        "alpha_tags": [
+          "Skew Sehat (+0.18)",
+          "Pullback Terkendali (Z -0.5)",
+          "Choppy (ER 0.12)"
+        ],
+        "alpha_verdict": "NEUTRAL"
+      },
+      "orderbook": {
+        "symbol": "ALGO",
+        "bid_ask_spread_pct": 0.055,
+        "bid_depth_1pct_usd": 15206.67,
+        "ask_depth_1pct_usd": 1770.3,
+        "orderbook_imbalance": 0.791,
+        "ob_score_delta": 0,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": false,
+        "mcap_sweet_spot": false,
+        "reku_available": true
+      },
+      "bars_count": 100,
+      "also_in_midcap": true,
+      "debate": {
+        "symbol": "ALGO",
+        "track": "multibagger_blueprint",
+        "chain": "cex",
+        "score": 81,
+        "grade": "A",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 65,
+        "bear_score": 42,
+        "net_score": 23,
+        "verdict": "APPROVE",
+        "verdict_label": "APPROVE ✅",
+        "sizing_note": "Eksekusi sesuai batas sizing rezim (Limit Buy)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 2.06x.",
+          "Orderbook CCXT solid: spread 0.06%, imbalance +0.79 (bid dominan).",
+          "Dukungan sosial aktif (0 post X / 1 thread Reddit 24J)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout."
+        ],
+        "risk_summary": "APPROVE ✅ (Bull 65 vs Bear 42) · Eksekusi sesuai batas sizing rezim (Limit Buy).",
+        "alpha_verdict": "NEUTRAL",
+        "entry_low": 0.10318899999999999,
+        "entry_high": 0.10644759999999999,
+        "sl": 0.1001745,
+        "tp1": 0.11530013,
+        "in_reku": true,
+        "idr": {
+          "current": 2024.0794,
+          "entry_low": 1922.8754299999998,
+          "entry_high": 1983.597812,
+          "sl": 1866.701729472473,
+          "tp1": 2148.5602831,
+          "tp2": 2314.479449434727,
+          "tp3": 2502.4642863634695
+        }
+      }
+    },
+    {
+      "id": "bitcoin-cash-sv",
+      "track": "reku_overnight",
+      "chain": "cex",
+      "coin_type": "Altcoin / Ekosistem",
+      "network_label": "Spot REKU IDR (Lightning)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "BSV",
+      "name": "Bitcoin SV",
+      "image": "https://coin-images.coingecko.com/coins/images/6799/large/BSV.png?1696507128",
+      "score": 77,
+      "grade": "B+",
+      "price_usd": 13.64,
+      "price_idr": 254174.58,
+      "market_cap": 276323877.0,
+      "mc_idr_miliar": 5149.16,
+      "fdv": 276324263.0,
+      "float_pct": 100.0,
+      "volume_24h": 5797038.0,
+      "volume_1h": 49437.97,
+      "vol_mc_ratio": 0.021,
+      "chg_1h": -0.15,
+      "chg_24h": -2.01,
+      "chg_7d": -2.39,
+      "in_reku": true,
+      "reku_mode": "Lightning",
+      "reku_spread_pct": 0.6,
+      "reku_price_diff_pct": 0.0,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 0.0,
+        "ask": 0.0,
+        "mid": 254174.58,
+        "spread_pct": 0.6,
+        "zero_bid": false,
+        "price_diff_pct": 0.0,
+        "price_fallback_src": "gateio",
+        "mode": "Lightning",
+        "name": "Bitcoin SV",
+        "logo": "https://images.reku.id/accounts/bsv.png?v=3",
+        "gate_usd": 13.64,
+        "gate_chg24": -2.01,
+        "gate_vol24": 541345.39004
+      },
+      "narasi": "Spot IDR (REKU) — Bitcoin SV",
+      "catalysts": [
+        "Aset teregulasi di pasar spot Rupiah dengan kedalaman orderbook baik untuk sesi malam.",
+        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar.",
+        "Konfluensi Teknikal: RVOL 2.2x, Di Atas EMA-20, RSI 48, MACD↑, OBV↑",
+        "Vibe Alpha (STRONG_ALPHA): Skew Sehat (+0.33), Pullback Terkendali (Z -0.8)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "GOLDEN_POCKET",
+        "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+        "swing_high": 14.22,
+        "swing_low": 13.34,
+        "ema20": 13.60404087544317,
+        "atr14": 0.10785714285714272,
+        "vol_ratio": 2.17,
+        "drawdown_from_high_pct": 4.08,
+        "fib_500": 13.780000000000001,
+        "fib_618": 13.67616,
+        "fib_650": 13.648,
+        "entry_low": 12.958,
+        "entry_high": 13.3672,
+        "entry_mid": 13.162600000000001,
+        "sl": 12.701909,
+        "risk_pct": 3.5,
+        "tp1": 14.22,
+        "tp2": 15.073200000000002,
+        "tp3": 16.157091500000007,
+        "rr1": 2.3,
+        "rr2": 4.15,
+        "rr3": 6.5,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 6.79,
+          "bb_width_pctl": 89.6,
+          "bb_pos": 49.5,
+          "rsi14": 48.4,
+          "rsi_bull_div": false,
+          "ema20": 13.60387542250875,
+          "ema50": 13.761075946097252,
+          "above_ema20": true,
+          "ema_bull_align": false,
+          "macd_turning_up": true,
+          "rvol": 2.17,
+          "vol_surge": true,
+          "obv_rising": true,
+          "tech_bonus": 14,
+          "tech_tags": [
+            "RVOL 2.2x",
+            "Di Atas EMA-20",
+            "RSI 48",
+            "MACD↑",
+            "OBV↑"
+          ],
+          "readiness_code": "READY_PUMP",
+          "readiness_label": "SIAP NAIK (BB Squeeze / RVOL)"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.2458,
+          "amihud_label": "NORMAL",
+          "return_skew": 0.33,
+          "strev_zscore": -0.83,
+          "vwap_dev_pct": -0.5,
+          "sharpe_mom": -0.83,
+          "efficiency_ratio": 0.234,
+          "clv_mean": -0.125,
+          "alpha_score_delta": 4,
+          "alpha_tags": [
+            "Skew Sehat (+0.33)",
+            "Pullback Terkendali (Z -0.8)"
+          ],
+          "alpha_verdict": "STRONG_ALPHA"
+        },
+        "idr": {
+          "current": 254174.58000000002,
+          "entry_low": 241465.851,
+          "entry_high": 249091.0884,
+          "sl": 236693.7232605,
+          "tp1": 264982.59,
+          "tp2": 280881.54540000006,
+          "tp3": 301079.3215567501
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798801200000,
+              "end_time": 1798887600000,
+              "low": 13.9,
+              "high": 13.95
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798884000000,
+              "end_time": 1798887600000,
+              "low": 13.44,
+              "high": 13.63
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798779600000,
+              "end_time": 1798887600000,
+              "low": 13.84,
+              "high": 13.87
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798880400000,
+              "end_time": 1798887600000,
+              "low": 13.39,
+              "high": 13.44
+            }
+          ]
+        },
+        "waktu_entry_wib": "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB).",
+        "cara_baca_singkat": "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "READY_PUMP",
+      "readiness_label": "SIAP NAIK (BB Squeeze / RVOL)",
+      "tech_tags": [
+        "RVOL 2.2x",
+        "Di Atas EMA-20",
+        "RSI 48",
+        "MACD↑",
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 0.2458,
+        "amihud_label": "NORMAL",
+        "return_skew": 0.33,
+        "strev_zscore": -0.83,
+        "vwap_dev_pct": -0.5,
+        "sharpe_mom": -0.83,
+        "efficiency_ratio": 0.234,
+        "clv_mean": -0.125,
+        "alpha_score_delta": 4,
+        "alpha_tags": [
+          "Skew Sehat (+0.33)",
+          "Pullback Terkendali (Z -0.8)"
+        ],
+        "alpha_verdict": "STRONG_ALPHA"
+      },
+      "orderbook": {
+        "symbol": "BSV",
+        "bid_ask_spread_pct": 0.073,
+        "bid_depth_1pct_usd": 4428.23,
+        "ask_depth_1pct_usd": 5999.77,
+        "orderbook_imbalance": -0.151,
+        "ob_score_delta": -3,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": false,
+        "mcap_sweet_spot": true,
+        "reku_available": true
+      },
+      "bars_count": 100,
+      "debate": {
+        "symbol": "BSV",
+        "track": "reku_overnight",
+        "chain": "cex",
+        "score": 77,
+        "grade": "B+",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 79,
+        "bear_score": 54,
+        "net_score": 25,
+        "verdict": "APPROVE",
+        "verdict_label": "APPROVE ✅",
+        "sizing_note": "Eksekusi sesuai batas sizing rezim (Limit Buy)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 2.17x.",
+          "Vibe Alpha KUAT: Sharpe -0.83, ER 0.23, CLV -0.12, NORMAL.",
+          "Float tinggi (100.0%) minim tekanan unlock VC."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout.",
+          "Orderbook CCXT lemah: spread 0.07%, imbalance -0.15, depth $10,428."
+        ],
+        "risk_summary": "APPROVE ✅ (Bull 79 vs Bear 54) · Eksekusi sesuai batas sizing rezim (Limit Buy).",
+        "alpha_verdict": "STRONG_ALPHA",
+        "entry_low": 12.958,
+        "entry_high": 13.3672,
+        "sl": 12.701909,
+        "tp1": 14.22,
+        "in_reku": true,
+        "idr": {
+          "current": 254174.58000000002,
+          "entry_low": 241465.851,
+          "entry_high": 249091.0884,
+          "sl": 236693.7232605,
+          "tp1": 264982.59,
+          "tp2": 280881.54540000006,
+          "tp3": 301079.3215567501
+        }
+      }
+    },
+    {
+      "id": "render-token",
+      "track": "reku_overnight",
+      "chain": "cex",
+      "coin_type": "AI & DePIN",
+      "network_label": "Spot REKU IDR (Orderbook)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "RENDER",
+      "name": "Render",
+      "image": "https://coin-images.coingecko.com/coins/images/11636/large/rndr.png?1696511529",
+      "score": 75,
+      "grade": "B+",
+      "price_usd": 0.96,
+      "price_idr": 17975.0,
+      "market_cap": 533572179.0,
+      "mc_idr_miliar": 9942.85,
+      "fdv": 538945753.0,
+      "float_pct": 99.0,
+      "volume_24h": 19721585.0,
+      "volume_1h": 36711.27,
+      "vol_mc_ratio": 0.037,
+      "chg_1h": 0.1,
+      "chg_24h": -4.57,
+      "chg_7d": -6.08,
+      "in_reku": true,
+      "reku_mode": "Orderbook",
+      "reku_spread_pct": 0.278,
+      "reku_price_diff_pct": 0.48,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 17950.0,
+        "ask": 18000.0,
+        "mid": 17975.0,
+        "spread_pct": 0.278,
+        "zero_bid": false,
+        "price_diff_pct": 0.48,
+        "price_fallback_src": "reku_orderbook",
+        "mode": "Orderbook",
+        "name": "Render",
+        "logo": "https://images.reku.id/accounts/render.png?v=1",
+        "gate_usd": 0.96,
+        "gate_chg24": -4.57,
+        "gate_vol24": 406702.630508
+      },
+      "narasi": "AI & Decentralized GPU Compute",
+      "catalysts": [
+        "Permintaan render AI terdesentralisasi menjaga narasi AI tetap menjadi magnet modal institusi.",
+        "Anti-VC Overhang: 99.0% suplai sudah beredar di pasar.",
+        "Konfluensi Teknikal: RVOL 2.0x, Di Atas EMA-20, RSI 44, MACD↑, OBV↑",
+        "Vibe Alpha (NEUTRAL): Pullback Terkendali (Z -1.0)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "GOLDEN_POCKET",
+        "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+        "swing_high": 1.0411,
+        "swing_low": 0.9381,
+        "ema20": 0.9635632026437949,
+        "atr14": 0.010628571428571416,
+        "vol_ratio": 2.0,
+        "drawdown_from_high_pct": 7.79,
+        "fib_500": 0.9896,
+        "fib_618": 0.977446,
+        "fib_650": 0.97415,
+        "entry_low": 0.9119999999999999,
+        "entry_high": 0.9408,
+        "entry_mid": 0.9263999999999999,
+        "sl": 0.8939759999999999,
+        "risk_pct": 3.5,
+        "tp1": 1.01904,
+        "tp2": 1.0625807999999999,
+        "tp3": 1.137156,
+        "rr1": 2.86,
+        "rr2": 4.2,
+        "rr3": 6.5,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 8.7,
+          "bb_width_pctl": 83.3,
+          "bb_pos": 42.8,
+          "rsi14": 44.1,
+          "rsi_bull_div": false,
+          "ema20": 0.9633748177260933,
+          "ema50": 0.9780272122455731,
+          "above_ema20": true,
+          "ema_bull_align": false,
+          "macd_turning_up": true,
+          "rvol": 2.0,
+          "vol_surge": true,
+          "obv_rising": true,
+          "tech_bonus": 14,
+          "tech_tags": [
+            "RVOL 2.0x",
+            "Di Atas EMA-20",
+            "RSI 44",
+            "MACD↑",
+            "OBV↑"
+          ],
+          "readiness_code": "PULLBACK_DISCOUNT",
+          "readiness_label": "DISKON PULLBACK / REBOUND"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.4077,
+          "amihud_label": "NORMAL",
+          "return_skew": -0.723,
+          "strev_zscore": -1.02,
+          "vwap_dev_pct": -0.68,
+          "sharpe_mom": -1.02,
+          "efficiency_ratio": 0.306,
+          "clv_mean": 0.188,
+          "alpha_score_delta": 2,
+          "alpha_tags": [
+            "Pullback Terkendali (Z -1.0)"
+          ],
+          "alpha_verdict": "NEUTRAL"
+        },
+        "idr": {
+          "current": 17975.0,
+          "entry_low": 17076.25,
+          "entry_high": 17615.5,
+          "sl": 16738.769375,
+          "tp1": 19080.4625,
+          "tp2": 19895.718625,
+          "tp3": 21292.061562500003
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798783200000,
+              "end_time": 1798887600000,
+              "low": 0.9833,
+              "high": 0.9919
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798797600000,
+              "end_time": 1798887600000,
+              "low": 0.993,
+              "high": 1.0009
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798660800000,
+              "end_time": 1798887600000,
+              "low": 0.969,
+              "high": 0.9761
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798747200000,
+              "end_time": 1798887600000,
+              "low": 0.9783,
+              "high": 0.985
+            }
+          ]
+        },
+        "waktu_entry_wib": "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB).",
+        "cara_baca_singkat": "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "PULLBACK_DISCOUNT",
+      "readiness_label": "DISKON PULLBACK / REBOUND",
+      "tech_tags": [
+        "RVOL 2.0x",
+        "Di Atas EMA-20",
+        "RSI 44",
+        "MACD↑",
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 0.4077,
+        "amihud_label": "NORMAL",
+        "return_skew": -0.723,
+        "strev_zscore": -1.02,
+        "vwap_dev_pct": -0.68,
+        "sharpe_mom": -1.02,
+        "efficiency_ratio": 0.306,
+        "clv_mean": 0.188,
+        "alpha_score_delta": 2,
+        "alpha_tags": [
+          "Pullback Terkendali (Z -1.0)"
+        ],
+        "alpha_verdict": "NEUTRAL"
+      },
+      "orderbook": {
+        "symbol": "RENDER",
+        "bid_ask_spread_pct": 0.104,
+        "bid_depth_1pct_usd": 26516.35,
+        "ask_depth_1pct_usd": 21073.7,
+        "orderbook_imbalance": 0.114,
+        "ob_score_delta": 0,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": false,
+        "mcap_sweet_spot": true,
+        "reku_available": true
+      },
+      "bars_count": 100,
+      "debate": {
+        "symbol": "RENDER",
+        "track": "reku_overnight",
+        "chain": "cex",
+        "score": 75,
+        "grade": "B+",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 73,
+        "bear_score": 42,
+        "net_score": 31,
+        "verdict": "APPROVE",
+        "verdict_label": "APPROVE ✅",
+        "sizing_note": "Eksekusi sesuai batas sizing rezim (Limit Buy)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 2.00x.",
+          "Struktur faktor konstruktif (ER 0.31, CLV +0.19, NORMAL).",
+          "Orderbook CCXT solid: spread 0.10%, imbalance +0.11 (bid dominan)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout."
+        ],
+        "risk_summary": "APPROVE ✅ (Bull 73 vs Bear 42) · Eksekusi sesuai batas sizing rezim (Limit Buy).",
+        "alpha_verdict": "NEUTRAL",
+        "entry_low": 0.9119999999999999,
+        "entry_high": 0.9408,
+        "sl": 0.8939759999999999,
+        "tp1": 1.01904,
+        "in_reku": true,
+        "idr": {
+          "current": 17975.0,
+          "entry_low": 17076.25,
+          "entry_high": 17615.5,
+          "sl": 16738.769375,
+          "tp1": 19080.4625,
+          "tp2": 19895.718625,
+          "tp3": 21292.061562500003
+        }
+      }
+    },
+    {
+      "id": "banana-gun",
+      "track": "reku_overnight",
+      "chain": "cex",
+      "coin_type": "Altcoin / Ekosistem",
+      "network_label": "Spot REKU IDR (Lightning)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "BANANA",
+      "name": "Banana Gun",
+      "image": "https://coin-images.coingecko.com/coins/images/31744/large/bg-logo-coingecko-200.png?1716971024",
+      "score": 74,
+      "grade": "B+",
+      "price_usd": 4.85,
+      "price_idr": 90377.325,
+      "market_cap": 21840446.0,
+      "mc_idr_miliar": 406.99,
+      "fdv": 40378924.0,
+      "float_pct": 54.1,
+      "volume_24h": 57402458.0,
+      "volume_1h": 28221.31,
+      "vol_mc_ratio": 2.628,
+      "chg_1h": -1.67,
+      "chg_24h": 1.1,
+      "chg_7d": 105.33,
+      "in_reku": true,
+      "reku_mode": "Lightning",
+      "reku_spread_pct": 0.6,
+      "reku_price_diff_pct": 0.0,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 0.0,
+        "ask": 0.0,
+        "mid": 90377.325,
+        "spread_pct": 0.6,
+        "zero_bid": false,
+        "price_diff_pct": 0.0,
+        "price_fallback_src": "gateio",
+        "mode": "Lightning",
+        "name": "Banana Gun",
+        "logo": "https://images.reku.id/accounts/banana.png?v=1",
+        "gate_usd": 4.85,
+        "gate_chg24": 1.1,
+        "gate_vol24": 2389259.205797
+      },
+      "narasi": "Spot IDR (REKU) — Banana Gun",
+      "catalysts": [
+        "Aset teregulasi di pasar spot Rupiah dengan kedalaman orderbook baik untuk sesi malam.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 262.8% dari Market Cap.",
+        "Konfluensi Teknikal: BB Squeeze (22.3%), RSI 49, OBV↑",
+        "Vibe Alpha (NEUTRAL): Skew Sehat (+0.67), Choppy (ER 0.01)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "GOLDEN_POCKET",
+        "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+        "swing_high": 5.979,
+        "swing_low": 3.728,
+        "ema20": 4.905095855886349,
+        "atr14": 0.28892857142857153,
+        "vol_ratio": 0.27,
+        "drawdown_from_high_pct": 18.88,
+        "fib_500": 4.8535,
+        "fib_618": 4.5878820000000005,
+        "fib_650": 4.51585,
+        "entry_low": 4.584462499999999,
+        "entry_high": 4.752999999999999,
+        "entry_mid": 4.668731249999999,
+        "sl": 4.3512575249999985,
+        "risk_pct": 6.8,
+        "tp1": 5.135604374999999,
+        "tp2": 6.002120894999999,
+        "tp3": 6.732310462499999,
+        "rr1": 1.47,
+        "rr2": 4.2,
+        "rr3": 6.5,
+        "tech_signals": {
+          "bb_squeeze": true,
+          "bb_width_pct": 22.31,
+          "bb_width_pctl": 18.8,
+          "bb_pos": 37.7,
+          "rsi14": 48.9,
+          "rsi_bull_div": false,
+          "ema20": 4.907010054895182,
+          "ema50": 4.740041874772174,
+          "above_ema20": false,
+          "ema_bull_align": true,
+          "macd_turning_up": false,
+          "rvol": 0.27,
+          "vol_surge": false,
+          "obv_rising": true,
+          "tech_bonus": 11,
+          "tech_tags": [
+            "BB Squeeze (22.3%)",
+            "RSI 49",
+            "OBV↑"
+          ],
+          "readiness_code": "WATCH_WAIT",
+          "readiness_label": "KONSOLIDASI / PANTAU"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.5097,
+          "amihud_label": "NORMAL",
+          "return_skew": 0.669,
+          "strev_zscore": 0.05,
+          "vwap_dev_pct": -5.56,
+          "sharpe_mom": 0.05,
+          "efficiency_ratio": 0.013,
+          "clv_mean": -0.048,
+          "alpha_score_delta": 0,
+          "alpha_tags": [
+            "Skew Sehat (+0.67)",
+            "Choppy (ER 0.01)"
+          ],
+          "alpha_verdict": "NEUTRAL"
+        },
+        "idr": {
+          "current": 90377.325,
+          "entry_low": 85429.16645624998,
+          "entry_high": 88569.77849999999,
+          "sl": 81083.50834961247,
+          "tp1": 95699.41972593748,
+          "tp2": 111846.52181787748,
+          "tp3": 125453.23931345623
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798822800000,
+              "end_time": 1798887600000,
+              "low": 4.592,
+              "high": 4.713
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798876800000,
+              "end_time": 1798887600000,
+              "low": 4.867,
+              "high": 4.928
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798686000000,
+              "end_time": 1798887600000,
+              "low": 3.856,
+              "high": 4.08
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798718400000,
+              "end_time": 1798887600000,
+              "low": 3.728,
+              "high": 3.91
+            }
+          ]
+        },
+        "waktu_entry_wib": "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB).",
+        "cara_baca_singkat": "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "WATCH_WAIT",
+      "readiness_label": "KONSOLIDASI / PANTAU",
+      "tech_tags": [
+        "BB Squeeze (22.3%)",
+        "RSI 49",
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 0.5097,
+        "amihud_label": "NORMAL",
+        "return_skew": 0.669,
+        "strev_zscore": 0.05,
+        "vwap_dev_pct": -5.56,
+        "sharpe_mom": 0.05,
+        "efficiency_ratio": 0.013,
+        "clv_mean": -0.048,
+        "alpha_score_delta": 0,
+        "alpha_tags": [
+          "Skew Sehat (+0.67)",
+          "Choppy (ER 0.01)"
+        ],
+        "alpha_verdict": "NEUTRAL"
+      },
+      "orderbook": {
+        "symbol": "BANANA",
+        "bid_ask_spread_pct": 0.248,
+        "bid_depth_1pct_usd": 3647.83,
+        "ask_depth_1pct_usd": 3389.91,
+        "orderbook_imbalance": 0.037,
+        "ob_score_delta": -3,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": false,
+        "velocity_pass": true,
+        "mcap_sweet_spot": true,
+        "reku_available": true
+      },
+      "bars_count": 100
+    },
+    {
+      "id": "skyai",
+      "track": "reku_overnight",
+      "chain": "cex",
+      "coin_type": "AI & DePIN",
+      "network_label": "Spot REKU IDR (Lightning)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "SKYAI",
+      "name": "SkyAI",
+      "image": "https://coin-images.coingecko.com/coins/images/55294/large/1.png?1745517593",
+      "score": 74,
+      "grade": "B+",
+      "price_usd": 0.01796,
+      "price_idr": 334.6756,
+      "market_cap": 17863209.0,
+      "mc_idr_miliar": 332.87,
+      "fdv": 17863209.0,
+      "float_pct": 100.0,
+      "volume_24h": 31176029.0,
+      "volume_1h": 102404.16,
+      "vol_mc_ratio": 1.745,
+      "chg_1h": 0.68,
+      "chg_24h": 14.98,
+      "chg_7d": -82.85,
+      "in_reku": true,
+      "reku_mode": "Lightning",
+      "reku_spread_pct": 0.6,
+      "reku_price_diff_pct": 0.0,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 0.0,
+        "ask": 0.0,
+        "mid": 334.6756,
+        "spread_pct": 0.6,
+        "zero_bid": false,
+        "price_diff_pct": 0.0,
+        "price_fallback_src": "gateio",
+        "mode": "Lightning",
+        "name": "SKYAI",
+        "logo": "https://images.reku.id/accounts/skyai.png?v=1",
+        "gate_usd": 0.01796,
+        "gate_chg24": 14.98,
+        "gate_vol24": 13723863.79976
+      },
+      "narasi": "Spot IDR (REKU) — SkyAI",
+      "catalysts": [
+        "Aset teregulasi di pasar spot Rupiah dengan kedalaman orderbook baik untuk sesi malam.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 174.5% dari Market Cap.",
+        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar.",
+        "Konfluensi Teknikal: Di Atas EMA-20, RSI 50, OBV↑",
+        "Vibe Alpha (NEUTRAL): Skew Sehat (+0.76)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "GOLDEN_POCKET",
+        "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+        "swing_high": 0.02247,
+        "swing_low": 0.0147,
+        "ema20": 0.01791130681564889,
+        "atr14": 0.0016771428571428566,
+        "vol_ratio": 0.16,
+        "drawdown_from_high_pct": 20.07,
+        "fib_500": 0.018585,
+        "fib_618": 0.01766814,
+        "fib_650": 0.0174195,
+        "entry_low": 0.017062,
+        "entry_high": 0.0176008,
+        "entry_mid": 0.0173314,
+        "sl": 0.0161528648,
+        "risk_pct": 6.8,
+        "tp1": 0.01906454,
+        "tp2": 0.022281247840000004,
+        "tp3": 0.024991878800000006,
+        "rr1": 1.47,
+        "rr2": 4.2,
+        "rr3": 6.5,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 23.94,
+          "bb_width_pctl": 75.0,
+          "bb_pos": 44.3,
+          "rsi14": 50.5,
+          "rsi_bull_div": false,
+          "ema20": 0.01792027143951243,
+          "ema50": 0.018103861704792557,
+          "above_ema20": true,
+          "ema_bull_align": false,
+          "macd_turning_up": false,
+          "rvol": 0.16,
+          "vol_surge": false,
+          "obv_rising": true,
+          "tech_bonus": 8,
+          "tech_tags": [
+            "Di Atas EMA-20",
+            "RSI 50",
+            "OBV↑"
+          ],
+          "readiness_code": "WATCH_WAIT",
+          "readiness_label": "KONSOLIDASI / PANTAU"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.0602,
+          "amihud_label": "NORMAL",
+          "return_skew": 0.759,
+          "strev_zscore": 0.97,
+          "vwap_dev_pct": -2.46,
+          "sharpe_mom": 0.97,
+          "efficiency_ratio": 0.176,
+          "clv_mean": -0.204,
+          "alpha_score_delta": 2,
+          "alpha_tags": [
+            "Skew Sehat (+0.76)"
+          ],
+          "alpha_verdict": "NEUTRAL"
+        },
+        "idr": {
+          "current": 334.6755999999999,
+          "entry_low": 317.94181999999995,
+          "entry_high": 327.9820879999999,
+          "sl": 301.00054112799995,
+          "tp1": 355.2581494,
+          "tp2": 415.1998880624,
+          "tp3": 465.71113766800005
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798696800000,
+              "end_time": 1798887600000,
+              "low": 0.01712,
+              "high": 0.01797
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798822800000,
+              "end_time": 1798887600000,
+              "low": 0.01556,
+              "high": 0.01666
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798693200000,
+              "end_time": 1798887600000,
+              "low": 0.01647,
+              "high": 0.01712
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798812000000,
+              "end_time": 1798887600000,
+              "low": 0.0147,
+              "high": 0.01517
+            }
+          ]
+        },
+        "waktu_entry_wib": "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB).",
+        "cara_baca_singkat": "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "WATCH_WAIT",
+      "readiness_label": "KONSOLIDASI / PANTAU",
+      "tech_tags": [
+        "Di Atas EMA-20",
+        "RSI 50",
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 0.0602,
+        "amihud_label": "NORMAL",
+        "return_skew": 0.759,
+        "strev_zscore": 0.97,
+        "vwap_dev_pct": -2.46,
+        "sharpe_mom": 0.97,
+        "efficiency_ratio": 0.176,
+        "clv_mean": -0.204,
+        "alpha_score_delta": 2,
+        "alpha_tags": [
+          "Skew Sehat (+0.76)"
+        ],
+        "alpha_verdict": "NEUTRAL"
+      },
+      "orderbook": {
+        "symbol": "SKYAI",
+        "bid_ask_spread_pct": 0.112,
+        "bid_depth_1pct_usd": 6522.82,
+        "ask_depth_1pct_usd": 4762.44,
+        "orderbook_imbalance": 0.156,
+        "ob_score_delta": -3,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": true,
+        "mcap_sweet_spot": false,
+        "reku_available": true
+      },
+      "bars_count": 100
+    },
+    {
+      "id": "fartcoin",
+      "track": "reku_overnight",
+      "chain": "cex",
+      "coin_type": "Memecoin",
+      "network_label": "Spot REKU IDR (Lightning)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "FARTCOIN",
+      "name": "Fartcoin",
+      "image": "https://coin-images.coingecko.com/coins/images/50891/large/fart.jpg?1729503972",
+      "score": 68,
+      "grade": "B",
+      "price_usd": 0.06355,
+      "price_idr": 1184.2225,
+      "market_cap": 63525941.0,
+      "mc_idr_miliar": 1183.77,
+      "fdv": 63525941.0,
+      "float_pct": 100.0,
+      "volume_24h": 24828163.0,
+      "volume_1h": 26767.48,
+      "vol_mc_ratio": 0.391,
+      "chg_1h": 0.14,
+      "chg_24h": -4.01,
+      "chg_7d": -5.09,
+      "in_reku": true,
+      "reku_mode": "Lightning",
+      "reku_spread_pct": 0.6,
+      "reku_price_diff_pct": 0.0,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 0.0,
+        "ask": 0.0,
+        "mid": 1184.2225,
+        "spread_pct": 0.6,
+        "zero_bid": false,
+        "price_diff_pct": 0.0,
+        "price_fallback_src": "gateio",
+        "mode": "Lightning",
+        "name": "Fartcoin",
+        "logo": "https://images.reku.id/accounts/fartcoin.png?v=1",
+        "gate_usd": 0.06355,
+        "gate_chg24": -4.01,
+        "gate_vol24": 1109088.4782935
+      },
+      "narasi": "Mid-Cap CEX Swing — High-Float 100.0%",
+      "catalysts": [
+        "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 39.1% dari Market Cap.",
+        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar.",
+        "Konfluensi Teknikal: OBV↑",
+        "Vibe Alpha (NEUTRAL): Skew Sehat (+0.15), Tekanan Jual (CLV -0.46)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "GOLDEN_POCKET",
+        "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+        "swing_high": 0.07438,
+        "swing_low": 0.05765,
+        "ema20": 0.06567316481584541,
+        "atr14": 0.001387857142857141,
+        "vol_ratio": 0.7,
+        "drawdown_from_high_pct": 14.56,
+        "fib_500": 0.066015,
+        "fib_618": 0.06404086,
+        "fib_650": 0.06350549999999999,
+        "entry_low": 0.060372499999999996,
+        "entry_high": 0.062278999999999994,
+        "entry_mid": 0.06132575,
+        "sl": 0.057155598999999994,
+        "risk_pct": 6.8,
+        "tp1": 0.067458325,
+        "tp2": 0.07884038420000002,
+        "tp3": 0.08843173150000003,
+        "rr1": 1.47,
+        "rr2": 4.2,
+        "rr3": 6.5,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 16.66,
+          "bb_width_pctl": 43.8,
+          "bb_pos": 18.0,
+          "rsi14": 38.5,
+          "rsi_bull_div": false,
+          "ema20": 0.06568685453660514,
+          "ema50": 0.0656445357229279,
+          "above_ema20": false,
+          "ema_bull_align": true,
+          "macd_turning_up": false,
+          "rvol": 0.7,
+          "vol_surge": false,
+          "obv_rising": true,
+          "tech_bonus": 4,
+          "tech_tags": [
+            "OBV↑"
+          ],
+          "readiness_code": "WATCH_WAIT",
+          "readiness_label": "KONSOLIDASI / PANTAU"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.3556,
+          "amihud_label": "NORMAL",
+          "return_skew": 0.152,
+          "strev_zscore": -0.7,
+          "vwap_dev_pct": -9.23,
+          "sharpe_mom": -0.7,
+          "efficiency_ratio": 0.207,
+          "clv_mean": -0.46,
+          "alpha_score_delta": -1,
+          "alpha_tags": [
+            "Skew Sehat (+0.15)",
+            "Tekanan Jual (CLV -0.46)"
+          ],
+          "alpha_verdict": "NEUTRAL"
+        },
+        "idr": {
+          "current": 1184.2225,
+          "entry_low": 1125.011375,
+          "entry_high": 1160.53805,
+          "sl": 1065.06603205,
+          "tp1": 1257.0521837500003,
+          "tp2": 1469.1511703900005,
+          "tp3": 1647.8811354250008
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798797600000,
+              "end_time": 1798887600000,
+              "low": 0.06326,
+              "high": 0.0649
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798801200000,
+              "end_time": 1798887600000,
+              "low": 0.06511,
+              "high": 0.06773
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798664400000,
+              "end_time": 1798887600000,
+              "low": 0.06294,
+              "high": 0.06409
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798779600000,
+              "end_time": 1798887600000,
+              "low": 0.06003,
+              "high": 0.06033
+            }
+          ]
+        },
+        "waktu_entry_wib": "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB).",
+        "cara_baca_singkat": "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "WATCH_WAIT",
+      "readiness_label": "KONSOLIDASI / PANTAU",
+      "tech_tags": [
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 0.3556,
+        "amihud_label": "NORMAL",
+        "return_skew": 0.152,
+        "strev_zscore": -0.7,
+        "vwap_dev_pct": -9.23,
+        "sharpe_mom": -0.7,
+        "efficiency_ratio": 0.207,
+        "clv_mean": -0.46,
+        "alpha_score_delta": -1,
+        "alpha_tags": [
+          "Skew Sehat (+0.15)",
+          "Tekanan Jual (CLV -0.46)"
+        ],
+        "alpha_verdict": "NEUTRAL"
+      },
+      "orderbook": {
+        "symbol": "FARTCOIN",
+        "bid_ask_spread_pct": 0.031,
+        "bid_depth_1pct_usd": 573.34,
+        "ask_depth_1pct_usd": 940.2,
+        "orderbook_imbalance": -0.242,
+        "ob_score_delta": -3,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": true,
+        "mcap_sweet_spot": true,
+        "reku_available": true
+      },
+      "bars_count": 100,
+      "also_in_midcap": true,
+      "debate": {
+        "symbol": "FARTCOIN",
+        "track": "multibagger_blueprint",
+        "chain": "cex",
+        "score": 68,
+        "grade": "B",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 63,
+        "bear_score": 74,
+        "net_score": -11,
+        "verdict": "APPROVE_CAUTIOUS",
+        "verdict_label": "CAUTIOUS ⚡",
+        "sizing_note": "Setengah ukuran posisi (50% cap rezim) · Wajib Limit Buy",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 0.70x.",
+          "Float tinggi (100.0%) minim tekanan unlock VC.",
+          "Dukungan sosial aktif (17 post X / 0 thread Reddit 24J)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout.",
+          "Candle 1H belum reclaim EMA-20; momentum jangka pendek masih lemah.",
+          "Orderbook CCXT lemah: spread 0.03%, imbalance -0.24, depth $1,514."
+        ],
+        "risk_summary": "CAUTIOUS ⚡ (Bull 63 vs Bear 74) · Setengah ukuran posisi (50% cap rezim) · Wajib Limit Buy.",
+        "alpha_verdict": "NEUTRAL",
+        "entry_low": 0.060372499999999996,
+        "entry_high": 0.062278999999999994,
+        "sl": 0.057155598999999994,
+        "tp1": 0.067458325,
+        "in_reku": true,
+        "idr": {
+          "current": 1184.2225,
+          "entry_low": 1125.011375,
+          "entry_high": 1160.53805,
+          "sl": 1065.06603205,
+          "tp1": 1257.0521837500003,
+          "tp2": 1469.1511703900005,
+          "tp3": 1647.8811354250008
+        }
+      }
+    },
+    {
+      "id": "grass",
+      "track": "reku_overnight",
+      "chain": "cex",
+      "coin_type": "AI & DePIN",
+      "network_label": "Spot REKU IDR (Lightning)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "GRASS",
+      "name": "Grass",
+      "image": "https://coin-images.coingecko.com/coins/images/40094/large/Grass.jpg?1725697048",
+      "score": 67,
+      "grade": "B",
+      "price_usd": 0.3623,
+      "price_idr": 6751.2793,
+      "market_cap": 270584562.0,
+      "mc_idr_miliar": 5042.21,
+      "fdv": 362771826.0,
+      "float_pct": 74.6,
+      "volume_24h": 8344500.0,
+      "volume_1h": 47046.15,
+      "vol_mc_ratio": 0.031,
+      "chg_1h": 0.14,
+      "chg_24h": 5.71,
+      "chg_7d": 18.96,
+      "in_reku": true,
+      "reku_mode": "Lightning",
+      "reku_spread_pct": 0.6,
+      "reku_price_diff_pct": 0.0,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 0.0,
+        "ask": 0.0,
+        "mid": 6751.2793,
+        "spread_pct": 0.6,
+        "zero_bid": false,
+        "price_diff_pct": 0.0,
+        "price_fallback_src": "gateio",
+        "mode": "Lightning",
+        "name": "Grass",
+        "logo": "https://images.reku.id/accounts/grass.png?v=1",
+        "gate_usd": 0.3623,
+        "gate_chg24": 5.71,
+        "gate_vol24": 228490.678781
+      },
+      "narasi": "Spot IDR (REKU) — Grass",
+      "catalysts": [
+        "Aset teregulasi di pasar spot Rupiah dengan kedalaman orderbook baik untuk sesi malam.",
+        "Konfluensi Teknikal: RVOL 4.8x, Di Atas EMA-20, RSI 64, MACD↑, OBV↑",
+        "Vibe Alpha (WEAK_ALPHA): Amihud Tipis, Skew Sehat (+0.36), Choppy (ER 0.13)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "BREAKOUT",
+        "pattern": "BREAKOUT MOMENTUM AKTIF (Retest Pivot)",
+        "swing_high": 0.3715,
+        "swing_low": 0.3309,
+        "ema20": 0.34842009609526237,
+        "atr14": 0.008585714285714299,
+        "vol_ratio": 4.82,
+        "drawdown_from_high_pct": 2.48,
+        "fib_500": 0.3512,
+        "fib_618": 0.34640920000000003,
+        "fib_650": 0.34511000000000003,
+        "entry_low": 0.34724281199999996,
+        "entry_high": 0.355054,
+        "entry_mid": 0.35114840599999997,
+        "sl": 0.32727031439199994,
+        "risk_pct": 6.8,
+        "tp1": 0.38099602051000003,
+        "tp2": 0.41084363502000004,
+        "tp3": 0.4466607724320001,
+        "rr1": 1.25,
+        "rr2": 2.5,
+        "rr3": 4.0,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 10.15,
+          "bb_width_pctl": 89.6,
+          "bb_pos": 91.0,
+          "rsi14": 64.1,
+          "rsi_bull_div": false,
+          "ema20": 0.34827429251893277,
+          "ema50": 0.34384528702380573,
+          "above_ema20": true,
+          "ema_bull_align": true,
+          "macd_turning_up": true,
+          "rvol": 4.82,
+          "vol_surge": true,
+          "obv_rising": true,
+          "tech_bonus": 14,
+          "tech_tags": [
+            "RVOL 4.8x",
+            "Di Atas EMA-20",
+            "RSI 64",
+            "MACD↑",
+            "OBV↑"
+          ],
+          "readiness_code": "READY_PUMP",
+          "readiness_label": "SIAP NAIK (BB Squeeze / RVOL)"
+        },
+        "quant_factors": {
+          "amihud_illiq": 1.9009,
+          "amihud_label": "TIPIS / RAWAN SLIPPAGE",
+          "return_skew": 0.361,
+          "strev_zscore": 0.57,
+          "vwap_dev_pct": 3.08,
+          "sharpe_mom": 0.57,
+          "efficiency_ratio": 0.125,
+          "clv_mean": 0.146,
+          "alpha_score_delta": -5,
+          "alpha_tags": [
+            "Amihud Tipis",
+            "Skew Sehat (+0.36)",
+            "Choppy (ER 0.13)"
+          ],
+          "alpha_verdict": "WEAK_ALPHA"
+        },
+        "idr": {
+          "current": 6751.2793,
+          "entry_low": 6470.696132291999,
+          "entry_high": 6616.2537139999995,
+          "sl": 6098.51862837207,
+          "tp1": 7099.67029161341,
+          "tp2": 7655.865660080821,
+          "tp3": 8323.300102241714
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798873200000,
+              "end_time": 1798887600000,
+              "low": 0.3414,
+              "high": 0.3453
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798876800000,
+              "end_time": 1798887600000,
+              "low": 0.3502,
+              "high": 0.3544
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798869600000,
+              "end_time": 1798887600000,
+              "low": 0.3341,
+              "high": 0.3414
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798880400000,
+              "end_time": 1798887600000,
+              "low": 0.3544,
+              "high": 0.3612
+            }
+          ]
+        },
+        "waktu_entry_wib": "Masuk bertahap saat retest pivot di jendela optimal 07:35–08:45 WIB (pra-Asia) atau 18:15–20:00 WIB (pra-NY breakout); hindari FOMO 22:00 WIB.",
+        "cara_baca_singkat": "Harga sedang mendorong keluar dari resistensi / BB Squeeze 1H dengan dukungan volume. Antri di kotak biru (Zona Entry), pasang SL otomatis di garis merah, dan jual 40% di garis hijau TP1 lalu geser SL ke BEP.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "READY_PUMP",
+      "readiness_label": "SIAP NAIK (BB Squeeze / RVOL)",
+      "tech_tags": [
+        "RVOL 4.8x",
+        "Di Atas EMA-20",
+        "RSI 64",
+        "MACD↑",
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 1.9009,
+        "amihud_label": "TIPIS / RAWAN SLIPPAGE",
+        "return_skew": 0.361,
+        "strev_zscore": 0.57,
+        "vwap_dev_pct": 3.08,
+        "sharpe_mom": 0.57,
+        "efficiency_ratio": 0.125,
+        "clv_mean": 0.146,
+        "alpha_score_delta": -5,
+        "alpha_tags": [
+          "Amihud Tipis",
+          "Skew Sehat (+0.36)",
+          "Choppy (ER 0.13)"
+        ],
+        "alpha_verdict": "WEAK_ALPHA"
+      },
+      "orderbook": {
+        "symbol": "GRASS",
+        "bid_ask_spread_pct": 0.055,
+        "bid_depth_1pct_usd": 4204.98,
+        "ask_depth_1pct_usd": 3619.58,
+        "orderbook_imbalance": 0.075,
+        "ob_score_delta": -3,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": false,
+        "mcap_sweet_spot": true,
+        "reku_available": true
+      },
+      "bars_count": 100
+    }
+  ],
+  "reku_top_gainers": [
+    {
+      "symbol": "A2Z",
+      "name": "Arena-Z",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 0.3111,
+      "price_usd": 1.6695e-05,
+      "chg_24h": 31.12,
+      "volume_24h": 62044.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/a2z.png?v=1"
+    },
+    {
+      "symbol": "AVNT",
+      "name": "Veranta",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 957.4406,
+      "price_usd": 0.05138,
+      "chg_24h": 21.23,
+      "volume_24h": 210630.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/avnt.png?v=1"
+    },
+    {
+      "symbol": "SKYAI",
+      "name": "SKYAI",
+      "coin_type": "AI & DePIN",
+      "reku_mode": "Lightning",
+      "price_idr": 334.6756,
+      "price_usd": 0.01796,
+      "chg_24h": 14.98,
+      "volume_24h": 13723864.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/skyai.png?v=1"
+    },
+    {
+      "symbol": "JELLYJELLY",
+      "name": "Jelly-My-Jelly",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 697.4893,
+      "price_usd": 0.03743,
+      "chg_24h": 14.6,
+      "volume_24h": 750533.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/jellyjelly.png?v=1"
+    },
+    {
+      "symbol": "INIT",
+      "name": "Initia",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 4112.0751,
+      "price_usd": 0.22067,
+      "chg_24h": 14.28,
+      "volume_24h": 107583.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/init.png?v=1"
+    },
+    {
+      "symbol": "ENJ",
+      "name": "Enjin Coin",
+      "coin_type": "GameFi / Metaverse",
+      "reku_mode": "Lightning",
+      "price_idr": 370.8265,
+      "price_usd": 0.0199,
+      "chg_24h": 9.4,
+      "volume_24h": 149169.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/enj.png?v=4"
+    },
+    {
+      "symbol": "PIEVERSE",
+      "name": "Pieverse",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 81170.0186,
+      "price_usd": 4.3559,
+      "chg_24h": 6.88,
+      "volume_24h": 2155522.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/pieverse.png?v=1"
+    },
+    {
+      "symbol": "TRUST",
+      "name": "Intuition",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 1269.3821,
+      "price_usd": 0.06812,
+      "chg_24h": 6.27,
+      "volume_24h": 284652.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/trust.png?v=1"
+    },
+    {
+      "symbol": "GRASS",
+      "name": "Grass",
+      "coin_type": "AI & DePIN",
+      "reku_mode": "Lightning",
+      "price_idr": 6751.2793,
+      "price_usd": 0.3623,
+      "chg_24h": 5.71,
+      "volume_24h": 228491.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/grass.png?v=1"
+    },
+    {
+      "symbol": "BANANA",
+      "name": "Banana Gun",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 90377.325,
+      "price_usd": 4.85,
+      "chg_24h": 1.1,
+      "volume_24h": 2389259.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/banana.png?v=1"
+    },
+    {
+      "symbol": "XDC",
+      "name": "XDC Network",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 417.7855,
+      "price_usd": 0.02242,
+      "chg_24h": 0.49,
+      "volume_24h": 272535.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/xdc.png?v=1"
+    },
+    {
+      "symbol": "TUT",
+      "name": "Tutorial",
+      "coin_type": "Altcoin / Ekosistem",
+      "reku_mode": "Lightning",
+      "price_idr": 190.1837,
+      "price_usd": 0.010206,
+      "chg_24h": 0.32,
+      "volume_24h": 296139.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/tut.png?v=1"
+    },
+    {
+      "symbol": "QNT",
+      "name": "Quant",
+      "coin_type": "Oracle / Infra",
+      "reku_mode": "Lightning",
+      "price_idr": 2169614.835,
+      "price_usd": 116.43,
+      "chg_24h": 0.3,
+      "volume_24h": 427764.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/qnt.png?v=1"
+    },
+    {
+      "symbol": "BAL",
+      "name": "Balancer",
+      "coin_type": "DeFi",
+      "reku_mode": "Lightning",
+      "price_idr": 2165.9997,
+      "price_usd": 0.116236,
+      "chg_24h": 0.22,
+      "volume_24h": 292081.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/bal.png?v=7"
+    },
+    {
+      "symbol": "POPCAT",
+      "name": "Popcat (SOL)",
+      "coin_type": "Memecoin",
+      "reku_mode": "Lightning",
+      "price_idr": 518.5981,
+      "price_usd": 0.02783,
+      "chg_24h": 0.14,
+      "volume_24h": 746252.0,
+      "spread_pct": 0.6,
+      "image": "https://images.reku.id/accounts/popcat.png?v=1"
+    }
+  ],
+  "reku_universe": {
+    "total": 429,
+    "orderbook": 40,
+    "lightning": 389,
+    "priced_count": 407,
+    "unpriced_count": 22,
+    "clean_orderbook": 21,
+    "rejected_orderbook_spread_or_diff": 19
+  },
+  "multibagger_blueprint": [
+    {
+      "id": "algorand",
+      "track": "multibagger_blueprint",
+      "chain": "cex",
+      "coin_type": "Layer 1",
+      "network_label": "Spot REKU IDR (Lightning)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "ALGO",
+      "name": "Algorand",
+      "image": "https://coin-images.coingecko.com/coins/images/4380/large/download.png?1696504978",
+      "score": 81,
+      "grade": "A",
+      "price_usd": 0.10862,
+      "price_idr": 2024.0794,
+      "market_cap": 981595223.0,
+      "mc_idr_miliar": 18291.54,
+      "fdv": 981908420.0,
+      "float_pct": 100.0,
+      "volume_24h": 65778392.0,
+      "volume_1h": 51482.45,
+      "vol_mc_ratio": 0.067,
+      "chg_1h": 2.63,
+      "chg_24h": -2.82,
+      "chg_7d": -0.65,
+      "in_reku": true,
+      "reku_mode": "Lightning",
+      "reku_spread_pct": 0.6,
+      "reku_price_diff_pct": 0.0,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 0.0,
+        "ask": 0.0,
+        "mid": 2024.0794,
+        "spread_pct": 0.6,
+        "zero_bid": false,
+        "price_diff_pct": 0.0,
+        "price_fallback_src": "gateio",
+        "mode": "Lightning",
+        "name": "Algorand",
+        "logo": "https://images.reku.id/accounts/algo.png?v=3",
+        "gate_usd": 0.10862,
+        "gate_chg24": -2.82,
+        "gate_vol24": 679910.8468012
+      },
+      "narasi": "Mid-Cap CEX Swing — High-Float 100.0%",
+      "catalysts": [
+        "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
+        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar.",
+        "Konfluensi Teknikal: RVOL 2.1x, Di Atas EMA-20, RSI 54, MACD↑, OBV↑",
+        "Vibe Alpha (NEUTRAL): Skew Sehat (+0.18), Pullback Terkendali (Z -0.5), Choppy (ER 0.12)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "GOLDEN_POCKET",
+        "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+        "swing_high": 0.11722,
+        "swing_low": 0.1017,
+        "ema20": 0.1066259918409874,
+        "atr14": 0.001937857142857144,
+        "vol_ratio": 2.06,
+        "drawdown_from_high_pct": 7.34,
+        "fib_500": 0.10946,
+        "fib_618": 0.10762864,
+        "fib_650": 0.107132,
+        "entry_low": 0.10318899999999999,
+        "entry_high": 0.10644759999999999,
+        "entry_mid": 0.10481829999999999,
+        "sl": 0.1001745,
+        "risk_pct": 4.43,
+        "tp1": 0.11530013,
+        "tp2": 0.12420400000000001,
+        "tp3": 0.13429200000000002,
+        "rr1": 2.26,
+        "rr2": 4.17,
+        "rr3": 6.35,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 12.35,
+          "bb_width_pctl": 79.2,
+          "bb_pos": 62.8,
+          "rsi14": 54.4,
+          "rsi_bull_div": false,
+          "ema20": 0.10663214292087939,
+          "ema50": 0.10934082852804833,
+          "above_ema20": true,
+          "ema_bull_align": false,
+          "macd_turning_up": true,
+          "rvol": 2.06,
+          "vol_surge": true,
+          "obv_rising": true,
+          "tech_bonus": 14,
+          "tech_tags": [
+            "RVOL 2.1x",
+            "Di Atas EMA-20",
+            "RSI 54",
+            "MACD↑",
+            "OBV↑"
+          ],
+          "readiness_code": "READY_PUMP",
+          "readiness_label": "SIAP NAIK (BB Squeeze / RVOL)"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.4058,
+          "amihud_label": "NORMAL",
+          "return_skew": 0.183,
+          "strev_zscore": -0.52,
+          "vwap_dev_pct": 0.28,
+          "sharpe_mom": -0.52,
+          "efficiency_ratio": 0.124,
+          "clv_mean": -0.023,
+          "alpha_score_delta": 2,
+          "alpha_tags": [
+            "Skew Sehat (+0.18)",
+            "Pullback Terkendali (Z -0.5)",
+            "Choppy (ER 0.12)"
+          ],
+          "alpha_verdict": "NEUTRAL"
+        },
+        "idr": {
+          "current": 2024.0794,
+          "entry_low": 1922.8754299999998,
+          "entry_high": 1983.597812,
+          "sl": 1866.701729472473,
+          "tp1": 2148.5602831,
+          "tp2": 2314.479449434727,
+          "tp3": 2502.4642863634695
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798869600000,
+              "end_time": 1798887600000,
+              "low": 0.10398,
+              "high": 0.1042
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798884000000,
+              "end_time": 1798887600000,
+              "low": 0.10494,
+              "high": 0.1056
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798804800000,
+              "end_time": 1798887600000,
+              "low": 0.11023,
+              "high": 0.11165
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798880400000,
+              "end_time": 1798887600000,
+              "low": 0.10408,
+              "high": 0.10494
+            }
+          ]
+        },
+        "waktu_entry_wib": "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB).",
+        "cara_baca_singkat": "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "READY_PUMP",
+      "readiness_label": "SIAP NAIK (BB Squeeze / RVOL)",
+      "tech_tags": [
+        "RVOL 2.1x",
+        "Di Atas EMA-20",
+        "RSI 54",
+        "MACD↑",
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 0.4058,
+        "amihud_label": "NORMAL",
+        "return_skew": 0.183,
+        "strev_zscore": -0.52,
+        "vwap_dev_pct": 0.28,
+        "sharpe_mom": -0.52,
+        "efficiency_ratio": 0.124,
+        "clv_mean": -0.023,
+        "alpha_score_delta": 2,
+        "alpha_tags": [
+          "Skew Sehat (+0.18)",
+          "Pullback Terkendali (Z -0.5)",
+          "Choppy (ER 0.12)"
+        ],
+        "alpha_verdict": "NEUTRAL"
+      },
+      "orderbook": {
+        "symbol": "ALGO",
+        "bid_ask_spread_pct": 0.055,
+        "bid_depth_1pct_usd": 15206.67,
+        "ask_depth_1pct_usd": 1770.3,
+        "orderbook_imbalance": 0.791,
+        "ob_score_delta": 0,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": false,
+        "mcap_sweet_spot": false,
+        "reku_available": true
+      },
+      "bars_count": 100,
+      "debate": {
+        "symbol": "ALGO",
+        "track": "multibagger_blueprint",
+        "chain": "cex",
+        "score": 81,
+        "grade": "A",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 65,
+        "bear_score": 42,
+        "net_score": 23,
+        "verdict": "APPROVE",
+        "verdict_label": "APPROVE ✅",
+        "sizing_note": "Eksekusi sesuai batas sizing rezim (Limit Buy)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 2.06x.",
+          "Orderbook CCXT solid: spread 0.06%, imbalance +0.79 (bid dominan).",
+          "Dukungan sosial aktif (0 post X / 1 thread Reddit 24J)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout."
+        ],
+        "risk_summary": "APPROVE ✅ (Bull 65 vs Bear 42) · Eksekusi sesuai batas sizing rezim (Limit Buy).",
+        "alpha_verdict": "NEUTRAL",
+        "entry_low": 0.10318899999999999,
+        "entry_high": 0.10644759999999999,
+        "sl": 0.1001745,
+        "tp1": 0.11530013,
+        "in_reku": true,
+        "idr": {
+          "current": 2024.0794,
+          "entry_low": 1922.8754299999998,
+          "entry_high": 1983.597812,
+          "sl": 1866.701729472473,
+          "tp1": 2148.5602831,
+          "tp2": 2314.479449434727,
+          "tp3": 2502.4642863634695
+        }
+      }
+    },
+    {
+      "id": "fartcoin",
+      "track": "multibagger_blueprint",
+      "chain": "cex",
+      "coin_type": "Memecoin",
+      "network_label": "Spot REKU IDR (Lightning)",
+      "price_source": "Gate.io Spot + REKU IDR",
+      "address": "",
+      "symbol": "FARTCOIN",
+      "name": "Fartcoin",
+      "image": "https://coin-images.coingecko.com/coins/images/50891/large/fart.jpg?1729503972",
+      "score": 68,
+      "grade": "B",
+      "price_usd": 0.06355,
+      "price_idr": 1184.2225,
+      "market_cap": 63525941.0,
+      "mc_idr_miliar": 1183.77,
+      "fdv": 63525941.0,
+      "float_pct": 100.0,
+      "volume_24h": 24828163.0,
+      "volume_1h": 26767.48,
+      "vol_mc_ratio": 0.391,
+      "chg_1h": 0.14,
+      "chg_24h": -4.01,
+      "chg_7d": -5.09,
+      "in_reku": true,
+      "reku_mode": "Lightning",
+      "reku_spread_pct": 0.6,
+      "reku_price_diff_pct": 0.0,
+      "reku_spread_warn": false,
+      "reku": {
+        "bid": 0.0,
+        "ask": 0.0,
+        "mid": 1184.2225,
+        "spread_pct": 0.6,
+        "zero_bid": false,
+        "price_diff_pct": 0.0,
+        "price_fallback_src": "gateio",
+        "mode": "Lightning",
+        "name": "Fartcoin",
+        "logo": "https://images.reku.id/accounts/fartcoin.png?v=1",
+        "gate_usd": 0.06355,
+        "gate_chg24": -4.01,
+        "gate_vol24": 1109088.4782935
+      },
+      "narasi": "Mid-Cap CEX Swing — High-Float 100.0%",
+      "catalysts": [
+        "Struktur pasokan bersih dari risiko unlock VC masif dengan perputaran volume sehat.",
+        "Velocity likuiditas tinggi: Volume 24H mencapai 39.1% dari Market Cap.",
+        "Anti-VC Overhang: 100.0% suplai sudah beredar di pasar.",
+        "Konfluensi Teknikal: OBV↑",
+        "Vibe Alpha (NEUTRAL): Skew Sehat (+0.15), Tekanan Jual (CLV -0.46)"
+      ],
+      "twitter": "",
+      "website": "",
+      "levels": {
+        "pattern_code": "GOLDEN_POCKET",
+        "pattern": "GOLDEN POCKET RETEST (Fib 0.618–0.65)",
+        "swing_high": 0.07438,
+        "swing_low": 0.05765,
+        "ema20": 0.06567316481584541,
+        "atr14": 0.001387857142857141,
+        "vol_ratio": 0.7,
+        "drawdown_from_high_pct": 14.56,
+        "fib_500": 0.066015,
+        "fib_618": 0.06404086,
+        "fib_650": 0.06350549999999999,
+        "entry_low": 0.060372499999999996,
+        "entry_high": 0.062278999999999994,
+        "entry_mid": 0.06132575,
+        "sl": 0.057155598999999994,
+        "risk_pct": 6.8,
+        "tp1": 0.067458325,
+        "tp2": 0.07884038420000002,
+        "tp3": 0.08843173150000003,
+        "rr1": 1.47,
+        "rr2": 4.2,
+        "rr3": 6.5,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 16.66,
+          "bb_width_pctl": 43.8,
+          "bb_pos": 18.0,
+          "rsi14": 38.5,
+          "rsi_bull_div": false,
+          "ema20": 0.06568685453660514,
+          "ema50": 0.0656445357229279,
+          "above_ema20": false,
+          "ema_bull_align": true,
+          "macd_turning_up": false,
+          "rvol": 0.7,
+          "vol_surge": false,
+          "obv_rising": true,
+          "tech_bonus": 4,
+          "tech_tags": [
+            "OBV↑"
+          ],
+          "readiness_code": "WATCH_WAIT",
+          "readiness_label": "KONSOLIDASI / PANTAU"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.3556,
+          "amihud_label": "NORMAL",
+          "return_skew": 0.152,
+          "strev_zscore": -0.7,
+          "vwap_dev_pct": -9.23,
+          "sharpe_mom": -0.7,
+          "efficiency_ratio": 0.207,
+          "clv_mean": -0.46,
+          "alpha_score_delta": -1,
+          "alpha_tags": [
+            "Skew Sehat (+0.15)",
+            "Tekanan Jual (CLV -0.46)"
+          ],
+          "alpha_verdict": "NEUTRAL"
+        },
+        "idr": {
+          "current": 1184.2225,
+          "entry_low": 1125.011375,
+          "entry_high": 1160.53805,
+          "sl": 1065.06603205,
+          "tp1": 1257.0521837500003,
+          "tp2": 1469.1511703900005,
+          "tp3": 1647.8811354250008
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798797600000,
+              "end_time": 1798887600000,
+              "low": 0.06326,
+              "high": 0.0649
+            },
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798801200000,
+              "end_time": 1798887600000,
+              "low": 0.06511,
+              "high": 0.06773
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798664400000,
+              "end_time": 1798887600000,
+              "low": 0.06294,
+              "high": 0.06409
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798779600000,
+              "end_time": 1798887600000,
+              "low": 0.06003,
+              "high": 0.06033
+            }
+          ]
+        },
+        "waktu_entry_wib": "Antri Limit Buy bertahap di Zona Golden Pocket pada 07:35–08:45 WIB atau 18:15–19:30 WIB (sebelum lonjakan volume 20:00 WIB & sweep 21:00 WIB).",
+        "cara_baca_singkat": "Koin melakukan koreksi terkendali ke area diskon Fibonacci 0.618–0.65 (kotak biru) di atas EMA-20. Risiko ke garis merah (SL) tipis sementara ruang pantul ke TP1–TP3 sangat terukur.",
+        "tStart": 1798718400000,
+        "tEnd": 1798887600000
+      },
+      "readiness_code": "WATCH_WAIT",
+      "readiness_label": "KONSOLIDASI / PANTAU",
+      "tech_tags": [
+        "OBV↑"
+      ],
+      "quant_factors": {
+        "amihud_illiq": 0.3556,
+        "amihud_label": "NORMAL",
+        "return_skew": 0.152,
+        "strev_zscore": -0.7,
+        "vwap_dev_pct": -9.23,
+        "sharpe_mom": -0.7,
+        "efficiency_ratio": 0.207,
+        "clv_mean": -0.46,
+        "alpha_score_delta": -1,
+        "alpha_tags": [
+          "Skew Sehat (+0.15)",
+          "Tekanan Jual (CLV -0.46)"
+        ],
+        "alpha_verdict": "NEUTRAL"
+      },
+      "orderbook": {
+        "symbol": "FARTCOIN",
+        "bid_ask_spread_pct": 0.031,
+        "bid_depth_1pct_usd": 573.34,
+        "ask_depth_1pct_usd": 940.2,
+        "orderbook_imbalance": -0.242,
+        "ob_score_delta": -3,
+        "ob_source": "ccxt:gate"
+      },
+      "pillars": {
+        "float_pass": true,
+        "velocity_pass": true,
+        "mcap_sweet_spot": true,
+        "reku_available": true
+      },
+      "bars_count": 100,
+      "debate": {
+        "symbol": "FARTCOIN",
+        "track": "multibagger_blueprint",
+        "chain": "cex",
+        "score": 68,
+        "grade": "B",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 63,
+        "bear_score": 74,
+        "net_score": -11,
+        "verdict": "APPROVE_CAUTIOUS",
+        "verdict_label": "CAUTIOUS ⚡",
+        "sizing_note": "Setengah ukuran posisi (50% cap rezim) · Wajib Limit Buy",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 0.70x.",
+          "Float tinggi (100.0%) minim tekanan unlock VC.",
+          "Dukungan sosial aktif (17 post X / 0 thread Reddit 24J)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout.",
+          "Candle 1H belum reclaim EMA-20; momentum jangka pendek masih lemah.",
+          "Orderbook CCXT lemah: spread 0.03%, imbalance -0.24, depth $1,514."
+        ],
+        "risk_summary": "CAUTIOUS ⚡ (Bull 63 vs Bear 74) · Setengah ukuran posisi (50% cap rezim) · Wajib Limit Buy.",
+        "alpha_verdict": "NEUTRAL",
+        "entry_low": 0.060372499999999996,
+        "entry_high": 0.062278999999999994,
+        "sl": 0.057155598999999994,
+        "tp1": 0.067458325,
+        "in_reku": true,
+        "idr": {
+          "current": 1184.2225,
+          "entry_low": 1125.011375,
+          "entry_high": 1160.53805,
+          "sl": 1065.06603205,
+          "tp1": 1257.0521837500003,
+          "tp2": 1469.1511703900005,
+          "tp3": 1647.8811354250008
+        }
+      }
+    }
+  ],
+  "onchain_alpha": [],
+  "counts": {
+    "reku": 7,
+    "reku_gainers": 15,
+    "multibagger": 2,
+    "onchain": 0
+  },
+  "macro_debate": {
+    "bull_analyst": {
+      "score": 64,
+      "headline": "Argumen Bullish Makro",
+      "points": [
+        "Zona kontrarian Extreme Fear (F&G 12 — Extreme Fear): potensi technical rebound tinggi jika BTC bertahan.",
+        "Peluang rotasi pantulan tetap terbuka bila 2 koin BB Squeeze menembus resistensi.",
+        "Breadth & faktor kuat: 64% di atas EMA-20, 2 BB Squeeze, 1 STRONG_ALPHA."
+      ]
+    },
+    "bear_analyst": {
+      "score": 76,
+      "headline": "Argumen Bearish & Risiko",
+      "points": [
+        "Rezim RISK-OFF / DEFENSIF (F&G 12): risiko false breakout & likuidasi meningkat tajam.",
+        "Terdapat 4 kandidat berlabel WEAK_ALPHA (risiko slippage/overextension).",
+        "0 token on-chain lolos filter keamanan & likuiditas ketat — hindari spekulasi micro-cap."
+      ]
+    },
+    "risk_manager": {
+      "verdict": "DEFENSIF / TAHAN KAS",
+      "net_bias": -12,
+      "sizing_cap": "25%–35% modal · Wajib Limit Buy zona diskon",
+      "key_rule": "Tolak BASING tanpa reclaim EMA-20 + RVOL >=1.2x; kunci TP1 cepat & geser SL=BEP di +6%.",
+      "summary": "Skor Bull 64 vs Bear 76 (Bias -12) → DEFENSIF / TAHAN KAS. 25%–35% modal · Wajib Limit Buy zona diskon."
+    },
+    "breadth": {
+      "total_candidates": 11,
+      "above_ema20_pct": 63.6,
+      "avg_rsi14": 51.0,
+      "bb_squeeze_count": 2,
+      "strong_alpha_count": 1,
+      "weak_alpha_count": 4,
+      "avg_clv": -0.04
+    }
+  },
+  "conviction_debate": {
+    "top3": [
+      {
+        "symbol": "ALGO",
+        "track": "multibagger_blueprint",
+        "chain": "cex",
+        "score": 81,
+        "grade": "A",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 65,
+        "bear_score": 42,
+        "net_score": 23,
+        "verdict": "APPROVE",
+        "verdict_label": "APPROVE ✅",
+        "sizing_note": "Eksekusi sesuai batas sizing rezim (Limit Buy)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 2.06x.",
+          "Orderbook CCXT solid: spread 0.06%, imbalance +0.79 (bid dominan).",
+          "Dukungan sosial aktif (0 post X / 1 thread Reddit 24J)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout."
+        ],
+        "risk_summary": "APPROVE ✅ (Bull 65 vs Bear 42) · Eksekusi sesuai batas sizing rezim (Limit Buy).",
+        "alpha_verdict": "NEUTRAL",
+        "entry_low": 0.10318899999999999,
+        "entry_high": 0.10644759999999999,
+        "sl": 0.1001745,
+        "tp1": 0.11530013,
+        "in_reku": true,
+        "idr": {
+          "current": 2024.0794,
+          "entry_low": 1922.8754299999998,
+          "entry_high": 1983.597812,
+          "sl": 1866.701729472473,
+          "tp1": 2148.5602831,
+          "tp2": 2314.479449434727,
+          "tp3": 2502.4642863634695
+        }
+      },
+      {
+        "symbol": "BSV",
+        "track": "reku_overnight",
+        "chain": "cex",
+        "score": 77,
+        "grade": "B+",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 79,
+        "bear_score": 54,
+        "net_score": 25,
+        "verdict": "APPROVE",
+        "verdict_label": "APPROVE ✅",
+        "sizing_note": "Eksekusi sesuai batas sizing rezim (Limit Buy)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 2.17x.",
+          "Vibe Alpha KUAT: Sharpe -0.83, ER 0.23, CLV -0.12, NORMAL.",
+          "Float tinggi (100.0%) minim tekanan unlock VC."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout.",
+          "Orderbook CCXT lemah: spread 0.07%, imbalance -0.15, depth $10,428."
+        ],
+        "risk_summary": "APPROVE ✅ (Bull 79 vs Bear 54) · Eksekusi sesuai batas sizing rezim (Limit Buy).",
+        "alpha_verdict": "STRONG_ALPHA",
+        "entry_low": 12.958,
+        "entry_high": 13.3672,
+        "sl": 12.701909,
+        "tp1": 14.22,
+        "in_reku": true,
+        "idr": {
+          "current": 254174.58000000002,
+          "entry_low": 241465.851,
+          "entry_high": 249091.0884,
+          "sl": 236693.7232605,
+          "tp1": 264982.59,
+          "tp2": 280881.54540000006,
+          "tp3": 301079.3215567501
+        }
+      },
+      {
+        "symbol": "RENDER",
+        "track": "reku_overnight",
+        "chain": "cex",
+        "score": 75,
+        "grade": "B+",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 73,
+        "bear_score": 42,
+        "net_score": 31,
+        "verdict": "APPROVE",
+        "verdict_label": "APPROVE ✅",
+        "sizing_note": "Eksekusi sesuai batas sizing rezim (Limit Buy)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 2.00x.",
+          "Struktur faktor konstruktif (ER 0.31, CLV +0.19, NORMAL).",
+          "Orderbook CCXT solid: spread 0.10%, imbalance +0.11 (bid dominan)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout."
+        ],
+        "risk_summary": "APPROVE ✅ (Bull 73 vs Bear 42) · Eksekusi sesuai batas sizing rezim (Limit Buy).",
+        "alpha_verdict": "NEUTRAL",
+        "entry_low": 0.9119999999999999,
+        "entry_high": 0.9408,
+        "sl": 0.8939759999999999,
+        "tp1": 1.01904,
+        "in_reku": true,
+        "idr": {
+          "current": 17975.0,
+          "entry_low": 17076.25,
+          "entry_high": 17615.5,
+          "sl": 16738.769375,
+          "tp1": 19080.4625,
+          "tp2": 19895.718625,
+          "tp3": 21292.061562500003
+        }
+      }
+    ],
+    "vetoed": [
+      {
+        "symbol": "ENJ",
+        "track": "reku_overnight",
+        "chain": "cex",
+        "score": 82,
+        "grade": "A",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 56,
+        "bear_score": 86,
+        "net_score": -30,
+        "verdict": "VETO_DOWNGRADE",
+        "verdict_label": "VETO ⚠️",
+        "sizing_note": "Lewati sesi ini (skor Bear mendominasi)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 0.85x.",
+          "Float tinggi (98.9%) minim tekanan unlock VC."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout.",
+          "Amihud ILLIQ TIPIS / RAWAN SLIPPAGE — rawan slippage parah saat eksekusi SL.",
+          "Orderbook CCXT lemah: spread 0.35%, imbalance +0.50, depth $4,955."
+        ],
+        "risk_summary": "VETO: Skor Bear (86) jauh melampaui Bull (56).",
+        "alpha_verdict": "WEAK_ALPHA",
+        "entry_low": 0.018905,
+        "entry_high": 0.019502000000000002,
+        "sl": 0.017897662,
+        "tp1": 0.021123850000000003,
+        "in_reku": true,
+        "idr": {
+          "current": 370.82649999999995,
+          "entry_low": 352.285175,
+          "entry_high": 363.40997,
+          "sl": 333.51393757,
+          "tp1": 393.63232975,
+          "tp2": 460.048839206,
+          "tp3": 516.016199545
+        }
+      },
+      {
+        "symbol": "JELLYJELLY",
+        "track": "multibagger_blueprint",
+        "chain": "cex",
+        "score": 76,
+        "grade": "B+",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 65,
+        "bear_score": 86,
+        "net_score": -21,
+        "verdict": "VETO_DOWNGRADE",
+        "verdict_label": "VETO ⚠️",
+        "sizing_note": "Lewati sesi ini (skor Bear mendominasi)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 0.12x.",
+          "Orderbook CCXT solid: spread 0.05%, imbalance +0.52 (bid dominan).",
+          "Dukungan sosial aktif (5 post X / 0 thread Reddit 24J)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout.",
+          "Amihud ILLIQ TIPIS / RAWAN SLIPPAGE — rawan slippage parah saat eksekusi SL.",
+          "Orderbook CCXT lemah: spread 0.05%, imbalance +0.52, depth $1,499."
+        ],
+        "risk_summary": "VETO: Skor Bear (86) jauh melampaui Bull (65).",
+        "alpha_verdict": "WEAK_ALPHA",
+        "entry_low": 0.0353807075,
+        "entry_high": 0.036681399999999996,
+        "sl": 0.033580942094999996,
+        "tp1": 0.039634159125000006,
+        "in_reku": true,
+        "idr": {
+          "current": 697.4893,
+          "entry_low": 659.301760825,
+          "entry_high": 683.5395139999999,
+          "sl": 625.76403406845,
+          "tp1": 738.5627011537501,
+          "tp2": 863.1783714575103,
+          "tp3": 968.1885591488254
+        }
+      },
+      {
+        "symbol": "COMP",
+        "track": "multibagger_blueprint",
+        "chain": "cex",
+        "score": 71,
+        "grade": "B+",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 64,
+        "bear_score": 90,
+        "net_score": -26,
+        "verdict": "VETO_DOWNGRADE",
+        "verdict_label": "VETO ⚠️",
+        "sizing_note": "Lewati sesi ini (skor Bear mendominasi)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 0.67x.",
+          "Struktur faktor konstruktif (ER 0.17, CLV +0.38, TIPIS / RAWAN SLIPPAGE).",
+          "Float tinggi (100.0%) minim tekanan unlock VC."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout.",
+          "Candle 1H belum reclaim EMA-20; momentum jangka pendek masih lemah.",
+          "Amihud ILLIQ TIPIS / RAWAN SLIPPAGE — rawan slippage parah saat eksekusi SL."
+        ],
+        "risk_summary": "VETO: Skor Bear (90) jauh melampaui Bull (64).",
+        "alpha_verdict": "NEUTRAL",
+        "entry_low": 9.45725,
+        "entry_high": 9.7559,
+        "sl": 9.270344875,
+        "tp1": 10.5672325,
+        "in_reku": true,
+        "idr": {
+          "current": 185506.4475,
+          "entry_low": 176231.125125,
+          "entry_high": 181796.31855,
+          "sl": 172748.2415731875,
+          "tp1": 196915.09402125,
+          "tp2": 205328.7389476125,
+          "tp3": 219739.34355553126
+        }
+      },
+      {
+        "symbol": "GOMINING",
+        "track": "multibagger_blueprint",
+        "chain": "cex",
+        "score": 65,
+        "grade": "B",
+        "pattern_code": "GOLDEN_POCKET",
+        "bull_score": 63,
+        "bear_score": 98,
+        "net_score": -35,
+        "verdict": "VETO_DOWNGRADE",
+        "verdict_label": "VETO ⚠️",
+        "sizing_note": "Lewati sesi ini (skor Bear mendominasi)",
+        "bull_points": [
+          "Retest diskon GOLDEN POCKET (Fib 0.618–0.65) · RVOL 0.52x.",
+          "Float tinggi (100.0%) minim tekanan unlock VC.",
+          "Dukungan sosial aktif (1 post X / 0 thread Reddit 24J)."
+        ],
+        "bear_points": [
+          "Tekanan makro RISK-OFF (Extreme Fear) memperbesar risiko false breakout.",
+          "Candle 1H belum reclaim EMA-20; momentum jangka pendek masih lemah.",
+          "Distribusi return ekstrem (Skew +4.44) rawan spike & dump cepat."
+        ],
+        "risk_summary": "VETO: Skor Bear (98) jauh melampaui Bull (63).",
+        "alpha_verdict": "WEAK_ALPHA",
+        "entry_low": 0.343031225,
+        "entry_high": 0.355642,
+        "sl": 0.32558172285000003,
+        "tp1": 0.38427027375000006,
+        "in_reku": false,
+        "idr": {
+          "current": 6762.46005,
+          "entry_low": 6392.2153622625,
+          "entry_high": 6627.210849,
+          "sl": 6067.052614448326,
+          "tp1": 7160.684416194376,
+          "tp2": 7993.920982500001,
+          "tp3": 8978.661135000002
+        }
+      }
+    ],
+    "evaluated_count": 8
+  },
+  "macro_assets": [
+    {
+      "symbol": "BTC",
+      "name": "Bitcoin (BTC/USD)",
+      "track": "macro",
+      "coin_type": "Crypto Benchmark",
+      "tv_symbol": "BINANCE:BTCUSDT",
+      "source_label": "Yahoo BTC-USD / Gate.io",
+      "price_usd": 47122.77,
+      "price_idr": 878830000.0,
+      "idr_unit": "BTC",
+      "reku": {
+        "bid": 878290000.0,
+        "ask": 879370000.0,
+        "mid": 878830000.0,
+        "spread_pct": 0.123,
+        "zero_bid": false,
+        "price_diff_pct": -0.03,
+        "price_fallback_src": "reku_orderbook",
+        "mode": "Orderbook",
+        "name": "Bitcoin",
+        "logo": "https://images.reku.id/accounts/btc.png?v=5",
+        "gate_usd": 47175.0,
+        "gate_chg24": -4.95,
+        "gate_vol24": 518713470.851396
+      },
+      "chg_1h": -0.03,
+      "chg_24h": -4.46,
+      "chg_7d": -4.41,
+      "levels": {
+        "pattern_code": "BASING",
+        "pattern": "BASING / AKUMULASI DEKAT SUPPORT",
+        "swing_high": 65604.6015625,
+        "swing_low": 40863.9296875,
+        "ema20": 48486.89356574366,
+        "atr14": 2116.4386160714284,
+        "vol_ratio": 0.89,
+        "drawdown_from_high_pct": 28.17,
+        "fib_500": 53234.265625,
+        "fib_618": 50314.86634375,
+        "fib_650": 49523.16484375,
+        "entry_low": 45002.24490234375,
+        "entry_high": 47311.260609375,
+        "entry_mid": 46156.75275585937,
+        "sl": 42694.99629916992,
+        "risk_pct": 7.5,
+        "tp1": 55388.10330703125,
+        "tp2": 60696.12987395507,
+        "tp3": 68658.1697243408,
+        "rr1": 2.67,
+        "rr2": 4.2,
+        "rr3": 6.5,
+        "tech_signals": {
+          "bb_squeeze": true,
+          "bb_width_pct": 15.92,
+          "bb_width_pctl": 22.9,
+          "bb_pos": 47.6,
+          "rsi14": 42.4,
+          "rsi_bull_div": false,
+          "ema20": 48561.25830480776,
+          "ema50": 53888.72229010267,
+          "above_ema20": false,
+          "ema_bull_align": false,
+          "macd_turning_up": false,
+          "rvol": 0.89,
+          "vol_surge": false,
+          "obv_rising": false,
+          "tech_bonus": 7,
+          "tech_tags": [
+            "BB Squeeze (15.9%)",
+            "RSI 42"
+          ],
+          "readiness_code": "WATCH_WAIT",
+          "readiness_label": "KONSOLIDASI / PANTAU"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.0,
+          "amihud_label": "LIKUID",
+          "return_skew": -0.789,
+          "strev_zscore": -0.35,
+          "vwap_dev_pct": -0.22,
+          "sharpe_mom": -0.35,
+          "efficiency_ratio": 0.125,
+          "clv_mean": -0.187,
+          "alpha_score_delta": 2,
+          "alpha_tags": [
+            "Amihud Likuid",
+            "Pullback Terkendali (Z -0.3)",
+            "Choppy (ER 0.12)"
+          ],
+          "alpha_verdict": "NEUTRAL"
+        },
+        "idr": {
+          "current": 878830000.0,
+          "entry_low": 839282650.0,
+          "entry_high": 882345320.0,
+          "sl": 796252936.125,
+          "tp1": 1032976782.0,
+          "tp2": 1131970390.2749999,
+          "tp3": 1280460802.6874995
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1798070400000,
+              "end_time": 1798848000000,
+              "low": 48069.12109375,
+              "high": 49085.5
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1797984000000,
+              "end_time": 1798848000000,
+              "low": 46096.19921875,
+              "high": 48069.12109375
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798502400000,
+              "end_time": 1798848000000,
+              "low": 47689.91015625,
+              "high": 49233.6640625
+            }
+          ]
+        },
+        "waktu_entry_wib": "Akumulasi bertahap (DCA 2 termin) di area support 1H pada 07:35–08:45 WIB atau 18:15–19:30 WIB; konfirmasi tambahan saat candle 1H tutup di atas EMA-20.",
+        "cara_baca_singkat": "Harga sedang membentuk lantai dasar (basing) di dekat Demand Zone / Order Block. Pasang jaring beli di kotak biru di bawah harga live dan patuhi garis merah SL jika support jebol.",
+        "tStart": 1794787200000,
+        "tEnd": 1798848000000
+      }
+    },
+    {
+      "symbol": "XAUUSD",
+      "name": "Gold Spot / COMEX (XAU/USD)",
+      "track": "macro",
+      "coin_type": "Safe-Haven Commodity",
+      "tv_symbol": "OANDA:XAUUSD",
+      "source_label": "COMEX GC=F / XAUT Fallback",
+      "price_usd": 3588.9,
+      "price_idr": 2150157.0,
+      "idr_unit": "gram",
+      "chg_1h": 0.15,
+      "chg_24h": 1.58,
+      "chg_7d": -1.08,
+      "levels": {
+        "pattern_code": "BASING",
+        "pattern": "BASING / AKUMULASI DEKAT SUPPORT",
+        "swing_high": 4157.7001953125,
+        "swing_low": 3425.199951171875,
+        "ema20": 3659.4094339468948,
+        "atr14": 80.42857142857143,
+        "vol_ratio": 0.85,
+        "drawdown_from_high_pct": 13.68,
+        "fib_500": 3791.4500732421875,
+        "fib_618": 3705.0150444335936,
+        "fib_650": 3681.5750366210937,
+        "entry_low": 3459.4519506835936,
+        "entry_high": 3603.255501953125,
+        "entry_mid": 3531.3537263183593,
+        "sl": 3358.9162363978794,
+        "risk_pct": 4.88,
+        "tp1": 4157.7001953125,
+        "tp2": 4255.591183984375,
+        "tp3": 4652.197410801479,
+        "rr1": 3.63,
+        "rr2": 4.2,
+        "rr3": 6.5,
+        "tech_signals": {
+          "bb_squeeze": false,
+          "bb_width_pct": 8.89,
+          "bb_width_pctl": 54.2,
+          "bb_pos": 22.9,
+          "rsi14": 42.0,
+          "rsi_bull_div": true,
+          "ema20": 3660.9010535907246,
+          "ema50": 3802.7540351884068,
+          "above_ema20": false,
+          "ema_bull_align": false,
+          "macd_turning_up": true,
+          "rvol": 0.85,
+          "vol_surge": false,
+          "obv_rising": false,
+          "tech_bonus": 8,
+          "tech_tags": [
+            "RSI 42",
+            "MACD↑",
+            "RSI Bull Div"
+          ],
+          "readiness_code": "PULLBACK_DISCOUNT",
+          "readiness_label": "DISKON PULLBACK / REBOUND"
+        },
+        "quant_factors": {
+          "amihud_illiq": 0.098,
+          "amihud_label": "NORMAL",
+          "return_skew": 0.095,
+          "strev_zscore": 0.2,
+          "vwap_dev_pct": -2.57,
+          "sharpe_mom": 0.2,
+          "efficiency_ratio": 0.059,
+          "clv_mean": -0.372,
+          "alpha_score_delta": -5,
+          "alpha_tags": [
+            "Choppy (ER 0.06)",
+            "Tekanan Jual (CLV -0.37)"
+          ],
+          "alpha_verdict": "WEAK_ALPHA"
+        },
+        "idr": {
+          "current": 66877355.23022461,
+          "entry_low": 64465157.375013426,
+          "entry_high": 67144864.6511455,
+          "sl": 62591724.607156284,
+          "tp1": 77476664.28955078,
+          "tp2": 79300813.91795683,
+          "tp3": 86691372.65158017
+        },
+        "smc": {
+          "fvg": [
+            {
+              "type": "bullish_fvg",
+              "label": "Bullish FVG (Ketidakseimbangan Beli)",
+              "start_time": 1795789800000,
+              "end_time": 1798693200000,
+              "low": 3588.89990234375,
+              "high": 3634.60009765625
+            }
+          ],
+          "ob": [
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1795582800000,
+              "end_time": 1798693200000,
+              "low": 3425.199951171875,
+              "high": 3588.89990234375
+            },
+            {
+              "type": "bullish_ob",
+              "label": "Bullish Order Block (Demand Paus)",
+              "start_time": 1798606800000,
+              "end_time": 1798693200000,
+              "low": 3524.699951171875,
+              "high": 3583.0
+            }
+          ]
+        },
+        "waktu_entry_wib": "Akumulasi bertahap (DCA 2 termin) di area support 1H pada 07:35–08:45 WIB atau 18:15–19:30 WIB; konfirmasi tambahan saat candle 1H tutup di atas EMA-20.",
+        "cara_baca_singkat": "Harga sedang membentuk lantai dasar (basing) di dekat Demand Zone / Order Block. Pasang jaring beli di kotak biru di bawah harga live dan patuhi garis merah SL jika support jebol.",
+        "tStart": 1792728000000,
+        "tEnd": 1798693200000
+      }
+    }
+  ]
+}

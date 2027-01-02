@@ -1,0 +1,18 @@
+Metrik,Nilai,Keterangan
+Update Terakhir (WIB),2027-01-02 18:18:05 WIB,Sinkronisasi Otomatis Cloud 24/7
+Rezim Makro Saat Ini,RISK-OFF / DEFENSIF,Status: RISK_OFF
+Fear & Greed Index,12 (Extreme Fear),25%–35% (Defensif · Wajib Limit Buy Zona Diskon)
+Strategi Rezim Aktif,Defensif (25–35%) · Limit Buy diskon 2–5% di bawah live · Tolak koin +20% 24J · TP1 cepat +8–10% & geser SL=BEP di +6%,"8-Gate Anti-Rugpull (Umur >=72j, Liq >=$50K, LP Lock/V3 Mature, Maks 3 Koin)"
+Sumber Data Harga,Gate.io Spot (Global CEX) + REKU (Whitelist/IDR) + DexScreener/GeckoTerminal,Single Source of Truth
+Kurs USDT / IDR,Rp 18.634,Live REKU FX (IDR hanya untuk koin REKU)
+BTC Live,"$47,175.00",24H: -4.95%
+ETH Live,"$1,528.34",24H: -5.68%
+SOL Live,$57.72,24H: -5.39%
+Win Rate Sinyal 24J,47.0%,Total Sinyal: 300
+Rata-Rata PnL Disiplin (TP/SL),-0.90%,Raw PnL: -3.44%
+Multibagger Aktif / Hit TP1+,49 Aktif / 57 Hit TP1+,Hit SL: 56 | Total: 118
+Rata-Rata Peak Tracker Bersih,+28.82%,Rata2 Live: -9.58%
+Jadwal Auto-Update WIB,"07:33, 18:13, 23:43 WIB + Minggu 20:03 WIB",GitHub Actions Off-Peak Cron
+Debat Makro (Bull vs Bear),Bull 64 vs Bear 76,DEFENSIF / TAHAN KAS
+Top 3 Conviction (Risk Verdict),"ALGO (APPROVE ✅), BSV (APPROVE ✅), RENDER (APPROVE ✅)",Vetoed: 4
+Dashboard Web AlphaToken,https://studikarangsambung.github.io/alphatoken/,Synced Auto-Rekap
